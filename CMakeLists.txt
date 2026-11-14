@@ -85,7 +85,7 @@ foreach(t features_fast_test features_orientation_test features_brief_test featu
   add_test(NAME ${t} COMMAND ${t})
 endforeach()
 foreach(t test_png test_frontend test_essential test_ransac test_pipeline_0_1 test_multiscale_0_1
-        test_refine test_validity test_ranked_frontend)
+        test_refine test_validity test_ranked_frontend test_ransac_refit)
   add_executable(${t} tests/pipeline/${t}.cpp)
   target_include_directories(${t} PRIVATE tests/pipeline)
   target_link_libraries(${t} PRIVATE scratch_core)
@@ -107,7 +107,13 @@ target_link_libraries(test_experiment PRIVATE scratch_experiment_lib)
 add_test(NAME test_experiment COMMAND test_experiment WORKING_DIRECTORY ${_repo})
 # the locked Stage-1/2 fixtures in main's Stage-2 configuration (exit 77 = TUM images absent: skipped;
 # the images are read from $SLAM_TUM_ROOT when it is set, docs/DATA_AND_ARCHIVE.md)
+# Locked against the post-refit-guard expectations (RansacPnP rejects a DLT refit that loses support; only
+# tum_xyz_stride4_46_47 changed). The historical pre-fix expectations baseline_expected{,_gate}.csv are kept
+# unchanged; that pair's frozen Stage-1 export predates the fix, so its export comparison is informational.
 add_test(NAME scratch_baseline_lock COMMAND scratch_baseline --out ${CMAKE_CURRENT_BINARY_DIR}/scratch_baseline_report
+         --expected tests/fixtures/baseline_expected_refit_guard.csv
+         --expected-gate tests/fixtures/baseline_expected_gate_refit_guard.csv
+         --export-informational tum_xyz_stride4_46_47
          WORKING_DIRECTORY ${_repo})
 set_tests_properties(scratch_baseline_lock PROPERTIES SKIP_RETURN_CODE 77)
 # the frozen fixture directories must match their SHA-256 manifests (detects any overwrite of the
