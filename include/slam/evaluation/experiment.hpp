@@ -53,11 +53,16 @@ struct RansacTrace {
   Eigen::Vector3d t_sample = Eigen::Vector3d::Zero();
   int sample_inliers = 0;
   std::vector<int> sample;                                  // its 6 input indices
-  bool refit_ok = false;
-  Eigen::Matrix3d R_refit = Eigen::Matrix3d::Identity();    // DLT on the sample model's inliers (= RansacPnP's pose)
+  bool refit_ok = false;                                    // refit solved and finite
+  Eigen::Matrix3d R_refit = Eigen::Matrix3d::Identity();    // DLT refit candidate on the sample model's inliers
   Eigen::Vector3d t_refit = Eigen::Vector3d::Zero();
-  int refit_inliers = 0;
+  int refit_inliers = 0;                                    // support of the refit candidate
   std::vector<bool> refit_mask;
+  bool refit_accepted = false;                              // RansacPnP's acceptance rule (refit not worse)
+  Eigen::Matrix3d R_final = Eigen::Matrix3d::Identity();    // = RansacPnP's returned pose
+  Eigen::Vector3d t_final = Eigen::Vector3d::Zero();
+  int final_inliers = 0;
+  std::vector<bool> final_mask;
 };
 RansacTrace TraceRansacPnP(const std::vector<Eigen::Vector3d> &X, const std::vector<Eigen::Vector2d> &uv,
                            const Intrinsics &K, const RansacParams &params);

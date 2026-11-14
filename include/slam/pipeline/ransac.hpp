@@ -42,12 +42,14 @@ struct RansacPnPResult {
   std::string reason;
   Eigen::Matrix3d R = Eigen::Matrix3d::Identity();  // X_{i+1} = R X_i + t  (T_{i+1<-i})
   Eigen::Vector3d t = Eigen::Vector3d::Zero();
-  std::vector<bool> inlier_mask;    // final: residual under the REFIT pose < threshold
+  std::vector<bool> inlier_mask;    // final: residual under the RETURNED pose (R, t) < threshold
   std::vector<double> residual_px;  // final reprojection error of every correspondence (inf if behind the camera)
   int num_inliers = 0;              // final
   int best_sample_inliers = 0;      // inliers of the best minimal-sample model, before the refit
+  int refit_inliers = -1;           // inliers of the DLT refit candidate (-1: refit degenerate / not finite)
   int models_tried = 0;             // minimal samples that gave a valid DLT model
-  bool refit_used = false;          // false: refit failed, best sample model kept
+  bool refit_used = false;          // true: refit accepted (not worse than the sample model by the RANSAC
+                                    // score); false: refit failed or lost support, best sample model kept
 };
 
 // X: 3D points in camera i; uv: matched pixels in frame i+1.
