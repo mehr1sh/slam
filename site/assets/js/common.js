@@ -21,7 +21,7 @@
 
   function badge(status, label) {
     const text = label || String(status).replace(/-/g, " ");
-    return `<span class="badge ${esc(status)}">${esc(text)}</span>`;
+    return esc(text);
   }
 
   function sourceLink(s) {
