@@ -124,8 +124,9 @@ def nav_html(current: str) -> str:
         items.append(f'<li><a href="{href}"{cur}>{label}</a></li>')
     return (
         '<header class="site-header"><div class="wrap header-inner">'
-        '<a class="brand" href="index.html">Building SLAM from Scratch</a>'
-        '<button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>'
+        # the home page's own <h1> carries the site title, so the brand is only added on other pages
+        + ('' if current == "index.html" else '<a class="brand" href="index.html">Building SLAM from Scratch</a>')
+        + '<button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>'
         f'<nav id="site-nav" aria-label="Main"><ul>{"".join(items)}</ul></nav>'
         f'<a class="gh-link" href="{GITHUB}">GitHub</a>'
         "</div></header>"

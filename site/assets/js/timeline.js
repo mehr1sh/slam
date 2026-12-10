@@ -2,17 +2,14 @@
 document.addEventListener("DOMContentLoaded", async () => {
   const S = window.SLAM;
   const root = document.getElementById("timeline");
-  const note = document.getElementById("dating-note");
   try {
     const [data, figs] = await Promise.all([S.loadJSON("timeline.json"), S.figureMap()]);
-    if (note) note.innerHTML = `<p><strong>About the dates.</strong> ${S.rich(data.dating_note)}</p>`;
     const list = (title, items) => (items && items.length ? `<h4>${title}</h4><ul>${items.map((i) => `<li>${S.rich(i)}</li>`).join("")}</ul>` : "");
     const para = (title, text) => (text ? `<h4>${title}</h4><p>${S.rich(text)}</p>` : "");
     root.innerHTML = data.entries.map((e) => {
       const figures = (e.figures || []).map((id) => figs[id]).filter(Boolean);
       return `<li class="tl-entry ${S.esc(e.kind)}" id="${S.esc(e.id)}">
-          <div class="tl-meta"><span class="tl-date">${S.esc(e.date)}</span> · <span class="muted small">${S.esc(e.phase)}</span>
-            ${S.badge(e.status)} ${S.badge(e.kind === "reference" ? "reference" : e.kind === "experimental" ? "experimental" : e.kind === "infrastructure" ? "historical" : "independent", e.kind)}</div>
+          <div class="tl-meta"><span class="tl-date">${S.esc(e.date)}</span> · <span class="muted small">${S.esc(e.phase)}</span> · ${S.badge(e.kind === "reference" ? "reference" : e.kind === "experimental" ? "experimental" : e.kind === "infrastructure" ? "historical" : "independent", e.kind)}</div>
             <h3>${S.rich(e.title)}</h3>
             <p class="summary">${S.rich(e.summary)}</p>
           <div class="tl-body">
