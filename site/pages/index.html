@@ -11,35 +11,22 @@
     <h1>Building SLAM from Scratch</h1>
     <p class="subtitle">An engineering journey towards lightweight, edge-deployable visual SLAM.</p>
     {{LINKS}}
-    <p class="lede">This is the public engineering log of a C++17 RGB-D visual odometry pipeline whose
+    <p class="lede">This is the log of a C++17 RGB-D visual odometry pipeline whose
       features, matching, depth association, PnP, RANSAC and pose refinement are implemented in the project
-      itself, on Eigen and the C++ standard library, with no OpenCV in the production code. It records where
+      itself, on Eigen and the C++ standard library, with no OpenCV in the final code. It records where
       the project began, what was tried, what worked, what did not, and what remains before it is a SLAM system.</p>
   </div>
 
   <div class="note">
     <p><strong>Current state in one sentence.</strong> The production system is <em>frame-to-frame RGB-D visual
-      odometry</em>, not yet SLAM: it has no keyframes, persistent map, bundle adjustment, loop closure or
+      odometry</em>, not yet SLAM: we are yet to implement keyframes, persistent map, bundle adjustment, loop closure and
       relocalisation. See <a href="roadmap.html">Progress &amp; roadmap</a>.</p>
   </div>
 
-  <h2 id="snapshot">Progress snapshot</h2>
-  <table class="snapshot-table">
-    <thead><tr><th>Aspect</th><th>Status</th><th>Detail</th></tr></thead>
-    <tbody>
-      <tr><td>Current phase</td><td><strong>Odometry → optimisation</strong></td><td>Production default <strong>T0</strong> adopted 2026-11-04 on multi-seed evidence.</td></tr>
-      <tr><td>Next milestone</td><td><strong>Profile &amp; speed up</strong></td><td>Per-stage profiling, faster extraction and sub-quadratic matching; then keyframes and local BA.</td></tr>
-      <tr><td>Real-data result (TUM fr1_xyz)</td><td class="num"><strong>0.107 m ATE</strong></td><td>Full sequence, median of 3 seeds; −27 % vs the original M0. <a href="experiments.html#t0-integration">Details</a></td></tr>
-      <tr><td>Runtime (development machine)</td><td class="num"><strong>0.48 s / pair</strong></td><td>Single process, TUM stride 4. Extraction is ≈18× slower than OpenCV ORB. <a href="experiments.html#orb-benchmark">Details</a></td></tr>
-    </tbody>
-    <caption>Table 1. Progress snapshot.</caption>
-  </table>
-  <p class="small muted">No percentage-completion figure is given: the remaining SLAM components are not comparable units of work.</p>
-
   <div class="two-col">
     <div>
-      <h3 id="implemented">Implemented in production</h3>
-      <ul class="checklist yes">
+      <h3 id="implemented">Implemented</h3>
+      <ul>
         <li>OpenCV-free production build</li>
         <li>Own PNG decoder</li>
         <li>Pyramid FAST, Harris ranking, rotated BRIEF</li>
@@ -52,8 +39,8 @@
       </ul>
     </div>
     <div>
-      <h3 id="missing">Not yet in production</h3>
-      <ul class="checklist no">
+      <h3 id="missing">yet to implement</h3>
+      <ul>
         <li>Keyframe management</li>
         <li>Persistent map and map-point management</li>
         <li>Bundle adjustment (local or global)</li>
@@ -81,8 +68,8 @@
     </ol>
     <p>Not every directory is OpenCV-free: the slambook2-derived <a href="timeline.html#book-fundamentals">reference
       implementation</a>, most experiments and the TUM evaluator use OpenCV deliberately, as baselines and tools.</p>
-    <p>Being from scratch has a price that this site does not hide: the project's feature extractor is as accurate
-      as OpenCV ORB in a controlled benchmark but about 18× slower. Closing that gap is the next phase.</p>
+    <p>Being from scratch has a price: the project's feature extractor is as accurate
+      as OpenCV ORB in a controlled benchmark but about 18× slower. Closing that gap might be the next phase.</p>
   </div>
 
   <h2 id="visual">At a glance</h2>
@@ -93,7 +80,7 @@
 
   <h2 id="start">Where to start reading</h2>
   <ul class="prose">
-    <li><a href="timeline.html">Development timeline</a>: from the SLAM book to the T0 production configuration.</li>
+    <li><a href="timeline.html">Development timeline</a>: from the SLAM book to the the current configuration.</li>
     <li><a href="architecture.html">System architecture</a>: the production data flow, and the separate experimental ICP.</li>
     <li><a href="methods.html">Methods</a>: PnP, RANSAC, LM on SE(3), ICP, conventions — the mathematics as implemented.</li>
     <li><a href="experiments.html">Experiments</a>: 20 records, including negative and superseded ones.</li>

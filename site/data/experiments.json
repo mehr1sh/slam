@@ -60,7 +60,7 @@
         "One real sequence (fr1_xyz) only; no lens-distortion model.",
         "At larger inter-frame motion T0 is seed-dependent: at stride 4, 1 of 495 pair-runs is gross (13.4°); fixture pair 73→74 (93 PnP inputs, 56 inliers under the budget) is bad in 5 of 20 seeds.",
         "Timings are from one machine; compare ratios, not seconds.",
-        "Measured before the RANSAC refit guard (in progress)."
+        "Measured before the RANSAC refit guard (not yet merged)."
       ],
       "conclusion": "T0 is the production default. If large-motion robustness matters more than consecutive-frame accuracy, T0-ransac is the documented alternative.",
       "reproduce": [

@@ -14,45 +14,27 @@
       Authoritative step-by-step description:
       <a href="https://github.com/mehr1sh/slam/blob/main/docs/architecture/DATA_FLOW.md"><code>docs/architecture/DATA_FLOW.md</code></a>.</p>
   </div>
-
-  <div class="legend">
-    <span class="l-prod">production (Eigen + C++ standard library)</span>
-    <span class="l-diag">diagnostic, does not affect the pose</span>
-    <span class="l-expt">experimental, not production</span>
-    <span class="l-off">evaluation only (uses ground truth)</span>
-  </div>
+  <p class="prose">Stages run in production (Eigen and the C++ standard library) unless marked as diagnostic, which does not affect the pose, or as evaluation only, which uses ground truth. Every stage of the ICP pipeline is experimental, not production.</p>
 
   <div class="side-by-side">
   <section>
     <h2 id="production">Production pipeline (T0)</h2>
-    <div class="pipeline">
-      <div class="stage prod"><div class="name">RGB-D input</div><div class="detail">Bunny: <code>NNNNNN.png</code> + <code>_depth.png</code>, <code>intrinsics.txt</code>. TUM: <code>frames.csv</code> + sequence + intrinsics.</div><div class="where">apps/pipeline_main.cpp</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage prod"><div class="name">PNG decoding</div><div class="detail">Own DEFLATE / zlib / filters; 8-bit RGB, 16-bit depth (metres × 5000)</div><div class="where">src/pipeline/png.cpp</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage prod"><div class="name">Grayscale and image pyramid</div><div class="detail">BT.601 fixed point; 8 levels × 1.2, centre-aligned bilinear</div><div class="where">src/features/pyramid.cpp</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage prod"><div class="name">FAST + Harris ranking</div><div class="detail">FAST-9, threshold 10, 3×3 NMS, border 16; Sobel Harris (7×7, k 0.04); 1400-feature budget split 304 / 254 / 211 / 176 / 146 / 122 / 102 / 85 per level</div><div class="where">src/features/fast.cpp, multiscale.cpp</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage prod"><div class="name">Orientation and rotated BRIEF</div><div class="detail">Intensity centroid (r 15); Gaussian σ 2; 256 tests, seeded pattern, rotated by the angle</div><div class="where">src/features/orientation.cpp, brief.cpp</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage prod"><div class="name">Hamming matching</div><div class="detail">Mutual nearest neighbour, ratio d1 &lt; 0.87·d2 in both directions</div><div class="where">src/features/matcher.cpp</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage prod"><div class="name">Depth association</div><div class="detail">Frame-i depth at the truncated pixel; reject if any 3×3 depth is 0 or spans ≥ 12 mm; back-project X = ((u−cx)Z/fx, (v−cy)Z/fy, Z)</div><div class="where">src/pipeline/frontend.cpp</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage prod"><div class="name">3D–2D correspondences</div><div class="detail">X in camera i (m) ↔ pixel in frame j</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage prod"><div class="name">PnP inside RANSAC</div><div class="detail">6-point linear DLT; 650 iterations, 3 px, seed 12345; refit on inliers</div><div class="where">src/pipeline/pnp.cpp, ransac.cpp</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage prod"><div class="name">LM refinement on SE(3)</div><div class="detail">Huber δ 2 px; re-select inliers (&lt; 3 px); refine again; fail if &lt; 6 inliers</div><div class="where">src/pipeline/refine.cpp, pipeline.cpp</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage diag"><div class="name">Pose-validity gate</div><div class="detail">Always evaluated, enforced only with <code>--pose-gate</code></div><div class="where">src/pipeline/validity.cpp</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage prod"><div class="name">Trajectory accumulation</div><div class="detail">T_wc[k+1] = T_wc[k] · T_{k+1←k}⁻¹; a failed pair holds the previous pose</div><div class="where">include/slam/pipeline/accumulate.hpp</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage offline"><div class="name">Evaluation and outputs</div><div class="detail">Errors vs ground truth after all pairs; <code>pairs.csv</code>, <code>trajectory.csv/.txt</code>, <code>correspondences/</code>, <code>keypoints/</code></div></div>
-    </div>
-    <div class="stage diag" style="max-width:40rem"><div class="name">Side branch: two-view geometry</div><div class="detail">8-point F and RANSAC essential matrix on every pair; reported in <code>pairs.csv</code>, never used for the pose (near-degenerate on the Bunny orbit)</div><div class="where">src/pipeline/essential.cpp</div></div>
+    <ol class="pipeline">
+      <li><strong>RGB-D input</strong>. Bunny: <code>NNNNNN.png</code> + <code>_depth.png</code>, <code>intrinsics.txt</code>. TUM: <code>frames.csv</code> + sequence + intrinsics. Code: <code>apps/pipeline_main.cpp</code>.</li>
+      <li><strong>PNG decoding</strong>. Own DEFLATE / zlib / filters; 8-bit RGB, 16-bit depth (metres × 5000). Code: <code>src/pipeline/png.cpp</code>.</li>
+      <li><strong>Grayscale and image pyramid</strong>. BT.601 fixed point; 8 levels × 1.2, centre-aligned bilinear. Code: <code>src/features/pyramid.cpp</code>.</li>
+      <li><strong>FAST + Harris ranking</strong>. FAST-9, threshold 10, 3×3 NMS, border 16; Sobel Harris (7×7, k 0.04); 1400-feature budget split 304 / 254 / 211 / 176 / 146 / 122 / 102 / 85 per level. Code: <code>src/features/fast.cpp, multiscale.cpp</code>.</li>
+      <li><strong>Orientation and rotated BRIEF</strong>. Intensity centroid (r 15); Gaussian σ 2; 256 tests, seeded pattern, rotated by the angle. Code: <code>src/features/orientation.cpp, brief.cpp</code>.</li>
+      <li><strong>Hamming matching</strong>. Mutual nearest neighbour, ratio d1 &lt; 0.87·d2 in both directions. Code: <code>src/features/matcher.cpp</code>.</li>
+      <li><strong>Depth association</strong>. Frame-i depth at the truncated pixel; reject if any 3×3 depth is 0 or spans ≥ 12 mm; back-project X = ((u−cx)Z/fx, (v−cy)Z/fy, Z). Code: <code>src/pipeline/frontend.cpp</code>.</li>
+      <li><strong>3D–2D correspondences</strong>. X in camera i (m) ↔ pixel in frame j.</li>
+      <li><strong>PnP inside RANSAC</strong>. 6-point linear DLT; 650 iterations, 3 px, seed 12345; refit on inliers. Code: <code>src/pipeline/pnp.cpp, ransac.cpp</code>.</li>
+      <li><strong>LM refinement on SE(3)</strong>. Huber δ 2 px; re-select inliers (&lt; 3 px); refine again; fail if &lt; 6 inliers. Code: <code>src/pipeline/refine.cpp, pipeline.cpp</code>.</li>
+      <li><strong>Pose-validity gate</strong> (diagnostic; does not affect the pose). Always evaluated, enforced only with <code>--pose-gate</code>. Code: <code>src/pipeline/validity.cpp</code>.</li>
+      <li><strong>Trajectory accumulation</strong>. T_wc[k+1] = T_wc[k] · T_{k+1←k}⁻¹; a failed pair holds the previous pose. Code: <code>include/slam/pipeline/accumulate.hpp</code>.</li>
+      <li><strong>Evaluation and outputs</strong> (evaluation only; uses ground truth). Errors vs ground truth after all pairs; <code>pairs.csv</code>, <code>trajectory.csv/.txt</code>, <code>correspondences/</code>, <code>keypoints/</code>.</li>
+    </ol>
+    <p><strong>Side branch: two-view geometry</strong> (diagnostic; does not affect the pose). 8-point F and RANSAC essential matrix on every pair; reported in <code>pairs.csv</code>, never used for the pose (near-degenerate on the Bunny orbit). Code: <code>src/pipeline/essential.cpp</code>.</p>
   </section>
 
   <section>
@@ -60,23 +42,16 @@
     <p class="small">Separate program (<code>icp_sequence</code>) and library in <code>experiments/rgbd_icp/</code>. It shares
       <code>feature_core</code> with production but uses OpenCV for image I/O. Evaluated only on the synthetic Bunny;
       not selected as the production architecture.</p>
-    <div class="pipeline">
-      <div class="stage expt"><div class="name">Features and matching</div><div class="detail">Same feature_core selection and mutual ratio matcher as T0</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage expt"><div class="name">Lift both frames to 3D</div><div class="detail">3×3 depth stability (12 mm); 3D–3D pairs</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage expt"><div class="name">3-point RANSAC + rigid SVD</div><div class="detail">9 mm, 650 iterations, ≥ 12 inliers; Kabsch with reflection fix</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage expt"><div class="name">Point-to-point ICP</div><div class="detail">KD-tree NN re-searched each iteration, 24 mm gate, 83 % trim; damped Gauss–Newton, backtracking, motion gate 13° / 7 cm</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage expt"><div class="name">Point-to-plane ICP</div><div class="detail">Target normals; Huber 4 mm IRLS Gauss–Newton</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage expt"><div class="name">Accept or fall back</div><div class="detail">Accepted pair → odometry edge; rejected → reuse last motion (flagged)</div></div>
-      <div class="arrow">↓ after the sequence</div>
-      <div class="stage expt"><div class="name">Loop candidates and verification</div><div class="detail">Gap ≥ 25 frames, close by odometry; re-registered; ≥ 35 inliers, ratio ≥ 0.65, agree within 8° / 4.5 cm</div></div>
-      <div class="arrow">↓</div>
-      <div class="stage expt"><div class="name">Pose graph</div><div class="detail">SE(3) log residuals, soft-L1 loss, one anchor per component; used only if it converges and does not increase the cost</div></div>
-    </div>
+    <ol class="pipeline">
+      <li><strong>Features and matching</strong>. Same feature_core selection and mutual ratio matcher as T0.</li>
+      <li><strong>Lift both frames to 3D</strong>. 3×3 depth stability (12 mm); 3D–3D pairs.</li>
+      <li><strong>3-point RANSAC + rigid SVD</strong>. 9 mm, 650 iterations, ≥ 12 inliers; Kabsch with reflection fix.</li>
+      <li><strong>Point-to-point ICP</strong>. KD-tree NN re-searched each iteration, 24 mm gate, 83 % trim; damped Gauss–Newton, backtracking, motion gate 13° / 7 cm.</li>
+      <li><strong>Point-to-plane ICP</strong>. Target normals; Huber 4 mm IRLS Gauss–Newton.</li>
+      <li><strong>Accept or fall back</strong>. Accepted pair → odometry edge; rejected → reuse last motion (flagged).</li>
+      <li><em>After the sequence:</em> <strong>Loop candidates and verification</strong>. Gap ≥ 25 frames, close by odometry; re-registered; ≥ 35 inliers, ratio ≥ 0.65, agree within 8° / 4.5 cm.</li>
+      <li><strong>Pose graph</strong>. SE(3) log residuals, soft-L1 loss, one anchor per component; used only if it converges and does not increase the cost.</li>
+    </ol>
     <div data-figure="pipeline-flowchart"></div>
   </section>
   </div>
@@ -85,10 +60,10 @@
   <div class="table-wrap"><table>
     <thead><tr><th>Family</th><th>Where</th><th>Dependencies</th><th>Status</th></tr></thead>
     <tbody>
-      <tr><td><strong>Production</strong></td><td><code>include/slam/</code>, <code>src/</code>, <code>apps/</code>, <code>tests/</code></td><td>Eigen, C++17</td><td><span class="badge production">production</span> <code>scratch_pipeline</code>, T0</td></tr>
+      <tr><td><strong>Production</strong></td><td><code>include/slam/</code>, <code>src/</code>, <code>apps/</code>, <code>tests/</code></td><td>Eigen, C++17</td><td>production: <code>scratch_pipeline</code>, T0</td></tr>
       <tr><td>Evaluation harness</td><td><code>src/evaluation/</code>, <code>tests/fixtures/</code></td><td>Eigen</td><td>frozen locks, multi-seed experiments</td></tr>
-      <tr><td>Reference</td><td><code>reference/opencv_slambook2/</code>, <code>reference/icp_main_variant/</code></td><td>OpenCV, g2o, Sophus</td><td><span class="badge reference">reference</span> book-derived baseline, TUM evaluator</td></tr>
-      <tr><td>Experiments</td><td><code>experiments/</code></td><td>OpenCV (most)</td><td><span class="badge experimental">experimental</span> RGB-D ICP, ORB benchmarks, depth-edge study</td></tr>
+      <tr><td>Reference</td><td><code>reference/opencv_slambook2/</code>, <code>reference/icp_main_variant/</code></td><td>OpenCV, g2o, Sophus</td><td>reference: book-derived baseline, TUM evaluator</td></tr>
+      <tr><td>Experiments</td><td><code>experiments/</code></td><td>OpenCV (most)</td><td>experimental: RGB-D ICP, ORB benchmarks, depth-edge study</td></tr>
       <tr><td>Tooling</td><td><code>tools/</code>, <code>visualization/</code></td><td>Python, Blender</td><td>read C++ outputs only; never estimate poses</td></tr>
     </tbody>
   </table></div>
