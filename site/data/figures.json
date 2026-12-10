@@ -1,0 +1,177 @@
+{
+  "_comment": "Curated figures. 'path' is the repository file copied into the site at build time (site/build.py); it is never modified. 'generated' marks the few images made for this site, with how they were made. 'group' orders the gallery. 'experiment' links to an id in experiments.json.",
+  "groups": [
+    {"id": "bunny", "title": "Stanford Bunny synthetic RGB-D sequence"},
+    {"id": "trajectories", "title": "Trajectories and visualisation"},
+    {"id": "frontend", "title": "Feature extraction and matching (frontend audit)"},
+    {"id": "orb", "title": "ORB extractor benchmark"},
+    {"id": "icp", "title": "Experimental RGB-D ICP"},
+    {"id": "architecture", "title": "Architecture"}
+  ],
+  "figures": [
+    {
+      "id": "bunny-rgb-0", "group": "bunny", "experiment": "bunny-dataset",
+      "path": "data/synthetic_bunny/000000.png",
+      "title": "Frame 0 of the synthetic Bunny sequence (RGB)",
+      "caption": "640 × 480 render of the Stanford Bunny mesh by the project's CPU rasterizer. Black background, flat-shaded grey object; the camera orbits the object in 10° steps.",
+      "alt": "Grey Stanford Bunny on a black background, frame 0"
+    },
+    {
+      "id": "bunny-rgb-18", "group": "bunny", "experiment": "bunny-dataset",
+      "path": "data/synthetic_bunny/000018.png",
+      "title": "Frame 18 (RGB), half-way round the orbit",
+      "caption": "The same object seen 180° later in the orbit. The large change in appearance across the sequence is why the per-pair frontend, not the solver, dominates accuracy.",
+      "alt": "Stanford Bunny seen from the opposite side, frame 18"
+    },
+    {
+      "id": "bunny-depth-0", "group": "bunny", "experiment": "bunny-dataset",
+      "path": "site/assets/img/bunny_depth_000000_preview.png",
+      "generated": "<code>site/tools/depth_preview.py</code> from <code>data/synthetic_bunny/000000_depth.png</code> (16-bit, depth × 5000). Valid depth 0.442–0.568 m mapped linearly to bright (near) … dark (far); black = no surface.",
+      "title": "Frame 0 depth (display preview)",
+      "caption": "Rendered depth of frame 0. The raw PNG stores metres × 5000 as uint16, which a browser shows almost black, so this preview rescales it for display only.",
+      "alt": "Greyscale depth image of the bunny"
+    },
+    {
+      "id": "bunny-depth-18", "group": "bunny", "experiment": "bunny-dataset",
+      "path": "site/assets/img/bunny_depth_000018_preview.png",
+      "generated": "<code>site/tools/depth_preview.py</code> from <code>data/synthetic_bunny/000018_depth.png</code>; valid depth 0.458–0.558 m.",
+      "title": "Frame 18 depth (display preview)",
+      "caption": "Depth of frame 18, rescaled for display. Depth discontinuities at the silhouette later turned out to be the main source of biased correspondences.",
+      "alt": "Greyscale depth image of the bunny from the opposite side"
+    },
+    {
+      "id": "blender-overview", "group": "trajectories", "experiment": "blender-visualisation",
+      "path": "site/assets/img/blender_trajectories_overview.png",
+      "generated": "headless render of the tracked scene <code>results/blender/bunny_slam_demo.blend</code> with <code>tools/figures/render_trajectory_overview.py</code> (Blender 5.2.2, 2026-12-09). The .blend file was not modified (SHA-256 unchanged).",
+      "title": "Blender scene: four camera trajectories around the Bunny",
+      "caption": "Green = ground truth, orange = legacy reference PnP (OpenCV <code>solvePnPRansac</code>, book pipeline), magenta = experimental RGB-D ICP after the verified loop and pose graph, cyan = production scratch PnP (frozen T0 run). Magenta almost hides green (ICP ATE 1.2 mm on this synthetic sequence). The burned-in legend says “Reference ICP”; that is static text in the render script: per <code>results/benchmarks/rgbd_icp/blender_source.json</code> the magenta curve is the experimental ICP pose-graph trajectory.",
+      "alt": "Rendered 3D scene: Stanford Bunny at the centre, surrounded by four coloured circular camera trajectories"
+    },
+    {
+      "id": "icp-trajectory-stages", "group": "trajectories", "experiment": "rgbd-icp",
+      "path": "results/reports/figures/icp/01_trajectory_stages.png",
+      "title": "Top-down trajectories: cumulative ICP stages and the independent scratch PnP",
+      "caption": "Each ICP panel starts from the previous stage (not isolated ablations). The last panel is the production scratch PnP (single T0 run, 23.86 mm ATE), computed independently of ICP. Frame-0 anchor, no fitted alignment or scale. Synthetic Bunny only.",
+      "alt": "Six top-down plots comparing estimated circular trajectories with ground truth"
+    },
+    {
+      "id": "icp-position-errors", "group": "trajectories", "experiment": "rgbd-icp",
+      "path": "results/reports/figures/icp/02_position_errors.png",
+      "title": "Position error per frame for each ICP stage and the scratch PnP",
+      "caption": "Camera-centre error against ground truth, frames 0–35. Left: all stages (feature-pair SVD reaches 371 mm at frame 35). Right: close-up of point-to-plane, pose graph and the scratch PnP (single T0 run, up to ~41 mm; its error falls to ~4 mm near frame 25 and rises again, i.e. errors partly cancel rather than accumulate monotonically).",
+      "alt": "Line plot of position error per frame"
+    },
+    {
+      "id": "icp-pnp-refinement", "group": "trajectories", "experiment": "t0-integration",
+      "path": "results/reports/figures/icp/06_pnp_refinement_before_after.png",
+      "title": "Production scratch PnP: per-pair error before and after refinement",
+      "caption": "Rotation and translation error of each frame pair for the linear RANSAC pose (blue) and after LM refinement with inlier re-selection (orange). This figure belongs to the production PnP pipeline, not to ICP, although it is stored with the ICP figures.",
+      "alt": "Two line plots of per-pair rotation and translation errors before and after refinement"
+    },
+    {
+      "id": "frontend-stages-15", "group": "frontend", "experiment": "frontend-audit",
+      "path": "results/reports/figures/frontend/pair_15_16/frame_000015_00_feature_stages.png",
+      "title": "Frame 15: the four feature-selection stages side by side",
+      "caption": "All FAST candidates in FAST order; the same candidates in Harris order; FAST order with per-level quotas; Harris order with quotas (= the production T0 selection). Colours are pyramid levels.",
+      "alt": "Four panels of keypoints on the bunny at successive selection stages"
+    },
+    {
+      "id": "frontend-quotas-15", "group": "frontend", "experiment": "frontend-audit",
+      "path": "results/reports/figures/frontend/pair_15_16/frame_000015_03_ranking_same_quota.png",
+      "title": "Frame 15: same quotas, FAST-selected vs Harris-selected",
+      "caption": "Under identical quotas, 1192 keypoints are selected by both orderings and 121 by only one of them (1573 candidates → 1313 kept).",
+      "alt": "Keypoints coloured by whether FAST order, Harris order, or both selected them"
+    },
+    {
+      "id": "frontend-pyramid-quotas-15", "group": "frontend", "experiment": "frontend-audit",
+      "path": "results/reports/figures/frontend/pair_15_16/04_pyramid_quotas.png",
+      "title": "Pair 15→16: candidates, quota and retained count per pyramid level",
+      "caption": "The 1400-feature budget split geometrically over 8 levels (304, 254, 211, …, 85). Quotas are upper limits; unused capacity is not redistributed.",
+      "alt": "Bar chart of candidates, quota and retained keypoints per pyramid level"
+    },
+    {
+      "id": "frontend-quotas-0", "group": "frontend", "experiment": "frontend-audit",
+      "path": "results/reports/figures/frontend/pair_0_1/frame_000000_02_quotas_before_after.png",
+      "title": "Frame 0: quotas off vs on",
+      "caption": "On frame 0 (838 candidates) no level exceeds its quota, so quotas remove nothing: an expected result, not a plotting fault.",
+      "alt": "Two keypoint panels for frame 0, quotas off and on"
+    },
+    {
+      "id": "frontend-matching-15", "group": "frontend", "experiment": "frontend-audit",
+      "path": "results/reports/figures/frontend/pair_15_16/05_matching_before_after.png",
+      "title": "Pair 15→16: descriptor matching before and after the mutual ratio test",
+      "caption": "Top: one nearest descriptor per query (1313 proposals). Bottom: forward + reverse ratio test (0.87) and mutual best (407 survivors). At most 100 lines are drawn; depth and geometric checks come later.",
+      "alt": "Two pairs of bunny images connected by match lines, before and after filtering"
+    },
+    {
+      "id": "frontend-matching-0", "group": "frontend", "experiment": "frontend-audit",
+      "path": "results/reports/figures/frontend/pair_0_1/05_matching_before_after.png",
+      "title": "Pair 0→1: descriptor matching before and after",
+      "caption": "838 raw nearest proposals → 468 pass the forward ratio → 246 final mutual matches.",
+      "alt": "Match lines between frames 0 and 1 before and after filtering"
+    },
+    {
+      "id": "frontend-filter-counts-15", "group": "frontend", "experiment": "frontend-audit",
+      "path": "results/reports/figures/frontend/pair_15_16/06_matching_filter_counts.png",
+      "title": "Pair 15→16: match counts per filter and d1 vs d2",
+      "caption": "Counts after each matching filter, and the nearest (d1) vs second-nearest (d2) Hamming distance of every query with the acceptance line d1 = 0.87·d2.",
+      "alt": "Bar chart of match counts and a scatter of d1 against d2"
+    },
+    {
+      "id": "orb-summary", "group": "orb", "experiment": "orb-benchmark",
+      "path": "results/reports/figures/orb_benchmark/01_benchmark_summary.png",
+      "title": "Project ORB-style extractor vs OpenCV ORB: summary",
+      "caption": "Same matcher, depth gates, RANSAC seeds and Gauss–Newton ICP backend after extraction. Accuracy is indistinguishable; median extraction time is 81.35 ms vs 4.40 ms. Synthetic Bunny, 35 pairs, OpenCV 4.6.0 single-threaded.",
+      "alt": "Six bar charts comparing keypoints, matches, inliers, precision, extraction time and trajectory RMSE"
+    },
+    {
+      "id": "orb-timing", "group": "orb", "experiment": "orb-benchmark",
+      "path": "results/reports/figures/orb_benchmark/02_counts_and_timing.png",
+      "title": "Per-frame keypoint counts and timings",
+      "caption": "Left: retained keypoints per frame (requested budget 1400; actual counts follow scene content, peaking around frame 18). Right: median extraction time per frame over 3 repeats, roughly 76–93 ms for the project extractor vs about 4–6 ms for OpenCV ORB. Timings are machine-dependent.",
+      "alt": "Line plots of keypoint counts and timings per frame"
+    },
+    {
+      "id": "orb-keypoints-15", "group": "orb", "experiment": "orb-benchmark",
+      "path": "results/reports/figures/orb_benchmark/keypoint_visuals/frame_000015_comparison.png",
+      "title": "Frame 15: where each extractor puts its keypoints",
+      "caption": "Project extractor 1313 keypoints, OpenCV ORB 1292; 932 spatially paired (greedy one-to-one within 2 px at the same level), 381 / 360 unique. Tests spatial overlap only, not descriptor equality.",
+      "alt": "Three bunny panels showing keypoints of each extractor and their overlap"
+    },
+    {
+      "id": "orb-keypoints-15-l0", "group": "orb", "experiment": "orb-benchmark",
+      "path": "results/reports/figures/orb_benchmark/keypoint_visuals/frame_000015_level0_comparison.png",
+      "title": "Frame 15, pyramid level 0 only",
+      "caption": "The same comparison restricted to the full-resolution level, where position differences are easiest to see.",
+      "alt": "Keypoint overlap at pyramid level 0"
+    },
+    {
+      "id": "icp-cloud-alignment", "group": "icp", "experiment": "rgbd-icp",
+      "path": "results/reports/figures/icp/05_cloud_alignment_before_after.png",
+      "title": "Pair 15→16: depth clouds before and after each registration stage",
+      "caption": "Sampled target (frame 15, grey) and source (frame 16, blue) clouds, unaligned and after the RANSAC, point-to-point and point-to-plane stages, in two projections with fixed limits. Exact C++ samples and transforms from <code>audit_pair_15_16/</code>.",
+      "alt": "Eight scatter plots of two point clouds converging over registration stages"
+    },
+    {
+      "id": "icp-iteration-updates", "group": "icp", "experiment": "rgbd-icp",
+      "path": "results/reports/figures/icp/03_iteration_updates.png",
+      "title": "ICP iteration history (pair 15→16)",
+      "caption": "Per accepted update: Euclidean nearest-neighbour RMSE (top) and the stage's own objective (bottom: squared distance for point-to-point, Huber normal distance for point-to-plane), before and after each step on the same fixed pairs. Neighbours are re-searched between updates, so the cost can rise from one update to the next; in the plane stage the Euclidean RMSE rises while its own objective falls.",
+      "alt": "Line plots of per-iteration objective and RMSE"
+    },
+    {
+      "id": "icp-nn-refresh", "group": "icp", "experiment": "rgbd-icp",
+      "path": "results/reports/figures/icp/04_nearest_neighbour_refresh.png",
+      "title": "Nearest-neighbour correspondences are refreshed during ICP",
+      "caption": "Pair 15→16: retained pairs per accepted update; orange = the assignment set changed (13 changes in the point stage, 3 in the plane stage), detected by an FNV-1a hash of the sorted (source, target) pairs.",
+      "alt": "Scatter plots of retained pair counts per update, coloured by assignment change"
+    },
+    {
+      "id": "pipeline-flowchart", "group": "architecture", "experiment": "rgbd-icp",
+      "path": "results/reports/figures/00_pipeline_flowchart.png",
+      "title": "Implemented ICP flow, with the independent PnP branch",
+      "caption": "Code flow of <code>icp_sequence</code> (blue) and the separate scratch-PnP comparison (orange). Accepted registration does not guarantee a globally correct pose.",
+      "alt": "Flowchart of the ICP stages, loop verification and pose graph, with a separate PnP box"
+    }
+  ]
+}
