@@ -92,7 +92,7 @@ so \(R^\top R = I\), \(\det R = +1\) (closest rotation in Frobenius norm).</li>
   <p><code>std::uniform_int_distribution</code> is avoided because its algorithm is implementation-defined; the
     <code>mt19937</code> output sequence is fixed by the standard, so runs are reproducible across platforms.
     On main the refit always replaces the sample model; a guard that keeps it only if it does not lose support is
-    <a href="experiments.html#refit-guard">in progress</a>.</p>
+    <a href="experiments.html#refit-guard">being developed on a separate branch</a>.</p>
 
   <h2 id="lm">6. Levenberg–Marquardt on SE(3) with Huber loss</h2>
   <p>The DLT minimises an algebraic error over 11 parameters; the refinement minimises the geometric reprojection error
