@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{{HEAD Progress & roadmap}}
+<script src="assets/js/roadmap.js" defer></script>
+</head>
+<body>
+{{NAV}}
+<main class="wrap">
+  <div class="page-head">
+    <h1>Progress and roadmap</h1>
+    <p class="lede">What works today, what has only been shown experimentally, what is missing, and the proposed next
+      steps. A status of <span class="badge completed">completed</span> is used only with repository evidence; everything
+      <span class="badge planned">planned</span> is a proposal, not a result.</p>
+  </div>
+
+  <h2 id="two-meanings">Two meanings of “optimisation”</h2>
+  <div class="two-col prose">
+    <div><h3>Computational optimisation</h3><p>Making the existing pipeline faster and smaller so that it can run on edge
+      hardware: profiling, faster extraction, sub-quadratic matching, fewer allocations, SIMD where justified.</p></div>
+    <div><h3>SLAM optimisation</h3><p>Jointly optimising camera poses and map structure for global consistency: keyframes,
+      local and global bundle adjustment, pose graphs. This builds on the <strong>existing</strong> local pose refinement
+      (LM on SE(3) with Huber loss over one relative pose), which already works.</p></div>
+  </div>
+
+  <h2 id="bottlenecks-h">Current bottlenecks</h2>
+  <div id="bottlenecks" class="prose"></div>
+
+  <h2 id="milestones">Milestones</h2>
+  <noscript><div class="note caveat"><p>Rendered from <a href="data/roadmap.json">data/roadmap.json</a> with JavaScript.</p></div></noscript>
+  <div id="roadmap"><p class="muted">Loading…</p></div>
+
+  <h2 id="long-term">Long-term objective</h2>
+  <p class="prose">A complete visual SLAM system — tracking, local mapping, loop closing and relocalisation — whose
+    algorithms the project understands and implements itself, running in real time within the memory and power budget of
+    an edge device. The production build's minimal dependency set (Eigen and the C++ standard library) is the
+    foundation for that; the speed and the SLAM back end are the work ahead.</p>
+</main>
+{{FOOTER}}
+</body>
+</html>

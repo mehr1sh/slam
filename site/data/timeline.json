@@ -1,0 +1,484 @@
+{
+  "_comment": "Chronological development log. Add an entry by copying site/templates/timeline-entry.json. 'kind': reference | independent | experimental | infrastructure | production. 'status': completed | in-progress | planned | experimental | superseded | blocked. Commits with published=false exist only in the author's local history branches (not on GitHub).",
+  "dating_note": "Dates come from Git. The public history on GitHub starts with twelve commits that all carry the same timestamp (2026-10-16 14:27:41 +0530): the earlier work was re-imported in one go, so their order is logical, not chronological. The real dates of that earlier work (2026-10-01 to 2026-10-06) are taken from the author's local pre-import branches, whose commits are not on GitHub and are therefore cited without links. Where no commit dates a piece of work, the entry says so.",
+  "entries": [
+    {
+      "id": "book-fundamentals",
+      "phase": "Phase 1",
+      "title": "Learning the fundamentals with the SLAM book",
+      "date": "2026-10-01",
+      "date_note": "first local commit (“Initial release”); the study itself began earlier and is not dated by Git",
+      "kind": "reference",
+      "status": "completed",
+      "summary": "The project started as a first-principles study of visual SLAM using Xiang Gao's <em>14 Lectures on Visual SLAM</em> (English edition <a href=\"https://github.com/gaoxiang12/slambook-en\">slambook-en</a>, code <a href=\"https://github.com/gaoxiang12/slambook2\">slambook2</a>). The book's chapter 6–7 programs were run, adapted and kept as an OpenCV/g2o <strong>reference</strong> pipeline that every later from-scratch component is measured against.",
+      "objective": "Understand rigid-body motion, Lie groups, camera models, non-linear least squares and two-view / 3D–2D / 3D–3D pose estimation well enough to re-implement them without library calls.",
+      "implemented": [
+        "Chapter 6 (non-linear optimisation): Gauss–Newton and g2o curve fitting, near-verbatim copies (<code>gauss_newton_curve_fit_test.cpp</code>, <code>g2o_curve_fit_test.cpp</code>).",
+        "Chapter 7 (visual odometry I): ORB feature matching with OpenCV, 2D–2D pose from the essential matrix, triangulation, 3D–2D PnP with Gauss–Newton and g2o bundle adjustment of one pose, 3D–3D ICP by SVD with g2o refinement, and the hand-written ORB example (<code>orb_self.cpp</code> → <code>orb_from_scratch_test.cpp</code>, near-verbatim).",
+        "Book code is wrapped in <code>// Book code starts … // Book code ends</code> markers; adapted example programs run on a TUM RGB-D frame pair in <code>data/tum_sample/</code>.",
+        "Early <strong>independently written</strong> prototypes on OpenCV image types: FAST, BRIEF, Hamming matching and an 8-point essential matrix (<code>reference/opencv_slambook2/src/tracking/{fast,brief,hamming_matching,essential_matrix}.cpp</code>). They were later superseded by <code>feature_core</code> and the scratch PnP pipeline but are kept with their tests."
+      ],
+      "concepts": [
+        "Chapters 1–5 of the book (rigid-body motion, rotation representations, SO(3)/SE(3) and their exponential maps, the pinhole camera model) were studied as theory; the repository has no dedicated programs for them. They reappear in the project's own code: the projection model, the SE(3) left perturbation in the LM refinement and the coordinate conventions.",
+        "Chapter 6: Gauss–Newton, Levenberg–Marquardt, graph optimisation (g2o).",
+        "Chapter 7: ORB, epipolar geometry, essential matrix, triangulation, PnP, ICP."
+      ],
+      "lineage": "Verified from <code>THIRD_PARTY_NOTICES.md</code>: the book-derived files come from slambook2 <code>ch6/</code> and <code>ch7/</code> only. The user-supplied description “first six chapters” matches the study scope; the <em>code</em> lineage is chapters 6 and 7.",
+      "sources": [
+        {"path": "THIRD_PARTY_NOTICES.md", "label": "file-by-file mapping to slambook2 ch6/ch7"},
+        {"path": "reference/opencv_slambook2/", "label": "the OpenCV/g2o reference library and programs"},
+        {"path": "reference/opencv_slambook2/tests/unit/gauss_newton_curve_fit_test.cpp"},
+        {"path": "reference/opencv_slambook2/tests/unit/orb_from_scratch_test.cpp"},
+        {"path": "reference/opencv_slambook2/src/tracking/pnp.cpp", "label": "book PnP: Gauss–Newton and g2o"},
+        {"path": "reference/opencv_slambook2/tests/integration/", "label": "adapted ch7 example programs"}
+      ],
+      "results": [
+        "Reference RANSAC PnP on the Bunny (frozen baseline): per-pair rotation error 1.39° mean, trajectory error at frame 35 of 0.277 m / 32.1°; reference ICP 0.525 m / 64.9° (<code>docs/components/pipeline.md</code>)."
+      ],
+      "figures": [],
+      "commits": [
+        {"sha": "1498b1d", "date": "2026-10-01", "label": "Initial release: book ch6/ch7 programs, renderer, Blender scene, early prototypes", "published": false},
+        {"sha": "78bd236", "date": "2026-10-16", "label": "re-imported: reference two-view frontend (camera, matching, 2D–2D pose, triangulation, ch6 demos)"},
+        {"sha": "cd64a95", "date": "2026-10-16", "label": "re-imported: early from-scratch prototypes on OpenCV types"},
+        {"sha": "3171748", "date": "2026-10-16", "label": "re-imported: reference PnP and ICP tracking with trajectory evaluation"}
+      ],
+      "caveats": ["The reference pipeline depends on OpenCV, g2o and Sophus. It is not production code and is built only with <code>-DSLAM_WITH_OPENCV=ON</code>."]
+    },
+    {
+      "id": "bunny-dataset",
+      "phase": "Phase 2",
+      "title": "A controlled evaluation world: the synthetic Stanford Bunny RGB-D sequence",
+      "date": "2026-10-01",
+      "date_note": "present in the first local commit",
+      "kind": "independent",
+      "status": "completed",
+      "summary": "To measure pose estimation against exact ground truth, the project renders its own RGB-D sequence: a camera orbits the Stanford Bunny mesh and a CPU rasterizer writes colour, 16-bit depth and the true camera pose for each of 36 frames.",
+      "objective": "Known camera poses and controlled conditions (no noise, no lens distortion, no motion blur), so that every error can be attributed to the algorithm rather than the data. It is an <strong>evaluation fixture, not the deployment target</strong>.",
+      "implemented": [
+        "PLY mesh I/O and a CPU rasterizer (<code>reference/opencv_slambook2/src/render/</code>); orbit trajectory generator.",
+        "36 frames, 640 × 480, RGB 8-bit and depth uint16 = metres × 5000 (0 = no surface).",
+        "Intrinsics fx = 520.9, fy = 521.0, cx = 325.1, cy = 249.7 (<code>intrinsics.txt</code>); 36 ground-truth poses T_wc in TUM format (<code>groundtruth.txt</code>).",
+        "Every consecutive pair is the same motion: a 10.000° rotation and 0.0872 m translation; objects sit at ≈0.44–0.57 m depth.",
+        "The dataset is reproduced byte-for-byte by <code>render_bunny_test … --num-frames 36 --radius-scale 4 --height-scale 1</code>.",
+        "An animated Blender scene compares estimated camera trajectories with ground truth (see Phase 8)."
+      ],
+      "concepts": ["Pinhole projection and back-projection", "Camera-to-world poses T_wc", "Depth encoding and validity"],
+      "sources": [
+        {"path": "data/synthetic_bunny/README.md"},
+        {"path": "data/synthetic_bunny/intrinsics.txt"},
+        {"path": "data/synthetic_bunny/groundtruth.txt"},
+        {"path": "reference/opencv_slambook2/tests/synthetic/render_bunny_test.cpp"},
+        {"path": "reference/opencv_slambook2/src/render/rasterizer.cpp"},
+        {"path": "data/meshes/bunny/bun_zipper.ply", "label": "Stanford 3D Scanning Repository mesh"}
+      ],
+      "results": [
+        "Later diagnostics showed why this controlled scene was valuable: replaying the ground-truth motions through the accumulation reproduced the trajectory to 5.2e-16 m, and both reference solvers recovered the truth to ~1e-5° from perfect correspondences, so the remaining error could be traced to correspondences."
+      ],
+      "figures": ["bunny-rgb-0", "bunny-depth-0", "bunny-rgb-18", "bunny-depth-18"],
+      "commits": [
+        {"sha": "1498b1d", "date": "2026-10-01", "label": "Initial release (renderer, sequence, ground truth)", "published": false},
+        {"sha": "c0e1789", "date": "2026-10-16", "label": "re-imported: synthetic RGB-D renderer and evaluation sequence"}
+      ],
+      "caveats": [
+        "Clean synthetic data: point-sampled flat shading of a ~69k-triangle mesh, black background, a small object. Silhouette corners dominate the features, which biases rotation (see the depth-edge and diagnostics entries).",
+        "Images are written by OpenCV (BGR); the renderer lives in the reference library.",
+        "Bunny results never stand for real-world performance; real-data numbers on this site come from TUM RGB-D fr1_xyz only."
+      ]
+    },
+    {
+      "id": "reference-baseline",
+      "phase": "Phase 8",
+      "title": "Frozen reference baseline and the first trajectory-error diagnostics",
+      "date": "2026-10-02",
+      "date_note": "local snapshot commit; tag <code>baseline-pre-migration</code>",
+      "kind": "infrastructure",
+      "status": "completed",
+      "summary": "Before replacing any library code, the reference pipeline's behaviour was frozen: test-suite results, a byte-identical dataset regeneration check, Bunny metrics and all 35 per-pair correspondence exports. A diagnostic investigation of the reference trajectories found <strong>no bug</strong>: the drift came from the correspondences.",
+      "objective": "Have an unchanging yardstick for the from-scratch work, and understand where the reference trajectories' error comes from before trying to beat them.",
+      "implemented": [
+        "Frozen export of the reference pipeline at the <code>baseline-pre-migration</code> tag (<code>tests/fixtures/reference_baseline/</code>): correspondences, pair metrics, ORB keypoints of frames 0 and 1.",
+        "Diagnostics (<code>tools/evaluation/run_diagnostics.py</code>, <code>trajectory_diagnostics_test</code>): ground-truth replay with negative controls, perfect-correspondence solver tests, feature-flow bias by location, ICP residuals at the true motion, SVD vs g2o, depth consistency, leave-one-out over pairs, Blender consistency."
+      ],
+      "concepts": ["Transform composition and its negative controls", "Correspondence bias vs solver error", "Least-squares optimum ≠ truth under outliers"],
+      "sources": [
+        {"path": "results/reports/diagnostics/REPORT.md"},
+        {"path": "tests/fixtures/reference_baseline/"},
+        {"path": "tools/evaluation/run_diagnostics.py"}
+      ],
+      "results": [
+        "GT replay: 5.2e-16 m, 0.0°; a missing inverse or wrong multiplication side fails at frame 1 (0.17–0.27 m).",
+        "Matched features move less than the surface points they stand for: median observed/GT flow 0.945, 0.79 at silhouette depth edges; 66.5 % of PnP correspondences lie within 4 px of the silhouette; flow ratio correlates with PnP's rotation ratio at r = +0.70.",
+        "The book ICP's least-squares optimum has a lower RMS than the true motion in 35/35 pairs (≈5.5 % gross 3D mismatches, no robust loss)."
+      ],
+      "figures": [],
+      "commits": [
+        {"sha": "e2591ea", "date": "2026-10-02", "label": "freeze pre-migration baseline", "published": false},
+        {"sha": "822e282", "date": "2026-10-16", "label": "re-imported: results and diagnostics scripts"},
+        {"sha": "ac3432f", "date": "2026-10-16", "label": "re-imported: regression suite, frozen baseline and migration reports"}
+      ],
+      "caveats": ["The diagnostics concern the <em>reference</em> (OpenCV) PnP and book ICP, not the current production pipeline. The figure PNGs named in the report are not tracked; only the report and CSV-derived tables are."]
+    },
+    {
+      "id": "pnp-milestones-1-2",
+      "phase": "Phase 3",
+      "title": "PnP from scratch: one frozen pair, then the whole sequence",
+      "date": "2026-10-02",
+      "date_note": "milestones 1–2 were already part of the 2026-10-02 snapshot; their exact creation date is not recorded",
+      "kind": "independent",
+      "status": "completed",
+      "summary": "A linear (DLT) PnP solver was written from the projection equations up, using only Eigen for matrix arithmetic, SVD and QR. Milestone 1 solves pair 0→1 from the frozen reference correspondences; milestone 2 runs the unchanged solver on all 35 pairs with no outlier rejection.",
+      "objective": "Derive and implement PnP (3D–2D) without any vision library, and learn exactly what an unrobust linear solver can and cannot do.",
+      "implemented": [
+        "Projection π(K(RX + t)); removal of K; the 2n × 12 DLT system; Hartley normalisation (2D to mean distance √2, 3D to √3).",
+        "Null vector by SVD; sign by cheirality; projection of the 3×3 block onto SO(3) with R = U·diag(1, 1, det(UVᵀ))·Vᵀ; translation re-solved by least squares with R fixed (QR).",
+        "Reprojection-error statistics; self-test on noise-free projections (recovers the truth to 2e-6°)."
+      ],
+      "concepts": ["DLT", "Hartley normalisation", "SVD null space", "Orthogonal Procrustes / projection onto SO(3)", "Cheirality"],
+      "sources": [
+        {"path": "src/pipeline/pnp.cpp"},
+        {"path": "include/slam/pipeline/pnp.hpp"},
+        {"path": "src/pipeline/projection.cpp"},
+        {"path": "apps/milestones/main.cpp", "label": "milestone 1 (pnp_from_scratch)"},
+        {"path": "apps/milestones/sequence_main.cpp", "label": "milestone 2 (pnp_full_sequence)"},
+        {"path": "tests/fixtures/reference_baseline/correspondences/pair_0_1_correspondences.csv", "label": "frozen input"},
+        {"path": "docs/components/pipeline.md", "label": "full derivation and result tables"}
+      ],
+      "results": [
+        "Milestone 1, pair 0→1: all 136 correspondences → 18.6° / 0.163 m (fails, as expected: 15 gross mismatches). On the 121 points the reference RANSAC kept → 1.88° / 0.016 m, reprojection 2.23 px mean (reference PnP 0.98° / 0.007 m). Only the <em>selection</em> was borrowed; the pose is the scratch DLT's.",
+        "Milestone 2, 35 pairs, raw matches: mean per-pair rotation error 58.1°, final error 0.477 m / 143.8°; 5 pairs put most points behind the camera. This negative result motivated RANSAC."
+      ],
+      "figures": [],
+      "commits": [
+        {"sha": "e2591ea", "date": "2026-10-02", "label": "snapshot including pnp_from_scratch milestones 1–2", "published": false},
+        {"sha": "418313a", "date": "2026-10-16", "label": "re-imported: pnp_from_scratch, self-contained PnP pipeline"}
+      ],
+      "reuse": "Milestones 1–2 read correspondences exported by the reference (OpenCV ORB) pipeline; milestone 1 additionally borrows the reference inlier subset for its second column. The solver and every metric are independent. From milestone 3 on, correspondences come from the project's own frontend.",
+      "caveats": []
+    },
+    {
+      "id": "vision-library-removal",
+      "phase": "Phase 4",
+      "title": "Removing the vision library: own features and own PNG decoder",
+      "date": "2026-10-03",
+      "kind": "independent",
+      "status": "completed",
+      "summary": "The OpenCV detector, descriptor and matcher were replaced by a project-owned library, <code>feature_core</code> (standard library only), and the scratch pipeline gained its own PNG decoder, so that the production build depends on nothing but Eigen and the C++ standard library.",
+      "objective": "A production build with no computer-vision, image or compression library, as a prerequisite for small, auditable, portable code on edge devices.",
+      "implemented": [
+        "FAST-9 segment test with corner score, 3×3 non-maximum suppression and a 16 px border.",
+        "Intensity-centroid orientation (radius 15) and Gaussian-smoothed (σ 2, 9×9) rotated BRIEF, 256 tests from a fixed seeded pattern.",
+        "Brute-force Hamming matching with the distance filter max(2·d_min, 30) (later replaced, see T0).",
+        "PNG decoder: DEFLATE (stored, fixed and dynamic Huffman), zlib/Adler-32, chunk CRC-32, the five scanline filters, 8/16-bit grey/RGB(A); checked against an independent decoder (202/202 baseline depth values)."
+      ],
+      "concepts": ["Segment-test corners", "Image moments", "Binary descriptors and Hamming distance", "DEFLATE / Huffman decoding"],
+      "sources": [
+        {"path": "src/features/fast.cpp"},
+        {"path": "src/features/orientation.cpp"},
+        {"path": "src/features/brief.cpp"},
+        {"path": "src/features/matcher.cpp"},
+        {"path": "src/pipeline/png.cpp"},
+        {"path": "tests/pipeline/test_png.cpp"},
+        {"path": "tests/unit/features_brief_test.cpp"}
+      ],
+      "results": [
+        "<code>ldd</code> of every production binary lists only the C++ runtime (<code>docs/components/pipeline.md</code> §9).",
+        "Finding: the random rotated-BRIEF pattern has strongly biased bits (144 of 256 bits with P(1) outside 0.2–0.8, vs 29 for ORB's learned pattern), so unrelated descriptors are closer (median Hamming 69 vs 109)."
+      ],
+      "figures": [],
+      "commits": [
+        {"sha": "d78479d", "date": "2026-10-03", "label": "project-owned FAST + oriented rotated-BRIEF pipeline", "published": false},
+        {"sha": "6fe11b3", "date": "2026-10-03", "label": "remove vision-library references; frozen inputs", "published": false},
+        {"sha": "b8d5a70", "date": "2026-10-03", "label": "self-contained image decoding + project-owned features", "published": false},
+        {"sha": "a540bd1", "date": "2026-10-16", "label": "re-imported: feature_core"}
+      ],
+      "caveats": ["Not every directory is OpenCV-free: the reference library, most experiments and the TUM evaluator intentionally use OpenCV. The statement applies to the production targets (<code>include/slam/</code>, <code>src/</code>, <code>apps/</code>, <code>tests/</code>)."]
+    },
+    {
+      "id": "pnp-milestone-3",
+      "phase": "Phase 3",
+      "title": "Milestone 3: RANSAC and the complete pipeline from RGB-D images",
+      "date": "2026-10-03",
+      "kind": "independent",
+      "status": "completed",
+      "summary": "RANSAC around the scratch DLT, a from-scratch essential-matrix stage and the end-to-end program <code>scratch_pipeline</code>: PNG → grey → features → matching → depth back-projection → RANSAC PnP → 36-pose trajectory, all project code.",
+      "objective": "Go from frozen correspondences to images, with outlier rejection, and produce a trajectory comparable to the reference pipeline's.",
+      "implemented": [
+        "RANSAC engine: 6-point minimal samples by partial Fisher–Yates on <code>std::mt19937</code> (deterministic across platforms; <code>uniform_int_distribution</code> avoided), score = inlier count then residual sum, refit on the inliers.",
+        "Essential matrix: normalised 8-point, (s, s, 0) enforcement, four-way decomposition, cheirality, Sampson distance; run on every pair as a <strong>diagnostic</strong> only.",
+        "Trajectory accumulation T_wc[i+1] = T_wc[i]·T_{i+1←i}⁻¹, anchored at the first ground-truth pose."
+      ],
+      "concepts": ["RANSAC", "Epipolar geometry", "Essential-matrix decomposition", "Pose chaining"],
+      "sources": [
+        {"path": "src/pipeline/ransac.cpp"},
+        {"path": "src/pipeline/essential.cpp"},
+        {"path": "include/slam/pipeline/accumulate.hpp"},
+        {"path": "apps/pipeline_main.cpp"},
+        {"path": "tests/pipeline/test_ransac.cpp"},
+        {"path": "tests/pipeline/test_essential.cpp"}
+      ],
+      "results": [
+        "Synthetic test, 30 % gross outliers: linear PnP alone 28° off, RANSAC 0.47° (as good as the solver on the true inliers).",
+        "Single scale, linear: mean per-pair rotation error 4.74° (reference 1.39°), one bad pair (10→11, 29.7°).",
+        "Negative finding: the essential stage returns R ≈ I on the Bunny. The orbit makes rotation and translation nearly cancel in the image (4.3 px mean flow vs ≈91 px for the rotation alone), so the two-view problem is nearly degenerate; on exact data it is exact, and on a wide scene RANSAC gives 0.14°."
+      ],
+      "figures": [],
+      "commits": [
+        {"sha": "2b3890c", "date": "2026-10-03", "label": "essential matrix from scratch", "published": false},
+        {"sha": "247ffc3", "date": "2026-10-03", "label": "RANSAC from scratch around PnP and the essential matrix", "published": false},
+        {"sha": "346968b", "date": "2026-10-03", "label": "end-to-end self-contained pipeline and trajectory", "published": false},
+        {"sha": "82c9dfe", "date": "2026-10-03", "label": "numerical trajectory transform-chain check", "published": false}
+      ],
+      "caveats": []
+    },
+    {
+      "id": "pyramid-and-refinement",
+      "phase": "Phase 4",
+      "title": "Image pyramid and Levenberg–Marquardt refinement on SE(3)",
+      "date": "2026-10-03",
+      "kind": "independent",
+      "status": "completed",
+      "summary": "An 8-level pyramid (scale 1.2) quadrupled the inliers and removed the bad pair; Levenberg–Marquardt on the reprojection error, parameterised by a left perturbation on SE(3), then halved the per-pair error. The trajectory, however, still drifted like the reference's.",
+      "objective": "Match the reference per pair: more and better-distributed features, and a geometric (not algebraic) final pose.",
+      "implemented": [
+        "Centre-aligned bilinear pyramid 640×480 … 179×134; detection, orientation and BRIEF per level; mapping x₀ = (x + 0.5)·s − 0.5 back to the original image for depth lookup.",
+        "LM: residual π(K(RX + t)) − u, analytic 2×6 Jacobian ∂π/∂X_c·[I | −[X_c]×], update R ← Exp(φ)R, t ← Exp(φ)t + ρ, step accepted only if the cost drops."
+      ],
+      "concepts": ["Scale space", "Lie-group perturbation", "Gauss–Newton / Levenberg–Marquardt"],
+      "sources": [
+        {"path": "src/features/pyramid.cpp"},
+        {"path": "src/features/multiscale.cpp"},
+        {"path": "src/pipeline/refine.cpp"},
+        {"path": "tests/pipeline/test_refine.cpp"},
+        {"path": "tests/pipeline/test_multiscale_0_1.cpp"}
+      ],
+      "results": [
+        "Pyramid (linear): mean per-pair rotation error 4.74° → 2.07°, inliers 56.5 → 240.3 per pair.",
+        "Pyramid + LM: 1.16° mean per pair (reference 1.39°), but frame-35 error 0.284 m / 31.9° (reference 0.277 m / 32.1°). Both under-rotate in 33 of 35 pairs (sum −30.4°).",
+        "Cause, found next: inliers on the silhouette are not fixed 3D points."
+      ],
+      "figures": [],
+      "commits": [
+        {"sha": "12ccf29", "date": "2026-10-03", "label": "image pyramid + multiscale extraction", "published": false},
+        {"sha": "d5fd33d", "date": "2026-10-03", "label": "8-level pyramid by default; LM reprojection refinement", "published": false}
+      ],
+      "caveats": ["These numbers were measured with the settings of the time (now <code>--legacy</code>), not T0."]
+    },
+    {
+      "id": "depth-edge-audit",
+      "phase": "Phase 5",
+      "title": "Depth-edge audit: why the trajectory under-rotates",
+      "date": "2026-10-03",
+      "kind": "experimental",
+      "status": "completed",
+      "summary": "A read-only experiment classified every correspondence as a depth edge or interior point. Edge points (71 % of correspondences) slide along the silhouette as the camera orbits and bias every pair the same way. Rejecting all of them removed the bias but made two pairs fail: an informative <strong>negative result</strong> that shaped the later 12 mm depth-edge rule.",
+      "objective": "Explain the systematic −30° rotation deficit seen in both the scratch and reference pipelines.",
+      "implemented": ["<code>depth_edge_experiment</code> (read-only) and <code>depth_edge_audit.py</code> figures; edge rule derived from the depth geometry and detector radius, not tuned on trajectory error."],
+      "concepts": ["View-dependent contour features", "Systematic vs random error"],
+      "sources": [
+        {"path": "experiments/depth_edge/depth_edge_experiment.cpp"},
+        {"path": "tools/pipeline_analysis/depth_edge_audit.py"},
+        {"path": "docs/components/pipeline.md", "label": "section “Depth edges”"}
+      ],
+      "results": [
+        "Edge points miss their match under the true motion by 2.76 mm median (interior 1.17 mm).",
+        "Interior-only: summed signed rotation error −28.0° → −2.8° on the 33 solvable pairs, but pairs 8→9 and 28→29 fail (8→9 is 82.7° off), so the trajectory is worse overall."
+      ],
+      "figures": [],
+      "commits": [
+        {"sha": "5a75ced", "date": "2026-10-03", "label": "trajectory, descriptor and depth-edge figure tools; read-only depth-edge experiment", "published": false},
+        {"sha": "ab396c3", "date": "2026-10-03", "label": "checkpoint 05: state the edge-correspondence finding as measured", "published": false},
+        {"sha": "23bec63", "date": "2026-10-16", "label": "re-imported: figure tools and depth-edge experiment"}
+      ],
+      "caveats": []
+    },
+    {
+      "id": "public-history",
+      "phase": "Infrastructure",
+      "title": "Public repository history begins",
+      "date": "2026-10-16",
+      "kind": "infrastructure",
+      "status": "completed",
+      "summary": "The work above was re-imported into the public repository as twelve logically ordered commits that share one timestamp, together with the project documentation and the regression suite.",
+      "objective": "A clean, reviewable history for collaboration.",
+      "implemented": [],
+      "concepts": [],
+      "sources": [{"path": "README.md"}],
+      "results": [],
+      "figures": [],
+      "commits": [
+        {"sha": "282cffa", "date": "2026-10-16", "label": "project setup: license, notices, pixi environment"},
+        {"sha": "7fbf8aa", "date": "2026-10-16", "label": "project documentation"}
+      ],
+      "caveats": []
+    },
+    {
+      "id": "stage-1-3",
+      "phase": "Phase 5",
+      "title": "TUM RGB-D evaluation, regression locks, pose-validity gate and ranked matcher (Stages 1–3)",
+      "date": "2026-10 to 2026-11-04",
+      "date_note": "developed on a parallel line of work and archived on 2026-11-04; the individual dates are not recorded in the public history",
+      "kind": "independent",
+      "status": "completed",
+      "summary": "The pipeline was taken to real data: a TUM RGB-D evaluator for freiburg1_xyz, frozen regression locks on hand-picked hard pairs (Stage 1), a pose-validity gate that rejects implausible poses without ground truth (Stage 2), and a ranked mutual matcher with multi-seed evaluation (Stage 3).",
+      "objective": "Evaluate beyond the synthetic Bunny and catch behaviour changes automatically.",
+      "implemented": [
+        "Frozen fixtures and locks (<code>scratch_baseline</code>, <code>tests/fixtures/stage1_*</code>, <code>stage3_pairs.csv</code>).",
+        "Stage-2 gate: finiteness, rotation validity, ≥ 20 distinct inlier locations, ≥ 7 occupied 40 px cells, inlier reprojection median ≤ 0.5 × threshold.",
+        "Multi-seed experiment harness <code>scratch_experiments</code>."
+      ],
+      "concepts": ["Regression testing of numerical code", "Ground-truth-free pose validation", "Seed dependence of RANSAC"],
+      "sources": [
+        {"path": "src/evaluation/baseline.cpp"},
+        {"path": "src/evaluation/experiment.cpp"},
+        {"path": "src/pipeline/validity.cpp"},
+        {"path": "tests/fixtures/README.md"}
+      ],
+      "results": [
+        "Fixture pair 46→47 of TUM stride 4 produced a 22° wrong pose and 73→74 was hard; the gate locked “46→47 rejected, 73→74 accepted”.",
+        "Stage 3 configuration M3 (mutual + ratio 0.8): TUM stride-4 ATE 0.0888 m with 0 bad poses (<code>docs/SESSION_HANDOFF.md</code> §5)."
+      ],
+      "figures": [],
+      "commits": [],
+      "caveats": ["TUM fr1 images have lens distortion, which the pipeline does not model."]
+    },
+    {
+      "id": "teammate-icp-frontend",
+      "phase": "Phases 6–7",
+      "title": "Improved frontend, experimental RGB-D ICP, ORB benchmark and frontend audit",
+      "date": "2026-10-24",
+      "kind": "experimental",
+      "status": "experimental",
+      "summary": "A teammate contributed a dense RGB-D ICP experiment (feature-based 3D RANSAC → point-to-point → point-to-plane ICP → loop verification → pose graph), an improved frontend (Harris ranking, 1400-feature budget with per-level quotas, FAST 10, mutual ratio matching, 12 mm depth-edge rejection), a benchmark against OpenCV ORB, frontend audit figures and a rebuilt Blender scene.",
+      "objective": "Test a 3D–3D alternative to PnP and a stronger feature frontend on the controlled sequence.",
+      "implemented": [
+        "<code>experiments/rgbd_icp/</code>: KD-tree nearest neighbours, Gauss–Newton point-to-point, Huber point-to-plane, motion gate, backtracking, loop search, pose graph with soft-L1 loss.",
+        "<code>feature_core</code> extensions: Sobel Harris response, <code>LevelQuotas</code>, <code>MatchMutualRatio</code>.",
+        "<code>orb_benchmark</code> and <code>feature_audit</code> with their renderers and validators."
+      ],
+      "concepts": ["ICP", "Point-to-plane linearisation", "Robust losses", "Pose-graph optimisation"],
+      "sources": [
+        {"path": "experiments/rgbd_icp/src/rgbd_icp.cpp"},
+        {"path": "experiments/orb_opencv/orb_benchmark.cpp"},
+        {"path": "apps/feature_audit.cpp"},
+        {"path": "docs/components/rgbd_icp.md"}
+      ],
+      "results": [
+        "ICP on the Bunny: ATE 1.688 mm after point-to-plane, 1.200 mm after one verified loop (0→35) and the pose graph; 35/35 pairs accepted.",
+        "Project extractor vs OpenCV ORB: same accuracy, ~18× slower extraction (81.3 vs 4.4 ms)."
+      ],
+      "figures": ["icp-trajectory-stages", "orb-summary", "frontend-matching-15"],
+      "commits": [
+        {"sha": "004f4b8", "date": "2026-10-24", "label": "Updated icp (ICP, frontend, ORB benchmark, audit figures, Blender scene)"}
+      ],
+      "caveats": ["ICP is experimental, separate from the production PnP pipeline and not selected as the production architecture. Its results are from the synthetic Bunny only."]
+    },
+    {
+      "id": "orb-extractor-standalone",
+      "phase": "Phase 6",
+      "title": "Standalone ORB extractor benchmark package",
+      "date": "2026-10-31",
+      "kind": "experimental",
+      "status": "superseded",
+      "summary": "A self-contained package of an earlier copy of the scratch feature code with Python scripts for Oxford Affine / HPatches-style repeatability and precision. Only a two-image smoke test on rotated Bunny renders is tracked.",
+      "objective": "Benchmark the extractor in isolation on standard homography datasets.",
+      "implemented": ["CLI adapter <code>orb_extract</code>, <code>benchmark.py</code>, <code>run_all.py</code>, report builder."],
+      "concepts": ["Repeatability", "Homography ground truth"],
+      "sources": [{"path": "experiments/orb_extractor_benchmark/README.md"}, {"path": "experiments/orb_extractor_benchmark/sample_results/summary.csv"}],
+      "results": ["Smoke test only (2 synthetic rotations of one image); no Oxford/HPatches results are tracked."],
+      "figures": [],
+      "commits": [{"sha": "aadfd13", "date": "2026-10-31", "label": "orb_extractor_benchmark"}],
+      "caveats": ["Its feature code is a copy of an older version (no Harris ranking or quotas). Superseded for project decisions by <code>experiments/orb_opencv</code>."]
+    },
+    {
+      "id": "t0-adopted",
+      "phase": "Phase 5",
+      "title": "Integration: the T0 configuration becomes the production default",
+      "date": "2026-11-04",
+      "date_note": "date of the frozen evidence (<code>results/archive/integration_2026-11/</code>)",
+      "kind": "production",
+      "status": "completed",
+      "summary": "The teammate's frontend and the Stage 1–3 work were ported into the production pipeline and compared over many seeds on the Bunny and on TUM fr1_xyz. <strong>T0</strong> (Harris ranking, budget 1400, FAST 10, mutual + ratio 0.87, 12 mm depth-edge rejection, Huber 2 px, inlier re-selection, RANSAC 650 iterations at 3 px, gate off) beat the original <strong>M0</strong> on every sequence at half the runtime.",
+      "objective": "Choose production defaults on evidence, including real data, and document the trade-offs.",
+      "implemented": ["<code>ApplyImprovedDefaults</code> (<code>src/pipeline/pipeline.cpp</code>), Huber IRLS in the LM, inlier re-selection, configuration ids M0 / L0 / T0 / T0G / T0-ransac / T0C … in the harness."],
+      "concepts": ["Multi-seed evaluation", "Leave-one-out attribution", "Accuracy / robustness / runtime trade-offs"],
+      "sources": [
+        {"path": "results/archive/integration_2026-11/analysis_final2.md"},
+        {"path": "results/archive/integration_2026-11/README.md"},
+        {"path": "docs/components/pipeline.md", "label": "“Production defaults (T0) and why”"},
+        {"path": "src/pipeline/pipeline.cpp"}
+      ],
+      "results": [
+        "Full TUM fr1_xyz ATE 0.1475 → 0.1074 m (−27 %), stride 4 0.122 → 0.081 m, Bunny 0.152 → 0.026 m; 0.905 → 0.479 s per pair.",
+        "Known weakness: seed-dependent at larger inter-frame motion (TUM stride-4 pair 73→74 bad in 5 of 20 seeds)."
+      ],
+      "figures": ["icp-pnp-refinement"],
+      "commits": [
+        {"sha": "194e698", "date": "2026-11-06", "label": "production pipeline restructured into apps/, include/slam/, src/, tests/ (T0 code)"},
+        {"sha": "513c27c", "date": "2026-11-06", "label": "tracked results consolidated, including the integration archive"}
+      ],
+      "caveats": ["Different seed counts per dataset (Bunny 10, TUM stride 4 five, full TUM three); ATE values are medians over seeds, not single runs."]
+    },
+    {
+      "id": "restructure",
+      "phase": "Infrastructure",
+      "title": "Repository restructure, frozen fixtures and documentation rewrite",
+      "date": "2026-11-06",
+      "kind": "infrastructure",
+      "status": "completed",
+      "summary": "Production, reference, experiments, tooling and evidence were separated; frozen test fixtures got SHA-256 manifests; the Blender scene was rebuilt in Blender 5.2 and checked frame by frame; the documentation was rewritten (architecture, data flow, coordinate conventions, learning path). Merged to <code>main</code> as pull request #1.",
+      "objective": "Make the code base readable, reproducible and safe to change.",
+      "implemented": ["24 production CTests (26 with OpenCV)", "<code>tests/fixtures/</code> with checksum manifests", "<code>docs/architecture/</code>, <code>docs/components/</code>, <code>docs/FILE_GUIDE.md</code>"],
+      "concepts": [],
+      "sources": [
+        {"path": "docs/architecture/SYSTEM_OVERVIEW.md"},
+        {"path": "docs/architecture/COORDINATE_CONVENTIONS.md"},
+        {"path": "docs/architecture/LEARNING_PATH.md"},
+        {"path": "tests/fixtures/README.md"}
+      ],
+      "results": [],
+      "figures": [],
+      "commits": [
+        {"sha": "e5b8b18", "date": "2026-11-06", "label": "frozen test fixtures with SHA-256 manifests"},
+        {"sha": "56a20d2", "date": "2026-11-06", "label": "separate the OpenCV reference implementation and the experiments"},
+        {"sha": "0ce8121", "date": "2026-11-06", "label": "rewrite the project documentation"},
+        {"sha": "1dc6a4b", "date": "2026-11-06", "label": "merge pull request #1 into main"}
+      ],
+      "caveats": []
+    },
+    {
+      "id": "refit-guard",
+      "phase": "Phase 5",
+      "title": "RANSAC refit guard",
+      "date": "2026-11-14",
+      "date_note": "on the local branch <code>fix/ransac-refit-guard</code>; not yet pushed or merged",
+      "kind": "independent",
+      "status": "in-progress",
+      "summary": "RansacPnP always replaced the best minimal-sample model by the DLT refit on its inliers, even when the refit had far less support. The fix scores the refit with the same rule and keeps it only if it is not worse.",
+      "objective": "Remove a failure mode found on TUM stride-4 pair 46→47.",
+      "implemented": ["Refit accepted only if it has at least as many inliers (ties: smaller residual sum); degenerate or non-finite refits ignored; new test <code>test_ransac_refit</code>; post-fix expectation files for the baseline lock."],
+      "concepts": ["Model selection inside RANSAC"],
+      "sources": [{"path": "src/pipeline/ransac.cpp", "label": "the unguarded refit as on main"}],
+      "results": ["Pair 46→47, seed 12345: 13 → 52 inliers, 22.2° → 1.47° (commit message; 19 of 20 archived seeds were already fine)."],
+      "figures": [],
+      "commits": [{"sha": "f523723", "date": "2026-11-14", "label": "Reject a RansacPnP refit that loses RANSAC support", "published": false}],
+      "caveats": ["Not yet on GitHub. The T0 integration numbers were measured before this change."]
+    },
+    {
+      "id": "next-optimisation",
+      "phase": "Next",
+      "title": "Next phase: optimisation",
+      "date": "planned",
+      "kind": "production",
+      "status": "planned",
+      "summary": "Two distinct kinds of optimisation come next: <strong>computational</strong> (profile and speed up the existing pipeline for edge hardware; feature extraction is ~18× slower than OpenCV ORB and matching is O(N²)) and <strong>SLAM</strong> (keyframes, a local map and bundle adjustment, building on the existing local pose refinement). See the roadmap.",
+      "objective": "Turn frame-to-frame odometry into an efficient, edge-deployable SLAM system.",
+      "implemented": [],
+      "concepts": [],
+      "sources": [{"path": "README.md", "label": "“Future work (not implemented)”"}],
+      "results": [],
+      "figures": [],
+      "commits": [],
+      "caveats": ["Nothing in this entry is implemented."]
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{{HEAD Reproduce}}
+</head>
+<body>
+{{NAV}}
+<main class="wrap">
+  <div class="page-head">
+    <h1>Reproducibility</h1>
+    <p class="lede">The essential build, test and experiment commands. The authoritative, complete list is
+      <a href="https://github.com/mehr1sh/slam/blob/main/COMMANDS.md"><code>COMMANDS.md</code></a>; datasets and the external
+      archive are described in <a href="https://github.com/mehr1sh/slam/blob/main/docs/DATA_AND_ARCHIVE.md"><code>docs/DATA_AND_ARCHIVE.md</code></a>.
+      Run everything from the repository root.</p>
+  </div>
+
+  <div class="note warn">
+    <p><strong>Commands that overwrite tracked files.</strong> Run these only when you mean to regenerate that evidence:</p>
+    <ul>
+      <li><code>slam_trajectory_test</code> on <code>data/synthetic_bunny</code> rewrites its reference trajectories — always run it on a copy.</li>
+      <li><code>pixi run icp</code> (= <code>icp_sequence data/synthetic_bunny results/benchmarks/rgbd_icp</code>) rewrites <code>results/benchmarks/rgbd_icp/</code>.</li>
+      <li><code>orb_benchmark</code> with its default output and <code>tools/figures/render_*.py</code> rewrite <code>results/reports/figures/</code>.</li>
+      <li><code>feature_audit</code> and the CTest <code>feature_audit_pair_0_1</code> rewrite <code>results/reports/figures/frontend/pair_*/</code> (byte-identical if the code is unchanged).</li>
+      <li><code>visualization/rebuild_blender.sh</code> rewrites the Blender scene and everything above.</li>
+    </ul>
+    <p>The commands below write to scratch directories under <code>results/runs/</code> (ignored) unless marked.</p>
+  </div>
+
+  <div class="prose">
+  <h2 id="requirements">Requirements</h2>
+  <ul>
+    <li><strong>Production:</strong> a C++17 compiler, CMake and Eigen. Nothing else.</li>
+    <li><strong>Reference and experiments:</strong> OpenCV 4.x, g2o and Sophus (the standalone ICP build needs only OpenCV core/imgcodecs and Eigen).</li>
+    <li><strong>Tools:</strong> Python 3 with NumPy, Matplotlib and Pillow; Blender 5.x for the scene.</li>
+    <li>All of these are pinned by <a href="https://github.com/mehr1sh/slam/blob/main/pixi.toml"><code>pixi.toml</code></a> / <code>pixi.lock</code>.
+      Without pixi on Ubuntu: <code>sudo apt install build-essential cmake libeigen3-dev</code> for production.</li>
+  </ul>
+
+  <h2 id="data">Data</h2>
+  <ul>
+    <li><strong>Synthetic Bunny</strong> (<code>data/synthetic_bunny/</code>): tracked; every test runs without anything else.</li>
+    <li><strong>TUM RGB-D</strong> fr1_xyz: external. Download it and set <code>SLAM_TUM_ROOT</code> to the directory that contains <code>rgbd_dataset_freiburg1_xyz/</code>.</li>
+    <li><strong>Archived runs</strong> for the full regression re-runs: external archive, <code>SLAM_ARCHIVE_DIR</code>. The tables behind T0 are tracked in <code>results/archive/integration_2026-11/</code>.</li>
+  </ul>
+
+  <h2 id="build">Build</h2>
+<pre><code>pixi install
+pixi run cmake -S . -B build &amp;&amp; pixi run cmake --build build -j   # production only (Eigen)
+pixi run build                                                    # + OpenCV reference and experiments
+pixi run icp-build                                                # standalone ICP + ORB benchmark -> build-icp/</code></pre>
+
+  <h2 id="test">Test</h2>
+<pre><code>ctest --test-dir build --output-on-failure                  # 24 production tests (26 with OpenCV)
+ctest --test-dir build -R fixture_checksums                 # frozen fixtures vs SHA-256 manifests
+bash tools/pipeline_analysis/run_baseline.sh --build build  # frozen Stage-1/2 regression locks
+ctest --test-dir build-icp --output-on-failure              # rgbd_icp_geometry, blender_data_bridge, orb_benchmark_smoke</code></pre>
+  <p class="small">Note: running <code>ctest</code> in <code>build/</code> includes <code>feature_audit_pair_0_1</code>, which rewrites the tracked audit CSVs (identically when the code is unchanged).</p>
+
+  <h2 id="run">Production pipeline</h2>
+<pre><code>./build/scratch_pipeline --out results/runs/run_bunny        # synthetic Bunny, T0
+./build/scratch_pipeline \
+  --tum-frames tests/fixtures/stage1_tum_exports/rgbd_dataset_freiburg1_xyz/n100_stride4/frames.csv \
+  --tum-sequence "$SLAM_TUM_ROOT/rgbd_dataset_freiburg1_xyz" \
+  --intrinsics 517.3,516.5,318.6,255.3 --seed 12345 --out results/runs/run_tum_stride4
+# alternatives (put --stage2-frontend / --legacy FIRST: they reset all other options)
+./build/scratch_pipeline --stage2-frontend --out results/runs/pipeline_M0
+./build/scratch_pipeline --pnp-iterations 300 --pnp-threshold 8 --out results/runs/pipeline_T0_ransac</code></pre>
+  <p>Outputs: <code>pairs.csv</code>, <code>trajectory.csv</code> / <code>trajectory.txt</code> (frame indices, not TUM timestamps), <code>summary.txt</code>, <code>correspondences/</code>, <code>keypoints/</code>.</p>
+
+  <h2 id="milestones">PnP milestones</h2>
+<pre><code>./build/pnp_from_scratch      # milestone 1, pair 0->1 from the frozen export
+./build/pnp_full_sequence     # milestone 2, all 35 pairs, no RANSAC
+./build/scratch_pipeline --legacy --pyramid-levels 1 --no-refine --out results/runs/pipeline_single   # historical single scale</code></pre>
+
+  <h2 id="experiments">Experiments</h2>
+<pre><code># multi-seed comparison (needs SLAM_TUM_ROOT)
+./build/scratch_experiments --sequence-frames tests/fixtures/stage1_tum_exports/rgbd_dataset_freiburg1_xyz/n100_stride4/frames.csv \
+  --tum-sequence "$SLAM_TUM_ROOT/rgbd_dataset_freiburg1_xyz" --intrinsics 517.3,516.5,318.6,255.3 \
+  --configs M0,T0 --seed-count 5 --out results/runs/experiments/stride4_M0_T0
+# regenerate the tracked T0 tables byte-identically: see results/archive/integration_2026-11/README.md
+
+# experimental RGB-D ICP, to a scratch directory
+./build-icp/icp_sequence data/synthetic_bunny results/runs/icp_run
+
+# ORB benchmark, to a scratch directory
+./build-icp/orb_benchmark data/synthetic_bunny results/runs/orb_benchmark --repeats 3
+python3 tools/figures/render_orb_benchmark.py --results results/runs/orb_benchmark
+
+# depth-edge study (read-only)
+./build/depth_edge_experiment</code></pre>
+
+  <h2 id="site">This website</h2>
+<pre><code>python3 site/build.py                       # -> site/_build/ (copies figures and data; checks every cited path)
+python3 -m http.server -d site/_build 8000  # open http://localhost:8000/</code></pre>
+  <p>Deployed to GitHub Pages by <code>.github/workflows/site.yml</code> on every push to <code>main</code> that touches the
+    site or the files it shows. How to add a timeline entry or an experiment: <a href="https://github.com/mehr1sh/slam/blob/main/site/README.md"><code>site/README.md</code></a>.</p>
+  </div>
+</main>
+{{FOOTER}}
+</body>
+</html>
