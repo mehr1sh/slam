@@ -1,0 +1,25 @@
+{
+  "id": "short-kebab-id",
+  "title": "What was tested",
+  "categories": ["features"],
+  "status": "completed",
+  "date": "YYYY-MM-DD",
+  "one_line": "One-sentence result, including negative results.",
+  "objective": "",
+  "motivation": "",
+  "hypothesis": "",
+  "method": "",
+  "dataset": "",
+  "config": "",
+  "sources": [{"path": "repo/relative/path", "label": "optional"}],
+  "results": {
+    "table": {"caption": "", "columns": ["", ""], "numeric": [1], "rows": [["", ""], {"highlight": true, "cells": ["", ""]}]},
+    "notes": []
+  },
+  "figures": [],
+  "interpretation": "",
+  "limitations": [],
+  "conclusion": "",
+  "reproduce": ["command writing to results/runs/..."],
+  "warnings": ["Mention any command that overwrites tracked files."]
+}

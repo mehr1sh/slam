@@ -1,0 +1,73 @@
+{
+  "_comment": "Status labels: completed | in-progress | planned | experimental | blocked. 'completed' requires a cited repository path as evidence. Planned items are proposals, not experiments.",
+  "groups": [
+    {
+      "id": "done",
+      "title": "Production pipeline: what exists today",
+      "items": [
+        {"what": "OpenCV-free production build (Eigen + C++ standard library)", "status": "completed", "evidence": [{"path": "CMakeLists.txt"}]},
+        {"what": "Own PNG decoder (DEFLATE, filters, 16-bit depth)", "status": "completed", "evidence": [{"path": "src/pipeline/png.cpp"}]},
+        {"what": "Pyramid FAST, Harris ranking, budget / quotas, orientation, rotated BRIEF", "status": "completed", "evidence": [{"path": "src/features/multiscale.cpp"}]},
+        {"what": "Mutual + ratio Hamming matching", "status": "completed", "evidence": [{"path": "src/features/matcher.cpp"}]},
+        {"what": "Depth association with depth-edge rejection, 3D–2D correspondences", "status": "completed", "evidence": [{"path": "src/pipeline/frontend.cpp"}]},
+        {"what": "Linear (DLT) PnP, RANSAC", "status": "completed", "evidence": [{"path": "src/pipeline/pnp.cpp"}, {"path": "src/pipeline/ransac.cpp"}]},
+        {"what": "Local pose refinement: LM on SE(3) with Huber loss and inlier re-selection (one relative pose, no structure)", "status": "completed", "evidence": [{"path": "src/pipeline/refine.cpp"}]},
+        {"what": "Frame-to-frame trajectory accumulation", "status": "completed", "evidence": [{"path": "include/slam/pipeline/accumulate.hpp"}]},
+        {"what": "Evaluation harness, frozen regression locks, multi-seed experiments, diagnostics and figure tools", "status": "completed", "evidence": [{"path": "src/evaluation/experiment.cpp"}, {"path": "tests/fixtures/README.md"}]},
+        {"what": "RANSAC refit guard", "status": "in-progress", "why": "On local branch <code>fix/ransac-refit-guard</code>; not merged."},
+        {"what": "Ground-truth-free pose-validity gate", "status": "blocked", "why": "Implemented but disabled: its thresholds must be re-derived for the 3 px RANSAC threshold without ground truth before it can be enabled.", "evidence": [{"path": "src/pipeline/validity.cpp"}]}
+      ]
+    },
+    {
+      "id": "experimental",
+      "title": "Experimentally demonstrated, not in production",
+      "items": [
+        {"what": "Dense RGB-D ICP (point-to-point, Huber point-to-plane)", "status": "experimental", "why": "Synthetic Bunny only; no final ICP decision.", "evidence": [{"path": "experiments/rgbd_icp/"}]},
+        {"what": "Loop verification and pose-graph optimisation", "status": "experimental", "why": "One orbit-specific loop edge (0→35) inside the ICP experiment; not place recognition and not a production SLAM backend.", "evidence": [{"path": "experiments/rgbd_icp/src/rgbd_icp.cpp"}]}
+      ]
+    },
+    {
+      "id": "compute",
+      "title": "Next: computational optimisation (making the existing system fast and small)",
+      "items": [
+        {"what": "Profile the whole pipeline per stage (time and memory)", "status": "planned", "why": "Only whole-program wall clock exists (0.479 s per TUM pair for T0). Nothing can be prioritised without a per-stage profile."},
+        {"what": "Faster feature extraction", "status": "planned", "why": "81 ms vs 4.4 ms for OpenCV ORB at equal accuracy (ORB benchmark)."},
+        {"what": "Sub-quadratic matching", "status": "planned", "why": "Brute-force mutual matching is O(N²); it makes unbudgeted matching (T0C) 6× slower. Candidates: spatial gating with a motion prior, multi-index hashing of binary descriptors."},
+        {"what": "Remove unnecessary allocations and copies; optimise image processing", "status": "planned", "why": "To be guided by the profile."},
+        {"what": "SIMD / CPU-specific optimisation where measurement justifies it", "status": "planned", "why": "Hamming distance (popcount), smoothing and pyramid resampling are natural candidates; keep a portable scalar path."},
+        {"what": "Runtime and memory regression tracking", "status": "planned", "why": "Extend the existing frozen-lock harness to timing and peak memory."}
+      ]
+    },
+    {
+      "id": "slam",
+      "title": "SLAM architecture (from odometry to SLAM)",
+      "items": [
+        {"what": "Keyframe selection", "status": "planned", "why": "Prerequisite for a map and for bundle adjustment."},
+        {"what": "Map-point management and local mapping", "status": "planned", "why": "Today each pair is independent; nothing persists between frames except the previous pose."},
+        {"what": "Local bundle adjustment", "status": "planned", "why": "Extends the existing pose-only LM (SE(3) perturbation, analytic Jacobians, Huber) to joint poses and points."},
+        {"what": "Loop-closure detection (place recognition) and verification", "status": "planned", "why": "The ICP experiment's loop search is orbit-specific; production needs appearance-based candidates plus geometric verification."},
+        {"what": "Pose-graph optimisation and global bundle adjustment", "status": "planned", "why": "Global consistency; the experimental pose graph is a starting point for the formulation, not production code."},
+        {"what": "Relocalisation", "status": "planned", "why": "Today a failed pair simply holds the previous pose."},
+        {"what": "Lens-distortion model", "status": "planned", "why": "TUM freiburg1 images are distorted and currently used as-is."},
+        {"what": "Evaluation on more TUM sequences and other datasets", "status": "planned", "why": "Real-data evidence is fr1_xyz only. COLMAP or ORB-SLAM3 reference reconstructions could serve as additional benchmarks; none are in the repository yet."}
+      ]
+    },
+    {
+      "id": "edge",
+      "title": "Edge deployment (long-term objective)",
+      "items": [
+        {"what": "Choose target hardware and measure per-frame latency there", "status": "planned", "why": "No edge device has been used yet."},
+        {"what": "Memory footprint, CPU utilisation and power", "status": "planned", "why": "Not measured on any platform."},
+        {"what": "ARM / cross-compilation build", "status": "planned", "why": "The production build has no dependency beyond Eigen and the C++ standard library, which should make this straightforward; not yet tried."},
+        {"what": "Audit algorithms and data types for constrained hardware (fixed iteration counts, double precision, allocation patterns)", "status": "planned", "why": "E.g. RANSAC runs a fixed 650 iterations with no adaptive stop."}
+      ]
+    }
+  ],
+  "bottlenecks": [
+    "Feature extraction is ≈18× slower than OpenCV ORB at equal accuracy (81.3 vs 4.4 ms per frame, synthetic Bunny).",
+    "Brute-force mutual matching is O(N²) (170 ms mean per pair in the ORB benchmark; 6× runtime without the feature budget).",
+    "Seed dependence at larger inter-frame motion (TUM stride-4 pair 73→74 bad in 5 of 20 seeds).",
+    "Frame-to-frame drift accumulates; no map, no loop closure, no global optimisation in production.",
+    "Test coverage of the T0 configuration itself is thin (README, “Current limitations”)."
+  ]
+}

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{{HEAD Experiments}}
+<script src="assets/js/experiments.js" defer></script>
+</head>
+<body>
+{{NAV}}
+<main class="wrap">
+  <div class="page-head">
+    <h1>Experiments</h1>
+    <p class="lede">Every documented experiment, including failed, negative, superseded and in-progress ones. Each record
+      gives objective, motivation, method, data, configuration, sources, results, figures, interpretation, limitations
+      and reproduction commands. Filter by category or status, or search. Records live in
+      <a href="data/experiments.json"><code>data/experiments.json</code></a>.</p>
+  </div>
+  <div class="note caveat"><p><strong>Read numbers in context.</strong> Bunny results are from a clean synthetic
+    sequence and are not real-world performance. Real-data results are TUM RGB-D fr1_xyz only, without a distortion model.
+    Multi-seed results are medians, with different seed counts per dataset.</p></div>
+  <div id="exp-filters"></div>
+  <p class="exp-count" id="exp-count" aria-live="polite"></p>
+  <noscript><div class="note caveat"><p>This list is rendered from <a href="data/experiments.json">data/experiments.json</a> with JavaScript.</p></div></noscript>
+  <div id="experiments"><p class="muted">Loading…</p></div>
+</main>
+{{FOOTER}}
+</body>
+</html>
