@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{{HEAD Gallery}}
+<script src="assets/js/gallery.js" defer></script>
+<script src="assets/js/trajectory.js" defer></script>
+</head>
+<body>
+{{NAV}}
+<main class="wrap">
+  <div class="page-head">
+    <h1>Results gallery</h1>
+    <p class="lede">Figures produced by the project's own tools, copied unchanged from the repository at build time.
+      Each caption states what is shown, the data and the experiment; each links to the original file. Click an image for
+      full resolution.</p>
+  </div>
+
+  <h2 id="trajectories-interactive">Trajectories from the tracked data files</h2>
+  <p class="prose">Drawn in your browser from four tracked trajectory files (camera centres, top-down world X–Z), with the
+    position error per frame. Errors are recomputed here from the files; they agree with the documented values
+    (e.g. ICP pose graph 1.20 mm, frozen T0 run 23.9 mm). Synthetic Bunny only.</p>
+  <div class="chart" id="traj-chart"><p class="muted">Loading…</p></div>
+  <p class="small muted">The orange reference trajectory is the legacy book pipeline (OpenCV ORB + <code>solvePnPRansac</code>),
+    shown as a labelled baseline; it does not use the same correspondences as the scratch PnP.</p>
+
+  <div id="gallery"><p class="muted">Loading…</p></div>
+
+  <h2 id="blender">Blender scene</h2>
+  <div class="prose">
+    <p>The interactive visualisation is a Blender file, <a href="https://github.com/mehr1sh/slam/blob/main/results/blender/bunny_slam_demo.blend"><code>results/blender/bunny_slam_demo.blend</code></a>
+      (Blender 5.x); it cannot run in a browser. The image above is a still render of it. To explore it:</p>
+<pre><code>git clone https://github.com/mehr1sh/slam && cd slam
+blender -y results/blender/bunny_slam_demo.blend    # -y lets the scene's HUD scripts register
+# Space: play the 36-frame animation · Numpad 0: look through the active camera
+# N-panel → "Trajectories": toggle GT / PnP / ICP / Scratch PnP cameras and curves</code></pre>
+    <p>Keep the repository layout intact (the scene reads its data by relative path). Rebuilding it
+      (<code>bash visualization/rebuild_blender.sh</code>) also regenerates tracked ICP, ORB and frontend results.</p>
+  </div>
+</main>
+{{FOOTER}}
+</body>
+</html>

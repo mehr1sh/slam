@@ -1,0 +1,18 @@
+{
+  "id": "short-kebab-id",
+  "phase": "Phase N",
+  "title": "",
+  "date": "YYYY-MM-DD",
+  "date_note": "optional: how the date was established",
+  "kind": "independent",
+  "status": "completed",
+  "summary": "",
+  "objective": "",
+  "implemented": [],
+  "concepts": [],
+  "sources": [{"path": "repo/relative/path"}],
+  "results": [],
+  "figures": [],
+  "commits": [{"sha": "abc1234", "date": "YYYY-MM-DD", "label": ""}],
+  "caveats": []
+}

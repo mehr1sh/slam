@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{{HEAD Methods}}
+</head>
+<body>
+{{NAV}}
+<main class="wrap">
+  <div class="page-head">
+    <h1>Methods: the mathematics as implemented</h1>
+    <p class="lede">The derivations behind the production pipeline and the ICP experiment, written to match the code.
+      Fuller derivations with result tables: <a href="https://github.com/mehr1sh/slam/blob/main/docs/components/pipeline.md"><code>docs/components/pipeline.md</code></a>,
+      <a href="https://github.com/mehr1sh/slam/blob/main/docs/components/rgbd_icp.md"><code>docs/components/rgbd_icp.md</code></a>,
+      <a href="https://github.com/mehr1sh/slam/blob/main/docs/architecture/COORDINATE_CONVENTIONS.md"><code>docs/architecture/COORDINATE_CONVENTIONS.md</code></a>.</p>
+  </div>
+
+  <nav class="toc" aria-label="Contents"><ol>
+    <li><a href="#conventions">Coordinate conventions</a></li>
+    <li><a href="#projection">Camera projection and back-projection</a></li>
+    <li><a href="#dlt">Linear PnP (DLT)</a></li>
+    <li><a href="#so3">Recovering a valid rotation and translation</a></li>
+    <li><a href="#ransac">RANSAC</a></li>
+    <li><a href="#lm">Levenberg–Marquardt on SE(3) with Huber loss</a></li>
+    <li><a href="#accumulate">Trajectory accumulation and metrics</a></li>
+    <li><a href="#features">Feature extraction details</a></li>
+    <li><a href="#icp">ICP (experimental)</a></li>
+    <li><a href="#essential">Essential matrix (diagnostic)</a></li>
+  </ol></nav>
+
+  <div class="prose">
+  <h2 id="conventions">1. Coordinate conventions</h2>
+  <p>Camera frame: x right, y down, z forward (OpenCV convention). A pose \((R, t)\) maps points as \(X_b = R X_a + t\).
+    Every production estimator returns the relative motion <strong>\(T_{i+1 \leftarrow i}\)</strong>, i.e. \(X_{i+1} = R X_i + t\).
+    Stored trajectories are camera-to-world \(T_{wc}\) (TUM format). The ICP experiment returns the opposite direction,
+    \(T_{i \leftarrow j}\). Mixing the two is the most common source of sign errors; the
+    <a href="experiments.html#reference-diagnostics">diagnostics</a> verified the chain with a ground-truth replay to 5e-16 m.</p>
+
+  <h2 id="projection">2. Camera projection and back-projection</h2>
+  <div class="equation">
+\[ X_c = R\,X + t, \qquad u = f_x \frac{X_c}{Z_c} + c_x, \qquad v = f_y \frac{Y_c}{Z_c} + c_y \qquad (Z_c > 0 \text{ for a visible point}) \]
+<p class="eq-label">Back-projection of pixel \((u, v)\) with depth \(Z = \mathrm{raw}/5000\):</p>
+\[ X = \left( \frac{(u - c_x)\,Z}{f_x},\; \frac{(v - c_y)\,Z}{f_y},\; Z \right) \]
+</div>
+  <p>Only frame i needs depth: its keypoints become 3D points, matched to 2D pixels in frame j (3D–2D).
+    Code: <a href="https://github.com/mehr1sh/slam/blob/main/src/pipeline/projection.cpp"><code>src/pipeline/projection.cpp</code></a>,
+    <a href="https://github.com/mehr1sh/slam/blob/main/src/pipeline/frontend.cpp"><code>src/pipeline/frontend.cpp</code></a>.</p>
+
+  <h2 id="dlt">3. Linear PnP (DLT)</h2>
+  <p>Remove K with normalised coordinates x = (u − cx)/fx, y = (v − cy)/fy. With M = [R | t] (3×4, rows m₁, m₂, m₃)
+    and P = [X Y Z 1]ᵀ, the unknown depth λ = m₃·P is eliminated:</p>
+  <div class="equation">
+\[ \lambda \begin{bmatrix} x & y & 1 \end{bmatrix}^\top = M P, \qquad x\,(m_3 \cdot P) - m_1 \cdot P = 0, \qquad y\,(m_3 \cdot P) - m_2 \cdot P = 0 \]
+<p class="eq-label">Each correspondence gives two rows of \(A\,m = 0\), \(A \in \mathbb{R}^{2n \times 12}\):</p>
+\[ \begin{bmatrix} P^\top & 0^\top & -x\,P^\top \\ 0^\top & P^\top & -y\,P^\top \end{bmatrix} \]
+</div>
+  <p>12 unknowns up to scale give 11 degrees of freedom, so n ≥ 6. <strong>Hartley normalisation</strong> first
+    (2D points to zero mean, mean distance √2; 3D points to zero mean, mean distance √3) keeps the columns of A at
+    similar magnitude; the result is mapped back with M = T₂⁻¹ M̃ T₃.</p>
+  <p><strong>SVD.</strong> The least-squares solution of min ‖A m‖ subject to ‖m‖ = 1 is the right singular vector of
+    the smallest singular value σ₁₂. The ratio σ₁₂/σ₁₁ measures how distinct it is: 0.098 on clean data, 0.4–0.9
+    with gross mismatches (milestone 2).</p>
+
+  <h2 id="so3">4. Recovering a valid rotation and translation (projection onto SO(3))</h2>
+  <div class="equation">
+\[ M = \lambda\,[R \mid t] \quad \text{(unknown scale and sign)} \]
+<ol class="eq-steps">
+<li><strong>Sign:</strong> choose \(\pm M\) so that most depths \(m_3 \cdot P\) are positive (cheirality).</li>
+<li>\(B = M_{[:,\,0:3]} = U S V^\top\) (\(B\) is not exactly \(\lambda R\) under noise):
+\[ R = U \,\mathrm{diag}\big(1, 1, \det(U V^\top)\big)\, V^\top, \qquad \lambda = \operatorname{mean}(S) \]
+so \(R^\top R = I\), \(\det R = +1\) (closest rotation in Frobenius norm).</li>
+<li>\(t\) re-solved with \(R\) fixed (\(X_r = R X\)), \(2n\) equations, QR:
+\[ \begin{bmatrix} -1 & 0 & x \\ 0 & -1 & y \end{bmatrix} t = \begin{bmatrix} X_{r,x} - x\,X_{r,z} \\ X_{r,y} - y\,X_{r,z} \end{bmatrix} \]</li>
+</ol>
+</div>
+  <p>Re-solving t avoids mixing the uncorrected block with the corrected R. Code:
+    <a href="https://github.com/mehr1sh/slam/blob/main/src/pipeline/pnp.cpp"><code>src/pipeline/pnp.cpp</code></a>.
+    Reprojection error e_k = ‖π(K(R X_k + t)) − u_k‖ in pixels.</p>
+
+  <h2 id="ransac">5. RANSAC</h2>
+  <div class="equation">
+<ol class="eq-steps algo">
+<li>Repeat 650 times (T0; fixed count, no adaptive stop):
+<ol>
+<li>draw 6 distinct correspondences (partial Fisher–Yates on <code>std::mt19937</code>, seed 12345 per pair);</li>
+<li>fit the DLT; residual of every point = reprojection error (\(\infty\) if behind the camera);</li>
+<li>inliers = residual \(&lt; 3\) px;</li>
+<li>keep the hypothesis with most inliers; ties → smaller sum of inlier residuals.</li>
+</ol></li>
+<li>Refit the DLT on the best inlier set; fail if \(&lt; 6\) inliers.</li>
+</ol>
+</div>
+  <p><code>std::uniform_int_distribution</code> is avoided because its algorithm is implementation-defined; the
+    <code>mt19937</code> output sequence is fixed by the standard, so runs are reproducible across platforms.
+    On main the refit always replaces the sample model; a guard that keeps it only if it does not lose support is
+    <a href="experiments.html#refit-guard">in progress</a>.</p>
+
+  <h2 id="lm">6. Levenberg–Marquardt on SE(3) with Huber loss</h2>
+  <p>The DLT minimises an algebraic error over 11 parameters; the refinement minimises the geometric reprojection error
+    over the 6 degrees of freedom of one relative pose (no structure — this is not bundle adjustment).</p>
+  <div class="equation">
+\[ \operatorname{cost}(R, t) = \sum_k \rho_\delta\!\left( \big\lVert \pi\big(K(R X_k + t)\big) - u_k \big\rVert \right), \qquad \delta = 2 \text{ px (Huber)} \]
+\[ \rho_\delta(r) = \begin{cases} \tfrac12 r^2 & r \le \delta \\ \delta\,(r - \tfrac12 \delta) & \text{otherwise} \end{cases} \qquad \Rightarrow \quad \text{IRLS weight } w = \delta / r \text{ for } r > \delta \]
+<p class="eq-label">Left perturbation \(\xi = (\phi, \rho)\), with \(\mathrm{Exp}\) by Rodrigues:</p>
+\[ R \leftarrow \mathrm{Exp}(\phi)\,R, \qquad t \leftarrow \mathrm{Exp}(\phi)\,t + \rho \]
+<p class="eq-label">Jacobian of one residual, \(X_c = R X + t = (x, y, z)\):</p>
+\[ J = \frac{\partial \pi}{\partial X_c} \begin{bmatrix} I & -[X_c]_\times \end{bmatrix}, \qquad \frac{\partial \pi}{\partial X_c} = \begin{bmatrix} f_x / z & 0 & -f_x x / z^2 \\ 0 & f_y / z & -f_y y / z^2 \end{bmatrix} \]
+<p class="eq-label">Step:</p>
+\[ (J^\top W J + \lambda I)\,\xi = -J^\top W e \]
+<p class="eq-label">\(\lambda_0 = 10^{-3} \cdot \operatorname{mean}\operatorname{diag}(J^\top W J)\); accepted → \(\lambda \mathrel{/}= 3\), rejected → \(\lambda \mathrel{\times}= 4\) (\(\le 10\) tries).
+Stop: 50 iterations, \(\lvert\xi\rvert &lt; 10^{-10}\), relative decrease \(&lt; 10^{-12}\); \(R\) re-orthonormalised by SVD.</p>
+</div>
+  <p>Then <strong>inlier re-selection</strong>: points with residual &lt; 3 px under the refined pose form a new set,
+    which is refined once more; fewer than 6 inliers fails the pair. Code:
+    <a href="https://github.com/mehr1sh/slam/blob/main/src/pipeline/refine.cpp"><code>src/pipeline/refine.cpp</code></a>;
+    the Jacobian is checked against a one-step convergence test in
+    <a href="https://github.com/mehr1sh/slam/blob/main/tests/pipeline/test_refine.cpp"><code>test_refine.cpp</code></a>.</p>
+
+  <h2 id="accumulate">7. Trajectory accumulation and metrics</h2>
+  <div class="equation">
+\[ X_w = R_{wc} X_c + t_{wc}, \qquad X_{k+1} = R X_k + t \quad \Rightarrow \]
+\[ \begin{aligned}
+T_{wc}[0] &amp;= T_{gt}[0] &amp;&amp; \text{(anchor; the only use of ground truth in estimation)} \\
+T_{wc}[k+1] &amp;= T_{wc}[k] \cdot \big(T_{k+1 \leftarrow k}\big)^{-1} &amp;&amp; \text{(accepted pair)} \\
+T_{wc}[k+1] &amp;= T_{wc}[k] &amp;&amp; \text{(failed / rejected pair: pose held)}
+\end{aligned} \]
+\[ \mathrm{ATE}_{\text{raw}} = \sqrt{ \operatorname{mean}_k \lVert t_{\mathrm{est},k} - t_{\mathrm{gt},k} \rVert^2 } \]
+<p class="eq-label">after the frame-0 anchor, no fitted alignment or scale.</p>
+</div>
+  <p>No motion model, no interpolation over failures, no re-optimisation of earlier poses. Note that ATE values on
+    this site are raw (unaligned) RMSE unless stated otherwise.</p>
+
+  <h2 id="features">8. Feature extraction details</h2>
+  <ul>
+    <li><strong>FAST-9</strong>: 16-pixel Bresenham circle, ≥ 9 contiguous pixels brighter or darker than the centre by
+      the threshold; score V = max(Σ(I_p − I_c − t) over brighter, Σ(I_c − I_p − t) over darker); 3×3 NMS.</li>
+    <li><strong>Harris</strong>: M = Σ over a 7×7 window of Sobel gradient products (normalised by 1020);
+      R = det M − 0.04 (trace M)².</li>
+    <li><strong>Budget and quotas</strong>: level l gets a share of 1400 proportional to s⁻ˡ (s ≈ 1.2), remainder by
+      largest fractional part; quotas are upper limits, unused capacity is not redistributed.</li>
+    <li><strong>Orientation</strong>: θ = atan2(m₀₁, m₁₀) of the intensity centroid over a radius-15 disc.</li>
+    <li><strong>Rotated BRIEF</strong>: on a Gaussian-smoothed image, bit i = 1 iff I(R_θ p_i) &lt; I(R_θ q_i) for 256
+      fixed Gaussian test pairs. <strong>Hamming distance</strong> = popcount of the XOR of the four 64-bit words.</li>
+    <li><strong>Pyramid mapping</strong>: x₀ = (x + 0.5)·s_x − 0.5 back to the original image, so depth is read at the
+      correct full-resolution pixel.</li>
+  </ul>
+
+  <h2 id="icp">9. ICP (experimental)</h2>
+  <div class="equation">
+<p class="eq-label">Rigid SVD (Kabsch):</p>
+\[ H = \sum_i (p_i - \bar p)(q_i - \bar q)^\top = U S V^\top, \qquad R = V \,\mathrm{diag}\big(1, 1, \operatorname{sign}\det(V U^\top)\big)\, U^\top, \qquad t = \bar q - R \bar p \]
+<p class="eq-label">Point-to-point:</p>
+\[ r = x - q, \qquad J = \begin{bmatrix} -[x]_\times & I \end{bmatrix}, \qquad H = \sum J^\top J, \qquad b = -\sum J^\top r \]
+<p class="eq-label">Point-to-plane, \(w\) = Huber weight (4 mm):</p>
+\[ e = n^\top (x - q), \qquad j = \begin{bmatrix} (x \times n)^\top & n^\top \end{bmatrix}, \qquad H = \sum w\, j j^\top, \qquad b = -\sum w\, j\, e \]
+\[ \Big(H + \big(10^{-5} \cdot \operatorname{tr} H / 6 + 10^{-9}\big) I\Big)\, \xi = b \]
+<p class="eq-label">Scale \(\xi\) so \(\lVert\omega\rVert \le 0.1\) rad, \(\lVert v\rVert \le 0.03\) m; backtrack \(\alpha \in \{1, \tfrac12, \tfrac14, \tfrac18, \tfrac1{16}\}\) under a 13° / 7 cm motion gate; update (left \(SO(3) \times \mathbb{R}^3\) retraction):</p>
+\[ (R, t) \leftarrow \big(\mathrm{Exp}(\alpha\omega)\,R,\; \mathrm{Exp}(\alpha\omega)\,t + \alpha v\big) \]
+<p class="eq-label">Pose graph, residual scaled per edge type, soft-L1 loss:</p>
+\[ r_{ij} = \mathrm{Log}\big( M_{ij}^{-1} W_i^{-1} W_j \big), \qquad \rho(r) = 4\left(\sqrt{1 + r^2/4} - 1\right) \]
+<p class="eq-label">Iteratively reweighted, damped Gauss–Newton with numerical Jacobians; one fixed pose per component.</p>
+</div>
+  <p>Nearest neighbours are re-searched every iteration (KD-tree), which is what makes it ICP rather than a single
+    alignment. Code: <a href="https://github.com/mehr1sh/slam/blob/main/experiments/rgbd_icp/src/rgbd_icp.cpp"><code>experiments/rgbd_icp/src/rgbd_icp.cpp</code></a>.</p>
+
+  <h2 id="essential">10. Essential matrix (diagnostic)</h2>
+  <div class="equation">
+\[ x_2^\top E\, x_1 = 0, \qquad E = [t]_\times R \]
+<p class="eq-label">Normalised 8-point → enforce singular values \((s, s, 0)\) → \(U W V^\top\) / \(U W^\top V^\top\), \(t = \pm u_3\) → 4 candidates.
+Cheirality: solve \(d_2 x_2 - d_1 R x_1 = t\) for the depths; keep the candidate with most \(d_1, d_2 &gt; 0\).</p>
+</div>
+  <p>On the Bunny orbit the image motion of rotation and translation nearly cancel (4.3 px mean flow), so this stage is
+    near-degenerate and is not used for the pose; see the <a href="experiments.html#essential-diagnostic">experiment</a>.</p>
+  </div>
+</main>
+{{FOOTER}}
+</body>
+</html>
