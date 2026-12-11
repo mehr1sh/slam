@@ -10,9 +10,7 @@
   <div class="page-head">
     <h1>System architecture</h1>
     <p class="lede">What runs for every consecutive RGB-D frame pair in the production program
-      <code>scratch_pipeline</code> under the T0 defaults, and, separately, the experimental ICP pipeline.
-      Authoritative step-by-step description:
-      <a href="https://github.com/mehr1sh/slam/blob/main/docs/architecture/DATA_FLOW.md"><code>docs/architecture/DATA_FLOW.md</code></a>.</p>
+      <code>scratch_pipeline</code> under the T0 defaults, and, separately, the experimental ICP pipeline.</p>
   </div>
   <p class="prose">Stages run in production (Eigen and the C++ standard library) unless marked as diagnostic, which does not affect the pose, or as evaluation only, which uses ground truth. Every stage of the ICP pipeline is experimental, not production.</p>
 
@@ -67,8 +65,6 @@
       <tr><td>Tooling</td><td><code>tools/</code>, <code>visualization/</code></td><td>Python, Blender</td><td>read C++ outputs only; never estimate poses</td></tr>
     </tbody>
   </table></div>
-  <p class="small">Source: <a href="https://github.com/mehr1sh/slam/blob/main/README.md"><code>README.md</code></a>,
-    <a href="https://github.com/mehr1sh/slam/blob/main/docs/architecture/MODULE_REFERENCE.md"><code>docs/architecture/MODULE_REFERENCE.md</code></a>.</p>
 
   <h2 id="gt">Where ground truth is used</h2>
   <p class="prose">Only for the initial anchor T_wc[0] and for evaluation after all pairs have been estimated. No

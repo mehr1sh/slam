@@ -17,30 +17,13 @@
     const kind = clean.endsWith("/") ? "tree" : "blob";
     return `${REPO}/${kind}/main/${clean}${line ? "#" + line : ""}`;
   };
-  const commitUrl = (sha) => `${REPO}/commit/${sha}`;
 
   function badge(status, label) {
     const text = label || String(status).replace(/-/g, " ");
     return esc(text);
   }
 
-  function sourceLink(s) {
-    if (typeof s === "string") s = { path: s };
-    const label = s.label ? ` — ${rich(s.label)}` : "";
-    return `<a href="${gh(s.path, s.line)}"><code>${esc(s.path)}${s.line ? ":" + esc(String(s.line).replace(/^L/, "").replace("-L", "-")) : ""}</code></a>${label}`;
-  }
-  function sourcesList(list) {
-    if (!list || !list.length) return "";
-    return `<ul class="sources">${list.map((s) => `<li>${sourceLink(s)}</li>`).join("")}</ul>`;
-  }
 
-  function commitList(list) {
-    if (!list || !list.length) return "";
-    return `<ul class="sources">${list.map((c) => {
-      const sha = c.published === false ? `<span class="commit">${esc(c.sha)}</span> <span class="muted small">(local history, not on GitHub)</span>` : `<a class="commit" href="${commitUrl(c.sha)}">${esc(c.sha)}</a>`;
-      return `<li>${c.date ? `<span class="tl-date">${esc(c.date)}</span> ` : ""}${sha} — ${rich(c.label)}</li>`;
-    }).join("")}</ul>`;
-  }
 
   function table(t) {
     if (!t) return "";
@@ -57,11 +40,9 @@
   function figure(fig, opts = {}) {
     if (!fig) return "";
     const src = fig.file || fig.path;
-    const origin = fig.generated
-      ? `Generated for this site: ${rich(fig.generated)}`
-      : `Source: <a href="${gh(fig.path)}"><code>${esc(fig.path)}</code></a>`;
+    const origin = fig.generated ? `Generated for this site: ${rich(fig.generated)}` : "";
     return `<figure id="fig-${esc(fig.id)}"><a class="img" href="${esc(src)}"><img src="${esc(src)}" alt="${esc(fig.alt || fig.title)}" loading="lazy"></a>
-      ${opts.title ? `<h3>${rich(fig.title)}</h3>` : ""}<figcaption>${opts.title ? "" : `<strong>${rich(fig.title)}.</strong> `}${rich(fig.caption)}<span class="src">${origin}</span></figcaption></figure>`;
+      ${opts.title ? `<h3>${rich(fig.title)}</h3>` : ""}<figcaption>${opts.title ? "" : `<strong>${rich(fig.title)}.</strong> `}${rich(fig.caption)}${origin ? `<span class="src">${origin}</span>` : ""}</figcaption></figure>`;
   }
 
   const cache = {};
@@ -96,14 +77,6 @@
     });
   }
 
-  function anchors() {
-    document.querySelectorAll("main h2[id], main h3[id]").forEach((h) => {
-      if (h.querySelector(".anchor")) return;
-      const a = document.createElement("a");
-      a.className = "anchor"; a.href = `#${h.id}`; a.textContent = "#"; a.setAttribute("aria-label", "Link to this section");
-      h.appendChild(a);
-    });
-  }
 
   /* open a <details> targeted by the URL hash (timeline / experiments deep links) */
   function openHashTarget() {
@@ -115,6 +88,6 @@
     el.scrollIntoView();
   }
 
-  window.SLAM = { REPO, esc, rich, gh, commitUrl, badge, sourceLink, sourcesList, commitList, table, figure, loadJSON, figureMap, fail, anchors, openHashTarget };
-  document.addEventListener("DOMContentLoaded", () => { initNav(); anchors(); });
+  window.SLAM = { REPO, esc, rich, gh, badge, table, figure, loadJSON, figureMap, fail, openHashTarget };
+  document.addEventListener("DOMContentLoaded", () => { initNav(); });
 })();

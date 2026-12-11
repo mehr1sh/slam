@@ -8,10 +8,7 @@
 <main class="wrap">
   <div class="page-head">
     <h1>Methods: the mathematics as implemented</h1>
-    <p class="lede">The derivations behind the production pipeline and the ICP experiment, written to match the code.
-      Fuller derivations with result tables: <a href="https://github.com/mehr1sh/slam/blob/main/docs/components/pipeline.md"><code>docs/components/pipeline.md</code></a>,
-      <a href="https://github.com/mehr1sh/slam/blob/main/docs/components/rgbd_icp.md"><code>docs/components/rgbd_icp.md</code></a>,
-      <a href="https://github.com/mehr1sh/slam/blob/main/docs/architecture/COORDINATE_CONVENTIONS.md"><code>docs/architecture/COORDINATE_CONVENTIONS.md</code></a>.</p>
+    <p class="lede">The derivations behind the production pipeline and the ICP experiment, written to match the code.</p>
   </div>
 
   <nav class="toc" aria-label="Contents"><ol>
@@ -41,9 +38,7 @@
 <p class="eq-label">Back-projection of pixel \((u, v)\) with depth \(Z = \mathrm{raw}/5000\):</p>
 \[ X = \left( \frac{(u - c_x)\,Z}{f_x},\; \frac{(v - c_y)\,Z}{f_y},\; Z \right) \]
 </div>
-  <p>Only frame i needs depth: its keypoints become 3D points, matched to 2D pixels in frame j (3D–2D).
-    Code: <a href="https://github.com/mehr1sh/slam/blob/main/src/pipeline/projection.cpp"><code>src/pipeline/projection.cpp</code></a>,
-    <a href="https://github.com/mehr1sh/slam/blob/main/src/pipeline/frontend.cpp"><code>src/pipeline/frontend.cpp</code></a>.</p>
+  <p>Only frame i needs depth: its keypoints become 3D points, matched to 2D pixels in frame j (3D–2D).</p>
 
   <h2 id="dlt">3. Linear PnP (DLT)</h2>
   <p>Remove K with normalised coordinates x = (u − cx)/fx, y = (v − cy)/fy. With M = [R | t] (3×4, rows m₁, m₂, m₃)
@@ -72,8 +67,7 @@ so \(R^\top R = I\), \(\det R = +1\) (closest rotation in Frobenius norm).</li>
 \[ \begin{bmatrix} -1 & 0 & x \\ 0 & -1 & y \end{bmatrix} t = \begin{bmatrix} X_{r,x} - x\,X_{r,z} \\ X_{r,y} - y\,X_{r,z} \end{bmatrix} \]</li>
 </ol>
 </div>
-  <p>Re-solving t avoids mixing the uncorrected block with the corrected R. Code:
-    <a href="https://github.com/mehr1sh/slam/blob/main/src/pipeline/pnp.cpp"><code>src/pipeline/pnp.cpp</code></a>.
+  <p>Re-solving t avoids mixing the uncorrected block with the corrected R.
     Reprojection error e_k = ‖π(K(R X_k + t)) − u_k‖ in pixels.</p>
 
   <h2 id="ransac">5. RANSAC</h2>
@@ -110,10 +104,8 @@ so \(R^\top R = I\), \(\det R = +1\) (closest rotation in Frobenius norm).</li>
 Stop: 50 iterations, \(\lvert\xi\rvert &lt; 10^{-10}\), relative decrease \(&lt; 10^{-12}\); \(R\) re-orthonormalised by SVD.</p>
 </div>
   <p>Then <strong>inlier re-selection</strong>: points with residual &lt; 3 px under the refined pose form a new set,
-    which is refined once more; fewer than 6 inliers fails the pair. Code:
-    <a href="https://github.com/mehr1sh/slam/blob/main/src/pipeline/refine.cpp"><code>src/pipeline/refine.cpp</code></a>;
-    the Jacobian is checked against a one-step convergence test in
-    <a href="https://github.com/mehr1sh/slam/blob/main/tests/pipeline/test_refine.cpp"><code>test_refine.cpp</code></a>.</p>
+    which is refined once more; fewer than 6 inliers fails the pair. The Jacobian is checked against a one-step convergence test in
+    <code>test_refine.cpp</code>.</p>
 
   <h2 id="accumulate">7. Trajectory accumulation and metrics</h2>
   <div class="equation">
@@ -160,7 +152,7 @@ T_{wc}[k+1] &amp;= T_{wc}[k] &amp;&amp; \text{(failed / rejected pair: pose held
 <p class="eq-label">Iteratively reweighted, damped Gauss–Newton with numerical Jacobians; one fixed pose per component.</p>
 </div>
   <p>Nearest neighbours are re-searched every iteration (KD-tree), which is what makes it ICP rather than a single
-    alignment. Code: <a href="https://github.com/mehr1sh/slam/blob/main/experiments/rgbd_icp/src/rgbd_icp.cpp"><code>experiments/rgbd_icp/src/rgbd_icp.cpp</code></a>.</p>
+    alignment.</p>
 
   <h2 id="essential">10. Essential matrix (diagnostic)</h2>
   <div class="equation">

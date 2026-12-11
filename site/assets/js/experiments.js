@@ -25,7 +25,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const figures = (e.figures || []).map((id) => figs[id]).filter(Boolean);
       const res = e.results || {};
       return `<article class="exp" id="${S.esc(e.id)}">
-          <span class="meta">${S.esc(e.date)} · ${e.categories.map((c) => S.esc(catLabel[c] || c)).join(", ")}</span>
+          <span class="meta">${e.categories.map((c) => S.esc(catLabel[c] || c)).join(", ")}</span>
           <h3>${S.rich(e.title)}</h3>
           <p class="one-line">${S.rich(e.one_line)}</p>
         <div class="exp-body">
@@ -36,7 +36,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             ${block("Method", S.rich(e.method))}
             ${block("Dataset", S.rich(e.dataset))}
             ${block("Configuration", S.rich(e.config))}
-            ${block("Source", S.sourcesList(e.sources))}
           </dl>
           <h4>Results</h4>
           ${S.table(res.table)}${paras(res.notes)}
@@ -48,7 +47,6 @@ document.addEventListener("DOMContentLoaded", async () => {
           </dl>
           ${e.reproduce && e.reproduce.length ? `<h4>Reproduce</h4><pre><code>${S.esc(e.reproduce.join("\n"))}</code></pre>` : ""}
           ${e.warnings && e.warnings.length ? `<div class="note warn">${e.warnings.map((w) => `<p>${S.rich(w)}</p>`).join("")}</div>` : ""}
-          <p class="small"><a href="#${S.esc(e.id)}">Permalink</a></p>
         </div>
       </article>`;
     };

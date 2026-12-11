@@ -95,8 +95,7 @@
         "Matched features move less than the surface points they stand for: median observed/GT flow 0.945, 0.79 at silhouette depth edges; 66.5 % of PnP correspondences lie within 4 px of the silhouette; flow ratio correlates with PnP's rotation ratio at r = +0.70.",
         "The book ICP's least-squares optimum has a lower RMS than the true motion in 35/35 pairs (≈5.5 % gross 3D mismatches, no robust loss)."
       ],
-      "figures": [],
-      "caveats": ["The diagnostics concern the <em>reference</em> (OpenCV) PnP and book ICP, not the current production pipeline. The figure PNGs named in the report are not tracked; only the report and CSV-derived tables are."]
+      "figures": []
     },
     {
       "id": "vision-library-removal",
@@ -139,7 +138,7 @@
         "Single scale, linear: mean per-pair rotation error 4.74° (reference 1.39°), one bad pair (10→11, 29.7°).",
         "Negative finding: the essential stage returns R ≈ I on the Bunny. The orbit makes rotation and translation nearly cancel in the image (4.3 px mean flow vs ≈91 px for the rotation alone), so the two-view problem is nearly degenerate; on exact data it is exact, and on a wide scene RANSAC gives 0.14°."
       ],
-      "figures": [],
+      "figures": ["bunny-correspondences-0-1"],
       "caveats": []
     },
     {
@@ -160,8 +159,7 @@
         "Pyramid + LM: 1.16° mean per pair (reference 1.39°), but frame-35 error 0.284 m / 31.9° (reference 0.277 m / 32.1°). Both under-rotate in 33 of 35 pairs (sum −30.4°).",
         "Cause, found next: inliers on the silhouette are not fixed 3D points."
       ],
-      "figures": [],
-      "caveats": ["These numbers were measured with the settings of the time (now <code>--legacy</code>), not T0."]
+      "figures": []
     },
     {
       "id": "depth-edge-audit",
@@ -233,53 +231,7 @@
         "ICP on the Bunny: ATE 1.688 mm after point-to-plane, 1.200 mm after one verified loop (0→35) and the pose graph; 35/35 pairs accepted.",
         "Project extractor vs OpenCV ORB: same accuracy, ~18× slower extraction (81.3 vs 4.4 ms)."
       ],
-      "figures": ["icp-trajectory-stages", "orb-summary", "frontend-matching-15"],
-      "caveats": ["ICP is experimental, separate from the production PnP pipeline and not selected as the production architecture. Its results are from the synthetic Bunny only."]
-    },
-    {
-      "id": "orb-extractor-standalone",
-      "phase": "Phase 7",
-      "title": "Standalone ORB extractor benchmark package",
-      "kind": "experimental",
-      "status": "superseded",
-      "summary": "A self-contained package of an earlier copy of the scratch feature code with Python scripts for Oxford Affine / HPatches-style repeatability and precision. Only a two-image smoke test on rotated Bunny renders is tracked.",
-      "objective": "Benchmark the extractor in isolation on standard homography datasets.",
-      "implemented": ["CLI adapter <code>orb_extract</code>, <code>benchmark.py</code>, <code>run_all.py</code>, report builder."],
-      "concepts": ["Repeatability", "Homography ground truth"],
-      "results": ["Smoke test only (2 synthetic rotations of one image); no Oxford/HPatches results are tracked."],
-      "figures": [],
-      "caveats": ["Its feature code is a copy of an older version (no Harris ranking or quotas). Superseded for project decisions by <code>experiments/orb_opencv</code>."]
-    },
-    {
-      "id": "t0-adopted",
-      "phase": "Phase 8",
-      "title": "Integration: the T0 configuration becomes the production default",
-      "kind": "production",
-      "status": "completed",
-      "summary": "The teammate's frontend and the Stage 1–3 work were ported into the production pipeline and compared over many seeds on the Bunny and on TUM fr1_xyz. <strong>T0</strong> (Harris ranking, budget 1400, FAST 10, mutual + ratio 0.87, 12 mm depth-edge rejection, Huber 2 px, inlier re-selection, RANSAC 650 iterations at 3 px, gate off) beat the original <strong>M0</strong> on every sequence at half the runtime.",
-      "objective": "Choose production defaults on evidence, including real data, and document the trade-offs.",
-      "implemented": ["<code>ApplyImprovedDefaults</code> (<code>src/pipeline/pipeline.cpp</code>), Huber IRLS in the LM, inlier re-selection, configuration ids M0 / L0 / T0 / T0G / T0-ransac / T0C … in the harness."],
-      "concepts": ["Multi-seed evaluation", "Leave-one-out attribution", "Accuracy / robustness / runtime trade-offs"],
-      "results": [
-        "Full TUM fr1_xyz ATE 0.1475 → 0.1074 m (−27 %), stride 4 0.122 → 0.081 m, Bunny 0.152 → 0.026 m; 0.905 → 0.479 s per pair.",
-        "Known weakness: seed-dependent at larger inter-frame motion (TUM stride-4 pair 73→74 bad in 5 of 20 seeds)."
-      ],
-      "figures": ["icp-pnp-refinement"],
-      "caveats": ["Different seed counts per dataset (Bunny 10, TUM stride 4 five, full TUM three); ATE values are medians over seeds, not single runs."]
-    },
-    {
-      "id": "restructure",
-      "phase": "Infrastructure",
-      "title": "Repository restructure, frozen fixtures and documentation rewrite",
-      "kind": "infrastructure",
-      "status": "completed",
-      "summary": "Production, reference, experiments, tooling and evidence were separated; frozen test fixtures got SHA-256 manifests; the Blender scene was rebuilt in Blender 5.2 and checked frame by frame; the documentation was rewritten (architecture, data flow, coordinate conventions, learning path). Merged to <code>main</code> as pull request #1.",
-      "objective": "Make the code base readable, reproducible and safe to change.",
-      "implemented": ["24 production CTests (26 with OpenCV)", "<code>tests/fixtures/</code> with checksum manifests", "<code>docs/architecture/</code>, <code>docs/components/</code>, <code>docs/FILE_GUIDE.md</code>"],
-      "concepts": [],
-      "results": [],
-      "figures": [],
-      "caveats": []
+      "figures": ["icp-trajectory-stages", "orb-summary", "frontend-matching-15"]
     },
     {
       "id": "refit-guard",
@@ -292,8 +244,7 @@
       "implemented": ["Refit accepted only if it has at least as many inliers (ties: smaller residual sum); degenerate or non-finite refits ignored; new test <code>test_ransac_refit</code>; post-fix expectation files for the baseline lock."],
       "concepts": ["Model selection inside RANSAC"],
       "results": ["Pair 46→47, seed 12345: 13 → 52 inliers, 22.2° → 1.47° (commit message; 19 of 20 archived seeds were already fine)."],
-      "figures": [],
-      "caveats": ["Not yet on GitHub. The T0 integration numbers were measured before this change."]
+      "figures": []
     },
     {
       "id": "next-optimisation",

@@ -7,8 +7,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     root.innerHTML = data.groups.map((g) => `<section class="roadmap-group" id="${S.esc(g.id)}"><h3>${S.esc(g.title)}</h3>
       <ul>${g.items.map((i) => {
         const why = i.why ? ` ${S.rich(i.why)}` : "";
-        const ev = i.evidence ? ` Evidence: ${i.evidence.map((e) => S.sourceLink(e)).join(", ")}.` : "";
-        return `<li>${S.rich(i.what)}.${why}${ev}</li>`;
+        return `<li>${S.rich(i.what)}.${why}</li>`;
       }).join("")}</ul>
     </section>`).join("");
     const b = document.getElementById("bottlenecks");
