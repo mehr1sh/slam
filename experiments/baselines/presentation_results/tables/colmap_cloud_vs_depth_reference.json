@@ -1,0 +1,18 @@
+{
+ "colmap_sparse": {
+  "points_total": 36370,
+  "points_in_reference_box": 35361,
+  "accuracy_mean_m": 0.055003072336301286,
+  "accuracy_median_m": 0.03273321351752879,
+  "completeness_2cm": 0.14055590248129787,
+  "outlier_share_5cm": 0.3040886875670521
+ },
+ "colmap_dense": {
+  "points_total": 1282829,
+  "points_in_reference_box": 1282760,
+  "accuracy_mean_m": 0.03627839790900474,
+  "accuracy_median_m": 0.02835993649732269,
+  "completeness_2cm": 0.19750978118189813,
+  "outlier_share_5cm": 0.22203201315344068
+ }
+}

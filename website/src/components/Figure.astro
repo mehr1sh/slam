@@ -1,0 +1,17 @@
+---
+// One figure from src/data/figures.json, looked up by id.
+// To replace a plot: overwrite the file in public/figures/ (or change "src"), and edit the caption in figures.json.
+import figures from '../data/figures.json';
+interface Props { id: string }
+const { id } = Astro.props;
+const fig = figures.find((f) => f.id === id);
+if (!fig) throw new Error(`figures.json has no figure with id "${id}"`);
+const src = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/figures/${fig.file}`;
+---
+<figure id={`fig-${fig.id}`} class={fig.wide ? 'wide' : undefined}>
+  <a href={src} target="_blank" rel="noreferrer"><img src={src} alt={fig.alt} loading="lazy" /></a>
+  <figcaption>
+    <strong>{fig.title}.</strong> {fig.caption}
+    <span class="fig-meta">Shows: {fig.demonstrates} Source: <code>{fig.source}</code></span>
+  </figcaption>
+</figure>
