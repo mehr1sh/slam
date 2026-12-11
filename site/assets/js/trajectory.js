@@ -57,7 +57,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     el.innerHTML = `<div class="controls">${series.map((s) => `<label><input type="checkbox" checked data-k="${s.key}"> <span style="color:${s.color}">■</span> ${S.esc(s.label)}</label>`).join("")}</div>${top}${errSvg}
       <div class="table-wrap"><table class="chart-table"><thead><tr><th>Trajectory</th><th class="num">ATE RMSE (recomputed here)</th><th class="num">Frame-35 error</th><th>File</th></tr></thead><tbody>
-      ${series.slice(1).map((s) => `<tr><td><span style="background:${s.color}"></span>${S.esc(s.label)}</td><td class="num">${(s.ate * 1000).toFixed(2)} mm</td><td class="num">${(s.err[35] * 1000).toFixed(1)} mm</td><td><a href="${S.gh(s.src)}"><code>${S.esc(s.src)}</code></a></td></tr>`).join("")}
+      ${series.slice(1).map((s) => `<tr><td><span style="background:${s.color}"></span>${S.esc(s.label)}</td><td class="num">${(s.ate * 1000).toFixed(2)} mm</td><td class="num">${(s.err[35] * 1000).toFixed(1)} mm</td><td><code>${S.esc(s.src)}</code></td></tr>`).join("")}
       </tbody></table></div>`;
     el.querySelectorAll("input[data-k]").forEach((cb) => cb.addEventListener("change", () => {
       el.querySelectorAll(`polyline[data-k="${cb.dataset.k}"]`).forEach((p) => (p.style.display = cb.checked ? "" : "none"));
