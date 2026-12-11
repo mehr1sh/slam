@@ -1,0 +1,3 @@
+cloud,points_total,points_in_reference_box,accuracy_mean_cm,accuracy_median_cm,completeness_2cm_pct,points_gt5cm_off_pct
+colmap_sparse,36370,35361,5.50,3.27,14.1,30.4
+colmap_dense,1282829,1282760,3.63,2.84,19.8,22.2

@@ -1,0 +1,33 @@
+---
+// Generic table: rows come from src/data/results.json; columns are declared where the table is used.
+// format: "cm" (m -> cm, 2 dp), "deg" (2 dp), "pct" (0-1 -> %), "int", "ms", "s", "x3" (3 dp), or omitted (as is).
+interface Column { key: string; label: string; format?: string; title?: string }
+interface Props { columns: Column[]; rows: Record<string, unknown>[]; caption?: string; note?: string }
+const { columns, rows, caption, note } = Astro.props;
+const get = (row: Record<string, unknown>, key: string) =>
+  key.split('.').reduce<unknown>((v, k) => (v == null ? v : (v as Record<string, unknown>)[k]), row);
+const fmt = (v: unknown, f?: string): string => {
+  if (v === null || v === undefined || v === '') return '—';
+  if (typeof v !== 'number') return String(v);
+  switch (f) {
+    case 'cm': return (v * 100).toFixed(2);
+    case 'deg': return v.toFixed(2);
+    case 'pct': return (v * 100).toFixed(1) + '%';
+    case 'int': return Math.round(v).toLocaleString('en-US');
+    case 'ms': return v.toFixed(1);
+    case 's': return v.toFixed(1);
+    case 'x3': return v.toFixed(3);
+    default: return String(v);
+  }
+};
+---
+<div class="table-wrap">
+  <table>
+    {caption && <caption>{caption}</caption>}
+    <thead><tr>{columns.map((c) => <th scope="col" title={c.title}>{c.label}</th>)}</tr></thead>
+    <tbody>
+      {rows.map((r) => <tr>{columns.map((c) => <td>{fmt(get(r, c.key), c.format)}</td>)}</tr>)}
+    </tbody>
+  </table>
+  {note && <p class="table-note">{note}</p>}
+</div>

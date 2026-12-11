@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{{HEAD Overview}}
+<script src="assets/js/gallery.js" defer></script>
+</head>
+<body>
+{{NAV}}
+<main class="wrap">
+  <div class="page-head">
+    <h1>Building SLAM from Scratch</h1>
+    <p class="subtitle">An engineering journey towards lightweight, edge-deployable visual SLAM.</p>
+    {{LINKS}}
+    <p class="lede">This is the log of a C++17 RGB-D visual odometry pipeline whose
+      features, matching, depth association, PnP, RANSAC and pose refinement are implemented in the project
+      itself, on Eigen and the C++ standard library, with no OpenCV in the final code. It records where
+      the project began, what was tried, what worked, what did not, and what remains before it is a SLAM system.</p>
+  </div>
+
+  <div class="note">
+    <p><strong>Current state in one sentence.</strong> The production system is <em>frame-to-frame RGB-D visual
+      odometry</em>, not yet SLAM: we are yet to implement keyframes, persistent map, bundle adjustment, loop closure and
+      relocalisation. See <a href="roadmap.html">Progress &amp; roadmap</a>.</p>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <h3 id="implemented">Implemented</h3>
+      <ul>
+        <li>OpenCV-free production build</li>
+        <li>Own PNG decoder</li>
+        <li>Pyramid FAST, Harris ranking, rotated BRIEF</li>
+        <li>Mutual + ratio Hamming matching</li>
+        <li>Depth association, 3D–2D correspondences</li>
+        <li>Linear PnP from scratch, RANSAC</li>
+        <li>Local SE(3) pose refinement (LM, Huber)</li>
+        <li>Trajectory accumulation</li>
+        <li>Evaluation, regression and diagnostic tools</li>
+      </ul>
+    </div>
+    <div>
+      <h3 id="missing">yet to implement</h3>
+      <ul>
+        <li>Keyframe management</li>
+        <li>Persistent map and map-point management</li>
+        <li>Bundle adjustment (local or global)</li>
+        <li>Global optimisation / pose graph</li>
+        <li>Loop closure</li>
+        <li>Relocalisation</li>
+        <li>Lens-distortion correction</li>
+      </ul>
+      <p class="small">A loop-verified pose graph exists only inside the <a href="experiments.html#rgbd-icp">experimental ICP</a> on synthetic data.</p>
+    </div>
+  </div>
+
+  <h2 id="why">Why from scratch, and why without OpenCV</h2>
+  <div class="prose">
+    <p>The long-term goal is visual SLAM on resource-constrained edge devices. Writing each algorithm in the
+      project serves three purposes:</p>
+    <ol>
+      <li><strong>Understanding.</strong> Every step has a derivation in the documentation and a test; failures
+        are diagnosed rather than tuned around (for example, the <a href="experiments.html#depth-edge">depth-edge
+        bias</a> and the <a href="experiments.html#reference-diagnostics">“no bug” diagnostics</a>).</li>
+      <li><strong>Control over cost.</strong> A small, dependency-free code base can be profiled, trimmed and
+        ported. <code>ldd</code> of the production binaries lists only the C++ runtime.</li>
+      <li><strong>Portability.</strong> Only Eigen and the C++ standard library are needed, which keeps a future
+        ARM build simple.</li>
+    </ol>
+    <p>Not every directory is OpenCV-free: the slambook2-derived <a href="timeline.html#book-fundamentals">reference
+      implementation</a>, most experiments and the TUM evaluator use OpenCV deliberately, as baselines and tools.</p>
+    <p>Being from scratch has a price: the project's feature extractor is as accurate
+      as OpenCV ORB in a controlled benchmark but about 18× slower. Closing that gap might be the next phase.</p>
+  </div>
+
+  <h2 id="visual">At a glance</h2>
+  <div class="fig-row">
+    <div data-figure="blender-overview"></div>
+    <div data-figure="icp-trajectory-stages"></div>
+  </div>
+
+  <h2 id="start">Where to start reading</h2>
+  <ul class="prose">
+    <li><a href="timeline.html">Development timeline</a>: from the SLAM book to the the current configuration.</li>
+    <li><a href="architecture.html">System architecture</a>: the production data flow, and the separate experimental ICP.</li>
+    <li><a href="methods.html">Methods</a>: PnP, RANSAC, LM on SE(3), ICP, conventions — the mathematics as implemented.</li>
+    <li><a href="experiments.html">Experiments</a>: 20 records, including negative and superseded ones.</li>
+    <li><a href="gallery.html">Results gallery</a>.</li>
+  </ul>
+</main>
+{{FOOTER}}
+</body>
+</html>

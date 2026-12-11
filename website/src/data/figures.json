@@ -1,0 +1,160 @@
+[
+  {
+    "id": "traj-projections",
+    "file": "main_traj_projections.png",
+    "wide": true,
+    "title": "Estimated trajectories on fr1_xyz, three projections",
+    "alt": "XY, XZ and YZ projections of the ground-truth and estimated camera trajectories",
+    "caption": "Ground truth (black) with every method after one global alignment: SE(3) for the metric RGB-D methods, Sim(3) for the scale-free RGB methods. The camera traces a '+' pattern along each axis. ORB-SLAM3 and COLMAP stay on the ground truth; our pipeline repeats each stroke with a small offset, which is accumulated drift.",
+    "demonstrates": "where along the path each method drifts, beyond what the ATE number summarises.",
+    "source": "experiments/baselines/runs/figures/main_traj_projections.png (scripts/plot_trajectories.py on runs/eval/full)"
+  },
+  {
+    "id": "traj-3d",
+    "file": "main_traj_3d.png",
+    "title": "Trajectories in 3D",
+    "alt": "3D plot of the aligned trajectories",
+    "caption": "The same aligned trajectories in 3D.",
+    "demonstrates": "the overall shape of the motion and of each estimate.",
+    "source": "experiments/baselines/runs/figures/main_traj_3d.png"
+  },
+  {
+    "id": "err-position",
+    "file": "main_error_position.png",
+    "wide": true,
+    "title": "Position error over time after alignment",
+    "alt": "Per-frame position error of each method over the 26.6 s sequence",
+    "caption": "Per-frame distance to ground truth after the global alignment. The three external systems stay mostly below 2 cm. Our error rises and falls between 1 and 10 cm: one rigid alignment cannot remove drift that changes direction along the path.",
+    "demonstrates": "that our error comes from accumulation over time, not from occasional failed frames.",
+    "source": "experiments/baselines/runs/figures/main_error_position.png"
+  },
+  {
+    "id": "err-orientation",
+    "file": "main_error_orientation.png",
+    "wide": true,
+    "title": "Orientation error over time after alignment",
+    "alt": "Per-frame orientation error of each method",
+    "caption": "Rotation angle between the estimated and ground-truth camera orientation, after the same alignment.",
+    "demonstrates": "that orientation drift follows the same pattern as position drift.",
+    "source": "experiments/baselines/runs/figures/main_error_orientation.png"
+  },
+  {
+    "id": "err-anchored",
+    "file": "main_error_anchored.png",
+    "wide": true,
+    "title": "Drift without any alignment",
+    "alt": "Position error of the metric methods with only the first pose anchored",
+    "caption": "Metric RGB-D methods only. The first pose is set to ground truth and nothing else is aligned, which is the error a user of the raw output would see. Scale-free methods are excluded because they have no metric scale without alignment.",
+    "demonstrates": "the raw drift of frame-to-frame odometry (ours) compared with tracking against a local map (ORB-SLAM3).",
+    "source": "experiments/baselines/runs/figures/main_error_anchored.png"
+  },
+  {
+    "id": "metrics-bars",
+    "file": "main_metrics_bars.png",
+    "wide": true,
+    "title": "ATE and RPE (Δ = 1 s)",
+    "alt": "Bar charts of ATE RMSE and 1-second RPE",
+    "caption": "Bar version of the table above. ATE uses SE(3) alignment for metric methods and Sim(3) for scale-free ones. RPE is computed over 1-second intervals, with the Sim(3) scale applied to scale-free methods.",
+    "demonstrates": "the size of the differences at a glance.",
+    "source": "experiments/baselines/runs/figures/main_metrics_bars.png"
+  },
+  {
+    "id": "coverage",
+    "file": "main_coverage.png",
+    "wide": true,
+    "title": "Tracking coverage",
+    "alt": "Timeline of input frames with an estimated pose for each method",
+    "caption": "One tick per input frame with an estimated pose; red marks input frames without one. Only ORB-SLAM3 monocular misses frames: the first 4, during initialisation. The 0.16 s gap near t = 6.6 s comes from the frame association and affects every method equally.",
+    "demonstrates": "that no failed segment is hidden in the metrics.",
+    "source": "experiments/baselines/runs/figures/main_coverage.png"
+  },
+  {
+    "id": "runtime",
+    "file": "main_runtime.png",
+    "title": "Wall-clock time per frame",
+    "alt": "Bar chart of wall-clock time per frame",
+    "caption": "Whole-run wall-clock time divided by 788 frames, on one machine. ORB-SLAM3 includes Docker start-up and vocabulary loading; its own mean tracking time is about 16 ms per frame. COLMAP's time includes feature extraction, matching and a 55-minute incremental mapping run. Ours is single-threaded and unoptimised.",
+    "demonstrates": "the computational cost of each approach, measured coarsely.",
+    "source": "experiments/baselines/runs/figures/main_runtime.png"
+  },
+  {
+    "id": "recon-gt",
+    "file": "recon_groundtruth.png",
+    "wide": true,
+    "title": "Reference: RGB-D fusion with ground-truth poses",
+    "alt": "Point cloud of the desk scene fused with ground-truth poses, three views",
+    "caption": "TSDF fusion (1.25 cm voxels) of all 788 depth maps placed with the motion-capture ground-truth poses. Holes are surfaces the depth sensor never measured (dark, glossy or out-of-range areas, the far floor), not pose errors.",
+    "demonstrates": "the best reconstruction these depth maps allow; every other fusion is compared against it.",
+    "source": "experiments/baselines/runs/figures/recon_groundtruth.png (scripts/fuse_rgbd.py, scripts/render_clouds.py)"
+  },
+  {
+    "id": "recon-ours",
+    "file": "recon_ours_T0.png",
+    "wide": true,
+    "title": "RGB-D fusion with our poses",
+    "alt": "Fused point cloud using our estimated poses, with a distance-to-reference view",
+    "caption": "Same depth maps and settings; only the poses differ. Drift places the same surface at slightly different positions at different times, so edges and the desk appear doubled and smeared (yellow in the distance view). This also inflates the point count beyond the reference.",
+    "demonstrates": "how a few centimetres of pose drift turn into duplicated geometry.",
+    "source": "experiments/baselines/runs/figures/recon_ours_T0.png"
+  },
+  {
+    "id": "recon-orb-rgbd",
+    "file": "recon_orb_rgbd.png",
+    "wide": true,
+    "title": "RGB-D fusion with ORB-SLAM3 RGB-D poses",
+    "alt": "Fused point cloud using ORB-SLAM3 RGB-D poses",
+    "caption": "Same depth maps; ORB-SLAM3 RGB-D poses. Surfaces stay mostly within 2–4 cm of the reference.",
+    "demonstrates": "the reconstruction quality that 1 cm trajectory accuracy buys.",
+    "source": "experiments/baselines/runs/figures/recon_orb_rgbd.png"
+  },
+  {
+    "id": "recon-orb-mono",
+    "file": "recon_orb_mono.png",
+    "wide": true,
+    "title": "RGB-D fusion with ORB-SLAM3 monocular poses (GT-scaled)",
+    "alt": "Fused point cloud using ORB-SLAM3 monocular poses scaled by Sim(3)",
+    "caption": "Monocular poses have no metric scale. Here they are scaled and aligned to ground truth with Sim(3) before fusion, so this uses ground-truth information that a real monocular system would not have.",
+    "demonstrates": "that with scale supplied, the RGB-only trajectory is geometrically as good as the RGB-D one on this sequence.",
+    "source": "experiments/baselines/runs/figures/recon_orb_mono.png"
+  },
+  {
+    "id": "recon-colmap",
+    "file": "recon_colmap.png",
+    "wide": true,
+    "title": "RGB-D fusion with COLMAP poses (GT-scaled)",
+    "alt": "Fused point cloud using COLMAP camera poses scaled by Sim(3)",
+    "caption": "COLMAP camera poses, scaled to metric by Sim(3) alignment with ground truth, then fused with the TUM depth maps. This is a separate experiment: COLMAP itself never reads depth.",
+    "demonstrates": "the quality of COLMAP's camera poses, measured on the same geometric basis as the others.",
+    "source": "experiments/baselines/runs/figures/recon_colmap.png"
+  },
+  {
+    "id": "recon-colmap-sparse",
+    "file": "recon_colmap_sparse_gtframe.png",
+    "wide": true,
+    "title": "COLMAP sparse SfM point cloud",
+    "alt": "COLMAP sparse 3D points rendered in the ground-truth frame",
+    "caption": "36,370 triangulated SIFT points (mean track length 29.8 images), moved into the ground-truth frame with the trajectory's Sim(3). Points concentrate on textured objects on the desk; the floor and walls have almost none.",
+    "demonstrates": "what RGB-only SfM reconstructs: well-localised but sparse, texture-dependent structure.",
+    "source": "experiments/baselines/runs/figures/recon_colmap_sparse_gtframe.png (scripts/cloud_to_gt_frame.py)"
+  },
+  {
+    "id": "depth-traj",
+    "file": "depth_traj_projections.png",
+    "wide": true,
+    "title": "Degraded-depth experiment: trajectories",
+    "alt": "Trajectory projections for the degraded-depth runs",
+    "caption": "Our pipeline and ORB-SLAM3 RGB-D on two derived copies of the sequence: depth noise with σ = 0.01·z² m, and 50% of each depth map removed in 16×16 blocks. With noisy depth, our default depth-edge filter discards almost every 3D point and most pairs fail; with that one filter disabled, our trajectory is close to the clean run.",
+    "demonstrates": "which components depend on clean depth.",
+    "source": "experiments/baselines/runs/figures/depth_traj_projections.png (scripts/make_depth_variants.py)"
+  },
+  {
+    "id": "depth-anchored",
+    "file": "depth_error_anchored.png",
+    "wide": true,
+    "title": "Degraded-depth experiment: drift without alignment",
+    "alt": "Anchored position error for the degraded-depth runs",
+    "caption": "Anchored error for each degraded-depth run.",
+    "demonstrates": "how the failure mode develops over time.",
+    "source": "experiments/baselines/runs/figures/depth_error_anchored.png"
+  }
+]

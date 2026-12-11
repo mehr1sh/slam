@@ -164,4 +164,114 @@ footer p {
   h2 {
     font-size: 1.3rem;
   }
+
+  p {
+    text-align: left;
+  }
+}
+
+/* ---- additions for the results page (tables, figure metadata, section index, code) ---- */
+.paper-header p {
+  text-align: center;
+}
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 14px;
+  margin: 16px auto 0;
+  max-width: 760px;
+  font-size: 0.86rem;
+}
+.toc a {
+  white-space: nowrap;
+}
+figure.wide img {
+  max-height: none;
+  width: 100%;
+}
+.fig-meta {
+  display: block;
+  margin-top: 4px;
+  color: #777;
+  font-size: 0.8rem;
+}
+figcaption {
+  text-align: left;
+}
+.table-wrap {
+  margin: 20px 0;
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+caption {
+  caption-side: top;
+  margin-bottom: 6px;
+  color: #444;
+  font-size: 0.88rem;
+  text-align: left;
+}
+th, td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #e3e3e3;
+  text-align: left;
+  vertical-align: top;
+}
+.table-wrap th, .table-wrap td {
+  text-align: right;
+}
+.table-wrap th:first-child, .table-wrap td:first-child {
+  text-align: left;
+}
+thead th {
+  border-bottom: 1.5px solid #555;
+  font-weight: 600;
+}
+tbody tr:last-child td {
+  border-bottom: 1.5px solid #555;
+}
+.table-note {
+  margin-top: 6px;
+  color: #666;
+  font-size: 0.8rem;
+}
+section ul, section ol {
+  padding-left: 22px;
+}
+section li {
+  margin: 4px 0;
+}
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85em;
+  background: #f4f4f4;
+  padding: 0 3px;
+  border-radius: 2px;
+}
+pre {
+  overflow-x: auto;
+  padding: 12px;
+  background: #f6f6f6;
+  border: 1px solid #e3e3e3;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+pre code {
+  background: none;
+  padding: 0;
+}
+section > table td, section > table th {
+  overflow-wrap: anywhere;
+}
+.table-wrap th, .table-wrap td {
+  white-space: nowrap;
+}
+.table-wrap td:first-child {
+  white-space: normal;
+  min-width: 9em;
 }

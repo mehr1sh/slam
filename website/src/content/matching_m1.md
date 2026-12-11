@@ -1,0 +1,5 @@
+The 46→47 audit also found many-to-one matching. The plain brute-force matcher lets several features in frame *i* pick the same feature in frame *i+1*: 2,017 matches landed on only 1,177 distinct features, and only about half of the PnP inputs agreed with ground truth.
+
+**M1** changes only the matcher: it keeps a match only if the two features are each other's nearest neighbour (strict mutual matching). It was run *after* the RANSAC fix, on the same 4 pairs × 20 seeds and against M0 with the same fixed code, so the matcher effect is measured on its own (Table 9).
+
+Strict mutual matching makes the correspondences one-to-one and raises the share of ground-truth-consistent inputs on every pair. It produced no bad accepted poses in any of the 80 runs, at the same runtime. The cost is fewer matches, and on the synthetic Bunny pair a slightly larger median rotation error. The production default T0 already uses a different mutual-plus-ratio matcher, so M1 has **not** been made the default. That decision needs a full-sequence comparison against T0, which has not been run.

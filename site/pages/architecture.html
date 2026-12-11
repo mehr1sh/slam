@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{{HEAD Architecture}}
+<script src="assets/js/gallery.js" defer></script>
+</head>
+<body>
+{{NAV}}
+<main class="wrap">
+  <div class="page-head">
+    <h1>System architecture</h1>
+    <p class="lede">What runs for every consecutive RGB-D frame pair in the production program
+      <code>scratch_pipeline</code> under the T0 defaults, and, separately, the experimental ICP pipeline.</p>
+  </div>
+  <p class="prose">Stages run in production (Eigen and the C++ standard library) unless marked as diagnostic, which does not affect the pose, or as evaluation only, which uses ground truth. Every stage of the ICP pipeline is experimental, not production.</p>
+
+  <div class="side-by-side">
+  <section>
+    <h2 id="production">Production pipeline (T0)</h2>
+    <ol class="pipeline">
+      <li><strong>RGB-D input</strong>. Bunny: <code>NNNNNN.png</code> + <code>_depth.png</code>, <code>intrinsics.txt</code>. TUM: <code>frames.csv</code> + sequence + intrinsics. Code: <code>apps/pipeline_main.cpp</code>.</li>
+      <li><strong>PNG decoding</strong>. Own DEFLATE / zlib / filters; 8-bit RGB, 16-bit depth (metres × 5000). Code: <code>src/pipeline/png.cpp</code>.</li>
+      <li><strong>Grayscale and image pyramid</strong>. BT.601 fixed point; 8 levels × 1.2, centre-aligned bilinear. Code: <code>src/features/pyramid.cpp</code>.</li>
+      <li><strong>FAST + Harris ranking</strong>. FAST-9, threshold 10, 3×3 NMS, border 16; Sobel Harris (7×7, k 0.04); 1400-feature budget split 304 / 254 / 211 / 176 / 146 / 122 / 102 / 85 per level. Code: <code>src/features/fast.cpp, multiscale.cpp</code>.</li>
+      <li><strong>Orientation and rotated BRIEF</strong>. Intensity centroid (r 15); Gaussian σ 2; 256 tests, seeded pattern, rotated by the angle. Code: <code>src/features/orientation.cpp, brief.cpp</code>.</li>
+      <li><strong>Hamming matching</strong>. Mutual nearest neighbour, ratio d1 &lt; 0.87·d2 in both directions. Code: <code>src/features/matcher.cpp</code>.</li>
+      <li><strong>Depth association</strong>. Frame-i depth at the truncated pixel; reject if any 3×3 depth is 0 or spans ≥ 12 mm; back-project X = ((u−cx)Z/fx, (v−cy)Z/fy, Z). Code: <code>src/pipeline/frontend.cpp</code>.</li>
+      <li><strong>3D–2D correspondences</strong>. X in camera i (m) ↔ pixel in frame j.</li>
+      <li><strong>PnP inside RANSAC</strong>. 6-point linear DLT; 650 iterations, 3 px, seed 12345; refit on inliers. Code: <code>src/pipeline/pnp.cpp, ransac.cpp</code>.</li>
+      <li><strong>LM refinement on SE(3)</strong>. Huber δ 2 px; re-select inliers (&lt; 3 px); refine again; fail if &lt; 6 inliers. Code: <code>src/pipeline/refine.cpp, pipeline.cpp</code>.</li>
+      <li><strong>Pose-validity gate</strong> (diagnostic; does not affect the pose). Always evaluated, enforced only with <code>--pose-gate</code>. Code: <code>src/pipeline/validity.cpp</code>.</li>
+      <li><strong>Trajectory accumulation</strong>. T_wc[k+1] = T_wc[k] · T_{k+1←k}⁻¹; a failed pair holds the previous pose. Code: <code>include/slam/pipeline/accumulate.hpp</code>.</li>
+      <li><strong>Evaluation and outputs</strong> (evaluation only; uses ground truth). Errors vs ground truth after all pairs; <code>pairs.csv</code>, <code>trajectory.csv/.txt</code>, <code>correspondences/</code>, <code>keypoints/</code>.</li>
+    </ol>
+    <p><strong>Side branch: two-view geometry</strong> (diagnostic; does not affect the pose). 8-point F and RANSAC essential matrix on every pair; reported in <code>pairs.csv</code>, never used for the pose (near-degenerate on the Bunny orbit). Code: <code>src/pipeline/essential.cpp</code>.</p>
+  </section>
+
+  <section>
+    <h2 id="icp">Experimental RGB-D ICP</h2>
+    <p class="small">Separate program (<code>icp_sequence</code>) and library in <code>experiments/rgbd_icp/</code>. It shares
+      <code>feature_core</code> with production but uses OpenCV for image I/O. Evaluated only on the synthetic Bunny;
+      not selected as the production architecture.</p>
+    <ol class="pipeline">
+      <li><strong>Features and matching</strong>. Same feature_core selection and mutual ratio matcher as T0.</li>
+      <li><strong>Lift both frames to 3D</strong>. 3×3 depth stability (12 mm); 3D–3D pairs.</li>
+      <li><strong>3-point RANSAC + rigid SVD</strong>. 9 mm, 650 iterations, ≥ 12 inliers; Kabsch with reflection fix.</li>
+      <li><strong>Point-to-point ICP</strong>. KD-tree NN re-searched each iteration, 24 mm gate, 83 % trim; damped Gauss–Newton, backtracking, motion gate 13° / 7 cm.</li>
+      <li><strong>Point-to-plane ICP</strong>. Target normals; Huber 4 mm IRLS Gauss–Newton.</li>
+      <li><strong>Accept or fall back</strong>. Accepted pair → odometry edge; rejected → reuse last motion (flagged).</li>
+      <li><em>After the sequence:</em> <strong>Loop candidates and verification</strong>. Gap ≥ 25 frames, close by odometry; re-registered; ≥ 35 inliers, ratio ≥ 0.65, agree within 8° / 4.5 cm.</li>
+      <li><strong>Pose graph</strong>. SE(3) log residuals, soft-L1 loss, one anchor per component; used only if it converges and does not increase the cost.</li>
+    </ol>
+    <div data-figure="pipeline-flowchart"></div>
+  </section>
+  </div>
+
+  <h2 id="families">Code families</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Family</th><th>Where</th><th>Dependencies</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Production</strong></td><td><code>include/slam/</code>, <code>src/</code>, <code>apps/</code>, <code>tests/</code></td><td>Eigen, C++17</td><td>production: <code>scratch_pipeline</code>, T0</td></tr>
+      <tr><td>Evaluation harness</td><td><code>src/evaluation/</code>, <code>tests/fixtures/</code></td><td>Eigen</td><td>frozen locks, multi-seed experiments</td></tr>
+      <tr><td>Reference</td><td><code>reference/opencv_slambook2/</code>, <code>reference/icp_main_variant/</code></td><td>OpenCV, g2o, Sophus</td><td>reference: book-derived baseline, TUM evaluator</td></tr>
+      <tr><td>Experiments</td><td><code>experiments/</code></td><td>OpenCV (most)</td><td>experimental: RGB-D ICP, ORB benchmarks, depth-edge study</td></tr>
+      <tr><td>Tooling</td><td><code>tools/</code>, <code>visualization/</code></td><td>Python, Blender</td><td>read C++ outputs only; never estimate poses</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="gt">Where ground truth is used</h2>
+  <p class="prose">Only for the initial anchor T_wc[0] and for evaluation after all pairs have been estimated. No
+    estimation step reads it, in production or in the ICP experiment.</p>
+</main>
+{{FOOTER}}
+</body>
+</html>
