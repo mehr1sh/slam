@@ -165,7 +165,7 @@
       "dataset": "TUM fr1_xyz stride-4 fixture pair 46→47; synthetic tests.",
       "config": "T0.",
       "sources": [{"path": "src/pipeline/ransac.cpp", "label": "version on main (unguarded refit)"}],
-      "results": {"table": null, "notes": ["46→47, seed 12345: 13 → 52 inliers, 22.2° → 1.47°, gate decision rejected → accepted (from the commit message of <code>f523723</code>, local branch <code>fix/ransac-refit-guard</code>)."]},
+      "results": {"table": null, "notes": ["46→47, seed 12345: 13 → 52 inliers, 22.2° → 1.47°, gate decision rejected → accepted (from the commit message on the local branch <code>fix/ransac-refit-guard</code>)."]},
       "figures": [],
       "interpretation": "A refit on the inliers of a minimal model is not guaranteed to be better; it must be checked by the same criterion.",
       "limitations": ["Not merged; the integration results predate it.", "Sequence-level effect on ATE not yet re-measured."],
@@ -415,7 +415,7 @@
       "limitations": ["About the reference pipeline, not production.", "The report's figures are not tracked."],
       "conclusion": "The report recommended a robust ICP, a feature-location ablation, an aliasing test and sub-pixel depth lookup. The first two relate to later work (the robust RGB-D ICP experiment, the depth-edge audit and T0's 12 mm rule); the aliasing test and sub-pixel depth lookup have not been done.",
       "reproduce": ["pixi run build", "pixi run -e results diagnostics    # tools/evaluation/run_diagnostics.py -> results/reports/diagnostics/"],
-      "warnings": ["Writes into <code>results/reports/diagnostics/</code> (tracked). The tracked reference trajectories are not reproduced by the current reference build (35 of 36 rows differ, checked 2026-11-06), so the byte checks of <code>run_diagnostics.py</code> fail."]
+      "warnings": ["Writes into <code>results/reports/diagnostics/</code> (tracked). The tracked reference trajectories are not reproduced by the current reference build (35 of 36 rows differ), so the byte checks of <code>run_diagnostics.py</code> fail."]
     },
     {
       "id": "frontend-audit",
@@ -555,7 +555,7 @@
       "dataset": "Synthetic Bunny.",
       "config": "Green GT (<code>groundtruth.txt</code>); orange legacy PnP (<code>pnp_trajectory.txt</code>, OpenCV solvePnPRansac, frozen); magenta experimental ICP (<code>results/benchmarks/rgbd_icp/pose_graph_trajectory.txt</code>); cyan scratch PnP (frozen T0 run, <code>tests/fixtures/bunny_t0_scene/trajectory.csv</code>).",
       "sources": [{"path": "visualization/README.md"}, {"path": "visualization/scripts/build_scene.py"}, {"path": "visualization/scripts/slam_coords.py"}, {"path": "visualization/check_blender_consistency.py"}, {"path": "results/blender/bunny_slam_demo.blend"}],
-      "results": {"table": null, "notes": ["Camera position matches the data within 3e-8 m, rotation exactly; HUD values equal the CSV (Blender 5.2.0, 2026-11-06).", "Production T0 camera ends 0.040 m / 3.86° from GT in the frozen run."]},
+      "results": {"table": null, "notes": ["Camera position matches the data within 3e-8 m, rotation exactly; HUD values equal the CSV (Blender 5.2.0).", "Production T0 camera ends 0.040 m / 3.86° from GT in the frozen run."]},
       "figures": ["blender-overview"],
       "interpretation": "The viewer is not a source of error; drift seen in Blender is in the data.",
       "limitations": ["The .blend file is not a browser visualisation; open it in Blender (see Reproduce)."],

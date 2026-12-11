@@ -60,7 +60,6 @@ main { padding: 2.5rem 0 4rem; }
 h2 { font-family: var(--title); font-weight: 500; font-size: 1.9rem; line-height: 1.25; margin: 3.5rem 0 1rem; text-align: center; }
 h3 { font-family: var(--title); font-weight: 500; font-size: 1.35rem; margin: 2.2rem 0 0.6rem; }
 h4 { font-family: var(--title); font-weight: 500; font-size: 1.08rem; margin: 1.4rem 0 0.4rem; color: var(--ink); }
-h2 .anchor, h3 .anchor { color: var(--rule-strong); margin-left: 0.35rem; font-weight: 400; font-size: 0.8em; }
 p { margin: 0.75rem 0; }
 main p { text-align: justify; hyphens: auto; }
 main li { text-align: left; }
@@ -102,15 +101,10 @@ main td.num, main th.num { text-align: right; }
 .tl-entry { padding: 1.6rem 0 0.6rem; }
 .tl-entry:first-child { border-top: 0; }
 .tl-meta { font-size: 0.88rem; color: var(--ink-3); }
-.tl-date { font-family: var(--mono); font-size: 0.84rem; color: var(--ink-2); }
 .tl-entry h3 { margin: 0.3rem 0 0.6rem; font-size: 1.5rem; }
 .tl-entry .summary { font-size: 1.02rem; }
 .tl-body .grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 0 2.2rem; }
 @media (max-width: 760px) { .tl-body .grid { grid-template-columns: 1fr; } }
-.sources { font-size: 0.88rem; padding-left: 1.1rem; }
-.sources li { text-align: left; }
-.sources code { background: none; padding: 0; }
-.commit { font-family: var(--mono); font-size: 0.84rem; }
 
 /* experiments: paper-style sections, fully expanded */
 .filters { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; justify-content: center; margin: 0.6rem 0; }

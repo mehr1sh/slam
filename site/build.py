@@ -8,7 +8,7 @@ Standard library only. What it does:
      (the repository artifacts stay where they are; nothing outside the output is written);
   4. copies the trajectory files listed in TRAJECTORIES into data/traj/;
   5. checks that every repository path cited in the JSON files exists (fails otherwise);
-  6. writes data/build.json with the commit SHA and the build time.
+  6. writes data/build.json with the trajectory sources.
 
 All links in the output are relative, so the site works under any base path
 (https://mehr1sh.github.io/slam/ as well as http://localhost:8000/).
@@ -49,7 +49,6 @@ PAGES = [
     ("experiments.html", "Experiments"),
     ("gallery.html", "Gallery"),
     ("roadmap.html", "Progress & roadmap"),
-    ("reproduce.html", "Reproduce"),
 ]
 
 GITHUB = "https://github.com/mehr1sh/slam"
@@ -58,8 +57,6 @@ LINKS = (
     '<div class="link-buttons">'
     f'<a href="{GITHUB}">Code</a>'
     f'<a href="{GITHUB}/tree/main/docs">Documentation</a>'
-    f'<a href="{GITHUB}/blob/main/COMMANDS.md">Commands</a>'
-    f'<a href="{GITHUB}/commits/main">Commits</a>'
     "</div>"
 )
 
@@ -170,7 +167,8 @@ def build(out: Path) -> int:
         "built_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "trajectory_sources": TRAJECTORIES,
     }
-    (out / "data" / "build.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    # the published file carries no commit or build date; meta stays in memory for the console summary
+    (out / "data" / "build.json").write_text(json.dumps({"trajectory_sources": TRAJECTORIES}, indent=1), encoding="utf-8")
 
     parts = render_partials(meta)
     for page in sorted((SITE / "pages").glob("*.html")):

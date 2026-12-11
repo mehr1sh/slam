@@ -13,7 +13,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         return `<section class="gallery-group" id="${S.esc(g.id)}"><h2>${S.esc(g.title)}</h2>
           <div class="gallery">${figs.map((f) => S.figure(f, { title: true }).replace("</figcaption>", `${expLink(f)}</figcaption>`)).join("")}</div></section>`;
       }).join("");
-      S.anchors();
       S.openHashTarget();
     }
     document.querySelectorAll("[data-figure]").forEach((el) => {

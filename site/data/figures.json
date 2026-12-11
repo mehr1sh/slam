@@ -42,7 +42,7 @@
     {
       "id": "blender-overview", "group": "trajectories", "experiment": "blender-visualisation",
       "path": "site/assets/img/blender_trajectories_overview.png",
-      "generated": "headless render of the tracked scene <code>results/blender/bunny_slam_demo.blend</code> with <code>tools/figures/render_trajectory_overview.py</code> (Blender 5.2.2, 2026-12-09). The .blend file was not modified (SHA-256 unchanged).",
+      "generated": "headless render of the tracked scene <code>results/blender/bunny_slam_demo.blend</code> with <code>tools/figures/render_trajectory_overview.py</code> (Blender 5.2.2). The .blend file was not modified (SHA-256 unchanged).",
       "title": "Blender scene: four camera trajectories around the Bunny",
       "caption": "Green = ground truth, orange = legacy reference PnP (OpenCV <code>solvePnPRansac</code>, book pipeline), magenta = experimental RGB-D ICP after the verified loop and pose graph, cyan = production scratch PnP (frozen T0 run). Magenta almost hides green (ICP ATE 1.2 mm on this synthetic sequence). The burned-in legend says “Reference ICP”; that is static text in the render script: per <code>results/benchmarks/rgbd_icp/blender_source.json</code> the magenta curve is the experimental ICP pose-graph trajectory.",
       "alt": "Rendered 3D scene: Stanford Bunny at the centre, surrounded by four coloured circular camera trajectories"
@@ -67,6 +67,15 @@
       "title": "Production scratch PnP: per-pair error before and after refinement",
       "caption": "Rotation and translation error of each frame pair for the linear RANSAC pose (blue) and after LM refinement with inlier re-selection (orange). This figure belongs to the production PnP pipeline, not to ICP, although it is stored with the ICP figures.",
       "alt": "Two line plots of per-pair rotation and translation errors before and after refinement"
+    },
+    {
+      "id": "bunny-correspondences-0-1",
+      "group": "frontend",
+      "experiment": "t0-integration",
+      "path": "site/assets/img/bunny_correspondences_0_1_t0.png",
+      "title": "Pair 0→1: 3D–2D correspondences of the from-scratch pipeline",
+      "caption": "Feature correspondences between Bunny frames 0 and 1 from the project's own pipeline (T0 defaults): 838 / 815 keypoints, 246 filtered matches, 182 with valid depth (3D–2D), 166 RANSAC inliers. Each match has the same colour in both frames; marker size encodes frame-0 depth. Solid lines are RANSAC inliers, magenta dashed lines with rings are outliers, grey diamonds are matches without valid depth and white dots are unmatched keypoints. Drawn by <code>tools/pipeline_analysis/make_figures.py</code>; the counts match pair 0 of <code>tests/fixtures/bunny_t0_scene/pairs.csv</code>.",
+      "alt": "Two side-by-side views of the bunny with coloured lines joining matched features between frame 0 and frame 1"
     },
     {
       "id": "frontend-stages-15", "group": "frontend", "experiment": "frontend-audit",
