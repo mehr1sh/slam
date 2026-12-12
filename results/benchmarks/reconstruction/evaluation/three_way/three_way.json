@@ -1,0 +1,320 @@
+{
+ "note": "Assembled from existing result files only. Odometry and COLMAP are historical baselines, unchanged. SLAM = scratch_pipeline --mode slam (runs in tum_freiburg1_xyz_slam/runs/tum_fr1_xyz). Dense/sparse metrics vs the GT-pose RGB-D pseudo-reference (dense_tum_gt_reference_eval_only.ply). COLMAP aligned by trajectory Sim(3) (all frames); the excl-758 rows are diagnostic only.",
+ "trajectory": {
+  "odometry (SE3)": {
+   "rmse_m": 0.05786479652718776,
+   "median_m": 0.05324169730423291,
+   "max_m": 0.10696315299984718,
+   "n": 788
+  },
+  "slam_default (SE3)": {
+   "rmse_m": 0.01730552700455018,
+   "median_m": 0.012635896743729417,
+   "max_m": 0.07276873680691895,
+   "n": 788
+  },
+  "slam_distortion (SE3)": {
+   "rmse_m": 0.016130786486318185,
+   "median_m": 0.011200674615304874,
+   "max_m": 0.047613809004349646,
+   "n": 788
+  },
+  "colmap (Sim3, all frames)": {
+   "rmse_m": 0.14317322847222355,
+   "median_m": 0.09715301279246963,
+   "max_m": 2.208471835976301,
+   "n": 788
+  },
+  "colmap (Sim3, excl. frame 758, diagnostic)": {
+   "rmse_m": 0.09433491175017432,
+   "median_m": 0.05214641363619564,
+   "max_m": 0.30221931199058016,
+   "n": 787
+  }
+ },
+ "slam_runs": {
+  "slam_default": {
+   "command": "/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin --repo /home/mehirizz/IIITH/RRC/slam/integration-teammate --mode slam --tum-frames /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv --tum-sequence /home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz --intrinsics 517.3,516.5,318.6,255.3 --out /home/mehirizz/slam_benchmarks/tum_freiburg1_xyz_slam/runs/slam_default",
+   "ba": {
+    "runs_logged": 117,
+    "runs_ran": 117,
+    "summary_ba_runs": 117,
+    "iterations_total": 1752,
+    "summary_ba_iterations": 1752,
+    "converged": 1,
+    "stop_reasons": {
+     "max iterations": 116,
+     "relative cost change below tolerance": 1
+    },
+    "sum_initial_cost": 4828621.249602,
+    "sum_final_cost": 4407946.718959,
+    "total_cost_reduction": 0.08712104530411746,
+    "median_per_run_cost_reduction": 0.06545970086947028,
+    "median_initial_rms_px": 1.05879,
+    "median_final_rms_px": 1.036,
+    "outliers_removed": 2193
+   },
+   "loops": {
+    "proposed": 189,
+    "geometrically_verified": 62,
+    "accepted": 37,
+    "summary_accepted": 37,
+    "rejection_reasons": {
+     "3D-3D median too high": 30,
+     "reverse PnP disagrees": 6,
+     "verified; not selected": 25,
+     "too few PnP inliers": 24,
+     "PnP failed: no model with at least 6 inliers": 37,
+     "too few 2D-3D correspondences": 13,
+     "too few descriptor matches": 7,
+     "inlier ratio too low": 10
+    },
+    "pose_graph_runs": 37,
+    "pose_graph_converged": 37
+   },
+   "keyframes": 80,
+   "landmarks": 8837,
+   "lost": 0,
+   "relocalised": 0,
+   "seconds_total": 570.231949
+  },
+  "slam_distortion": {
+   "command": "/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin --repo /home/mehirizz/IIITH/RRC/slam/integration-teammate --mode slam --tum-frames /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv --tum-sequence /home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz --intrinsics 517.3,516.5,318.6,255.3 --distortion 0.2624,-0.9531,-0.0054,0.0026,1.1633 --out /home/mehirizz/slam_benchmarks/tum_freiburg1_xyz_slam/runs/slam_distortion",
+   "ba": {
+    "runs_logged": 108,
+    "runs_ran": 108,
+    "summary_ba_runs": 108,
+    "iterations_total": 1612,
+    "summary_ba_iterations": 1612,
+    "converged": 7,
+    "stop_reasons": {
+     "max iterations": 101,
+     "relative cost change below tolerance": 7
+    },
+    "sum_initial_cost": 4093861.0277939998,
+    "sum_final_cost": 3717279.832303,
+    "total_cost_reduction": 0.09198680486081923,
+    "median_per_run_cost_reduction": 0.07120668914804873,
+    "median_initial_rms_px": 1.03139,
+    "median_final_rms_px": 1.00947,
+    "outliers_removed": 2003
+   },
+   "loops": {
+    "proposed": 176,
+    "geometrically_verified": 54,
+    "accepted": 31,
+    "summary_accepted": 31,
+    "rejection_reasons": {
+     "too few inliers with query depth for the 3D check": 1,
+     "3D-3D median too high": 26,
+     "PnP failed: no model with at least 6 inliers": 40,
+     "too few 2D-3D correspondences": 17,
+     "verified; not selected": 23,
+     "inlier ratio too low": 15,
+     "too few PnP inliers": 11,
+     "reverse PnP disagrees": 7,
+     "too few descriptor matches": 5
+    },
+    "pose_graph_runs": 31,
+    "pose_graph_converged": 31
+   },
+   "keyframes": 77,
+   "landmarks": 8218,
+   "lost": 0,
+   "relocalised": 0,
+   "seconds_total": 679.704783
+  },
+  "slam_no_ba": {
+   "command": "/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin --repo /home/mehirizz/IIITH/RRC/slam/integration-teammate --mode slam --tum-frames /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv --tum-sequence /home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz --intrinsics 517.3,516.5,318.6,255.3 --no-ba --out /home/mehirizz/slam_benchmarks/tum_freiburg1_xyz_slam/runs/slam_no_ba",
+   "ba": {
+    "runs_logged": 0,
+    "runs_ran": 0,
+    "summary_ba_runs": 0,
+    "iterations_total": 0,
+    "summary_ba_iterations": 0,
+    "converged": 0,
+    "stop_reasons": {},
+    "sum_initial_cost": 0,
+    "sum_final_cost": 0,
+    "total_cost_reduction": null,
+    "median_per_run_cost_reduction": null,
+    "median_initial_rms_px": null,
+    "median_final_rms_px": null,
+    "outliers_removed": 0
+   },
+   "loops": {
+    "proposed": 172,
+    "geometrically_verified": 50,
+    "accepted": 27,
+    "summary_accepted": 27,
+    "rejection_reasons": {
+     "3D-3D median too high": 20,
+     "too few PnP inliers": 28,
+     "PnP failed: no model with at least 6 inliers": 34,
+     "too few 2D-3D correspondences": 9,
+     "too few descriptor matches": 5,
+     "reverse PnP disagrees": 11,
+     "verified; not selected": 23,
+     "inlier ratio too low": 15
+    },
+    "pose_graph_runs": 27,
+    "pose_graph_converged": 27
+   },
+   "keyframes": 76,
+   "landmarks": 8436,
+   "lost": 0,
+   "relocalised": 0,
+   "seconds_total": 667.823488
+  },
+  "slam_no_loop": {
+   "command": "/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin --repo /home/mehirizz/IIITH/RRC/slam/integration-teammate --mode slam --tum-frames /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv --tum-sequence /home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz --intrinsics 517.3,516.5,318.6,255.3 --no-loop-closure --out /home/mehirizz/slam_benchmarks/tum_freiburg1_xyz_slam/runs/slam_no_loop",
+   "ba": {
+    "runs_logged": 76,
+    "runs_ran": 76,
+    "summary_ba_runs": 76,
+    "iterations_total": 1128,
+    "summary_ba_iterations": 1128,
+    "converged": 5,
+    "stop_reasons": {
+     "max iterations": 71,
+     "relative cost change below tolerance": 5
+    },
+    "sum_initial_cost": 1644663.389076,
+    "sum_final_cost": 1489382.508594,
+    "total_cost_reduction": 0.09441499185388902,
+    "median_per_run_cost_reduction": 0.0864882722625584,
+    "median_initial_rms_px": 0.98172,
+    "median_final_rms_px": 0.97173,
+    "outliers_removed": 604
+   },
+   "loops": {
+    "proposed": 0,
+    "geometrically_verified": 0,
+    "accepted": 0,
+    "summary_accepted": 0,
+    "rejection_reasons": {},
+    "pose_graph_runs": 0,
+    "pose_graph_converged": 0
+   },
+   "keyframes": 76,
+   "landmarks": 9155,
+   "lost": 0,
+   "relocalised": 0,
+   "seconds_total": 599.978908
+  },
+  "slam_no_ba_no_loop": {
+   "command": "/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin --repo /home/mehirizz/IIITH/RRC/slam/integration-teammate --mode slam --tum-frames /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv --tum-sequence /home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz --intrinsics 517.3,516.5,318.6,255.3 --no-ba --no-loop-closure --out /home/mehirizz/slam_benchmarks/tum_freiburg1_xyz_slam/runs/slam_no_ba_no_loop",
+   "ba": {
+    "runs_logged": 0,
+    "runs_ran": 0,
+    "summary_ba_runs": 0,
+    "iterations_total": 0,
+    "summary_ba_iterations": 0,
+    "converged": 0,
+    "stop_reasons": {},
+    "sum_initial_cost": 0,
+    "sum_final_cost": 0,
+    "total_cost_reduction": null,
+    "median_per_run_cost_reduction": null,
+    "median_initial_rms_px": null,
+    "median_final_rms_px": null,
+    "outliers_removed": 0
+   },
+   "loops": {
+    "proposed": 0,
+    "geometrically_verified": 0,
+    "accepted": 0,
+    "summary_accepted": 0,
+    "rejection_reasons": {},
+    "pose_graph_runs": 0,
+    "pose_graph_converged": 0
+   },
+   "keyframes": 75,
+   "landmarks": 9734,
+   "lost": 0,
+   "relocalised": 0,
+   "seconds_total": 597.716167
+  }
+ },
+ "dense": {
+  "odometry": {
+   "source": "evaluation/compare/tum_dense_odometry__vs_gtref.json",
+   "n_points": 813819,
+   "accuracy_median_m": 0.0304039923,
+   "completeness_median_m": 0.0160261349,
+   "chamfer_sum_of_means_m": 0.0737122305,
+   "precision_5cm": 0.660935663,
+   "recall_5cm": 0.78093873,
+   "fscore_5cm": 0.715943441,
+   "ref_voxels_covered": 0.310367066
+  },
+  "slam_default": {
+   "source": "evaluation/compare/tum_dense_slam__vs_gtref.json",
+   "n_points": 520117,
+   "accuracy_median_m": 0.0111762618,
+   "completeness_median_m": 0.0128264167,
+   "chamfer_sum_of_means_m": 0.0452692865,
+   "precision_5cm": 0.889547929,
+   "recall_5cm": 0.850468267,
+   "fscore_5cm": 0.869569245,
+   "ref_voxels_covered": 0.309801886
+  },
+  "colmap (Sim3, all frames)": {
+   "source": "evaluation/compare/tum_dense_colmap_sim3_all__vs_gtref.json",
+   "n_points": 673450,
+   "accuracy_median_m": 0.324490865,
+   "completeness_median_m": 0.954030541,
+   "chamfer_sum_of_means_m": 1.0622084,
+   "precision_5cm": 0.00465958869,
+   "recall_5cm": 0.00777964006,
+   "fscore_5cm": 0.00582832321,
+   "ref_voxels_covered": 8.32710277e-05
+  },
+  "colmap (Sim3, excl. 758, diagnostic)": {
+   "source": "evaluation/compare/tum_dense_colmap_sim3_excl758_diagnostic__vs_gtref.json",
+   "n_points": 673450,
+   "accuracy_median_m": 0.10830581,
+   "completeness_median_m": 0.360853097,
+   "chamfer_sum_of_means_m": 0.565176547,
+   "precision_5cm": 0.247863984,
+   "recall_5cm": 0.0846512007,
+   "fscore_5cm": 0.126201658,
+   "ref_voxels_covered": 0.00977814472
+  }
+ },
+ "sparse": {
+  "slam_default landmarks": {
+   "source": "evaluation/compare/tum_sparse_slam__vs_gtref.json",
+   "n_points": 8837,
+   "accuracy_median_m": 0.00530157717,
+   "completeness_median_m": 0.220283608,
+   "chamfer_sum_of_means_m": 0.384229406,
+   "precision_5cm": 0.998981555,
+   "recall_5cm": 0.150608942,
+   "fscore_5cm": 0.261755042,
+   "ref_voxels_covered": 0.00473581824
+  },
+  "colmap (Sim3, all frames)": {
+   "source": "evaluation/compare/tum_sparse_colmap_sim3_all__vs_gtref.json",
+   "n_points": 38043,
+   "accuracy_median_m": 0.321062922,
+   "completeness_median_m": 0.334369955,
+   "chamfer_sum_of_means_m": 0.681529821,
+   "precision_5cm": 0.0206608312,
+   "recall_5cm": 0.0575296498,
+   "fscore_5cm": 0.0304029433,
+   "ref_voxels_covered": 0.000299421355
+  },
+  "colmap (Sim3, excl. 758, diagnostic)": {
+   "source": "evaluation/compare/tum_sparse_colmap_sim3_excl758_diagnostic__vs_gtref.json",
+   "n_points": 38043,
+   "accuracy_median_m": 0.126054365,
+   "completeness_median_m": 0.167691261,
+   "chamfer_sum_of_means_m": 0.364398766,
+   "precision_5cm": 0.252687748,
+   "recall_5cm": 0.185568599,
+   "fscore_5cm": 0.21398851,
+   "ref_voxels_covered": 0.00430706103
+  }
+ }
+}

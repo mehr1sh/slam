@@ -1,0 +1,118 @@
+{
+ "machine": {
+  "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+  "logical_cpus": "24",
+  "ram": "30Gi",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU, 8188 MiB, 615.78.08",
+  "cuda_runtime_linked_by_colmap": "libcudart.so.13",
+  "cuda_toolkit": "Cuda compilation tools, release 13.5, V13.5.37",
+  "kernel": "7.2.11-arch1-1",
+  "os": "\"Arch Linux\""
+ },
+ "rgbd_odometry": {
+  "binary": "scratch_pipeline (production) + stage-timing instrumentation (instrumentation/stage_timing.patch)",
+  "source_commit": "5ad0e3beea8cda34b07f26f8710e31a5a68ec206",
+  "note_on_commit": "benchmarked at 5ad0e3b (before the later merge of origin/main, which added no built sources); instrumented copy built in a separate worktree",
+  "compiler": "c++ (conda-forge gcc 15.3.0-4) 15.3.0",
+  "cmake_build_type": "Release",
+  "compile_flags": [
+   "-O3 -DNDEBUG",
+   "-O3 -DNDEBUG -std=gnu++17",
+   "-O3 -DNDEBUG -std=gnu++17 -Wall -Wextra"
+  ],
+  "generator": "Ninja",
+  "parameters": {
+   "defaults": "ApplyImprovedDefaults (T0): Harris on, 1400 features, FAST 10, mutual ratio 0.87, depth_edge 0.012 m, Huber 2 px, reselect, PnP RANSAC 650 it / 3 px, 8-level pyramid x1.2, essential RANSAC 2000 it / 2 px (diagnostic), validity gate evaluated not enforced",
+   "seed": 12345,
+   "intrinsics_fx_fy_cx_cy": [
+    517.3,
+    516.5,
+    318.6,
+    255.3
+   ],
+   "distortion": "none (pipeline is pinhole-only)",
+   "depth_scale": 5000,
+   "threads": 1,
+   "gpu": "not used"
+  },
+  "runs": [
+   {
+    "run": "warmup",
+    "exit_code": 0,
+    "wall_s": 382.0569577259994,
+    "peak_rss_mb": 121.19140625
+   },
+   {
+    "run": "run1",
+    "exit_code": 0,
+    "wall_s": 382.57923956000013,
+    "peak_rss_mb": 121.30859375
+   },
+   {
+    "run": "run2",
+    "exit_code": 0,
+    "wall_s": 381.7717670029997,
+    "peak_rss_mb": 121.2890625
+   },
+   {
+    "run": "run3",
+    "exit_code": 0,
+    "wall_s": 381.04913216600016,
+    "peak_rss_mb": 120.7890625
+   }
+  ],
+  "command": [
+   "/tmp/claude-1000/s/065377488463/scratchpad/bench_wt/build/scratch_pipeline",
+   "--repo",
+   "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+   "--tum-frames",
+   "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv",
+   "--tum-sequence",
+   "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+   "--intrinsics",
+   "517.3,516.5,318.6,255.3",
+   "--seed",
+   "12345",
+   "--out",
+   "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/rgbd_runs/run3"
+  ],
+  "timer": "std::chrono::steady_clock inside the binary; wall clock by the runner (time.perf_counter)"
+ },
+ "colmap": {
+  "colmap_binary": "/usr/bin/colmap",
+  "colmap_version": "COLMAP 4.2.0 (Commit be5e29168 on 2026-08-31 with CUDA)",
+  "camera": {
+   "model": "OPENCV",
+   "params_fx_fy_cx_cy_k1_k2_p1_p2": "517.3,516.5,318.6,255.3,0.2624,-0.9531,-0.0054,0.0026",
+   "refined": false
+  },
+  "commands": {
+   "feature_extractor": "/usr/bin/colmap feature_extractor --database_path /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/database.db --image_path /home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_images --ImageReader.camera_model OPENCV --ImageReader.single_camera 1 --ImageReader.camera_params 517.3,516.5,318.6,255.3,0.2624,-0.9531,-0.0054,0.0026 --FeatureExtraction.use_gpu 1 --FeatureExtraction.gpu_index 0",
+   "sequential_matcher": "/usr/bin/colmap sequential_matcher --database_path /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/database.db --SequentialMatching.overlap 10 --SequentialMatching.quadratic_overlap 1 --SequentialMatching.loop_detection 0 --FeatureMatching.use_gpu 1 --FeatureMatching.gpu_index 0",
+   "mapper": "/usr/bin/colmap mapper --database_path /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/database.db --image_path /home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_images --output_path /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/sparse --Mapper.ba_refine_focal_length 0 --Mapper.ba_refine_principal_point 0 --Mapper.ba_refine_extra_params 0"
+  }
+ },
+ "dataset": {
+  "sequence": "TUM RGB-D freiburg1_xyz",
+  "path": "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+  "association": {
+   "max_dt_s": 0.02,
+   "max_gt_gap_s": 0.05,
+   "associated_pairs": 792,
+   "frames_with_valid_gt": 788,
+   "abs_dt_ms": {
+    "mean": 6.300594168479996,
+    "median": 7.320046424865723,
+    "max": 17.23003387451172
+   }
+  },
+  "ground_truth": "linear position + SLERP rotation at t_rgb (dataset/groundtruth_interp.txt)"
+ },
+ "evaluation": {
+  "rgbd_alignment": "rigid SE(3) (Umeyama, no scale)",
+  "colmap_alignment": "Sim(3) (Umeyama with scale)",
+  "rpe": "Sturm et al. 2012, 1 frame and 1 s",
+  "python": "Python 3.12.14",
+  "numpy_matplotlib": "2.5.3 3.11.2"
+ }
+}
