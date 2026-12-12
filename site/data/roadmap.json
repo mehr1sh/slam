@@ -20,7 +20,7 @@
     },
     {
       "id": "experimental",
-      "title": "Experimentally demonstrated, not in production",
+      "title": "Experimentally demonstrated",
       "items": [
         {"what": "Dense RGB-D ICP (point-to-point, Huber point-to-plane)", "status": "experimental", "why": "Synthetic Bunny only; no final ICP decision.", "evidence": [{"path": "experiments/rgbd_icp/"}]},
         {"what": "Loop verification and pose-graph optimisation", "status": "experimental", "why": "One orbit-specific loop edge (0→35) inside the ICP experiment; not place recognition and not a production SLAM backend.", "evidence": [{"path": "experiments/rgbd_icp/src/rgbd_icp.cpp"}]}
@@ -49,7 +49,10 @@
         {"what": "Pose-graph optimisation and global bundle adjustment", "status": "planned", "why": "Global consistency; the experimental pose graph is a starting point for the formulation, not production code."},
         {"what": "Relocalisation", "status": "planned", "why": "Today a failed pair simply holds the previous pose."},
         {"what": "Lens-distortion model", "status": "planned", "why": "TUM freiburg1 images are distorted and currently used as-is."},
-        {"what": "Evaluation on more TUM sequences and other datasets", "status": "planned", "why": "Real-data evidence is fr1_xyz only. COLMAP or ORB-SLAM3 reference reconstructions could serve as additional benchmarks; none are in the repository yet."}
+        {"what": "Evaluation on more TUM sequences and other datasets", "status": "planned", "why": "Real-data evidence is fr1_xyz only. COLMAP or ORB-SLAM3 reference reconstructions could serve as additional benchmarks; none are in the repository yet."},
+        {"what": "Benchmark: production RGB-D odometry vs COLMAP 4.2.0 (RGB only) on the full TUM fr1_xyz", "status": "completed", "why": "See the experiment &lsquo;COLMAP RGB-only reconstruction vs RGB-D odometry&rsquo;: ATE 5.79 cm (SE(3)) vs 14.32 cm (Sim(3)); not an equal-input comparison.", "evidence": [{"path": "results/benchmarks/tum_freiburg1_xyz/report.md"}]},
+        {"what": "Benchmark: RGB-D SLAM vs odometry vs COLMAP on TUM fr1_xyz (trajectory against TUM ground truth; separate sparse and dense reconstruction comparisons)", "status": "completed", "why": "ATE 1.73 cm (SLAM) vs 5.79 cm (odometry) vs 14.32 cm (COLMAP, Sim(3)). The gain comes from loop closure; BA does not improve TUM ATE. Dense clouds are compared against a ground-truth-pose pseudo-reference.", "evidence": [{"path": "results/benchmarks/reconstruction/report.md"}]},
+        {"what": "Planned: RGB-only ablation of our SLAM for an equal-input comparison with COLMAP", "status": "planned", "why": "Not started. No results exist yet."}
       ]
     },
     {
