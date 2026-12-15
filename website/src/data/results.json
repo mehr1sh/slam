@@ -1,0 +1,649 @@
+{
+ "_generated_by": "experiments/baselines/scripts/export_website_data.py",
+ "dataset": {
+  "name": "TUM RGB-D freiburg1_xyz",
+  "rgb_images": 798,
+  "depth_images": 798,
+  "associated_frames": 788,
+  "input_gaps_s": [
+   [
+    1305031108.811244,
+    1305031108.975268
+   ]
+  ],
+  "duration_s": 26.572059154510498,
+  "intrinsics": "fx 517.3, fy 516.5, cx 318.6, cy 255.3 (TUM freiburg1)",
+  "distortion": "k1 0.2624, k2 -0.9531, p1 -0.0054, p2 0.0026, k3 1.1633"
+ },
+ "trajectory": {
+  "main": [
+   {
+    "key": "ours_T0",
+    "label": "Ours T0 (RGB-D)",
+    "system": "ours",
+    "input": "RGB-D",
+    "group": "main",
+    "alignment": "SE(3)",
+    "frames_in": 788,
+    "associated": 788,
+    "untracked": 0,
+    "coverage": 1.0,
+    "ate_rmse_m": 0.05522428274812413,
+    "ate_max_m": 0.10326176875445488,
+    "ate_rot_deg": 4.769051896437015,
+    "ate_se3_m": 0.05522428274812413,
+    "ate_sim3_m": 0.05496065635092401,
+    "sim3_scale": 0.9704920302439335,
+    "anchored_rmse_m": 0.1075503212851563,
+    "anchored_final_m": 0.14755691659742365,
+    "rpe1s_t_m": 0.03844540267377141,
+    "rpe1s_r_deg": 2.232441834728903,
+    "rpe1s_pairs": 760,
+    "rpe1f_t_m": 0.005605425727041664,
+    "rpe1f_r_deg": 0.38396301936806804,
+    "runtime_s": 437.47,
+    "ms_per_frame": 555.1649746192893,
+    "tracking_ms_mean": null
+   },
+   {
+    "key": "ours_T0C",
+    "label": "Ours T0C (RGB-D)",
+    "system": "ours",
+    "input": "RGB-D",
+    "group": "main",
+    "alignment": "SE(3)",
+    "frames_in": 788,
+    "associated": 788,
+    "untracked": 0,
+    "coverage": 1.0,
+    "ate_rmse_m": 0.05131752872808297,
+    "ate_max_m": 0.0977207979952371,
+    "ate_rot_deg": 3.96752487949774,
+    "ate_se3_m": 0.05131752872808297,
+    "ate_sim3_m": 0.05102563946626534,
+    "sim3_scale": 0.9702789875780862,
+    "anchored_rmse_m": 0.10752065681243717,
+    "anchored_final_m": 0.14480226371846763,
+    "rpe1s_t_m": 0.02947075098175694,
+    "rpe1s_r_deg": 1.8346570911564963,
+    "rpe1s_pairs": 760,
+    "rpe1f_t_m": 0.0054452463828080135,
+    "rpe1f_r_deg": 0.3747926959175941,
+    "runtime_s": 2669.81,
+    "ms_per_frame": 3388.083756345178,
+    "tracking_ms_mean": null
+   },
+   {
+    "key": "orb_rgbd",
+    "label": "ORB-SLAM3 RGB-D",
+    "system": "orbslam3",
+    "input": "RGB-D",
+    "group": "main",
+    "alignment": "SE(3)",
+    "frames_in": 788,
+    "associated": 788,
+    "untracked": 0,
+    "coverage": 1.0,
+    "ate_rmse_m": 0.010254530933019345,
+    "ate_max_m": 0.03199518891825987,
+    "ate_rot_deg": 2.1359791140106807,
+    "ate_se3_m": 0.010254530933019345,
+    "ate_sim3_m": 0.010178283491098864,
+    "sim3_scale": 1.006781497711059,
+    "anchored_rmse_m": 0.01756277277548925,
+    "anchored_final_m": 0.0200136369314585,
+    "rpe1s_t_m": 0.017011127778396716,
+    "rpe1s_r_deg": 1.101159679684473,
+    "rpe1s_pairs": 760,
+    "rpe1f_t_m": 0.0060992944209454876,
+    "rpe1f_r_deg": 0.4006950532259302,
+    "runtime_s": 38.45,
+    "ms_per_frame": 48.79441624365482,
+    "tracking_ms_mean": 16.87
+   },
+   {
+    "key": "orb_mono",
+    "label": "ORB-SLAM3 mono (RGB)",
+    "system": "orbslam3",
+    "input": "RGB",
+    "group": "main",
+    "alignment": "Sim(3)",
+    "frames_in": 788,
+    "associated": 784,
+    "untracked": 4,
+    "coverage": 0.9949238578680203,
+    "ate_rmse_m": 0.00941565502543847,
+    "ate_max_m": 0.034977564204244214,
+    "ate_rot_deg": 1.5930271926520965,
+    "ate_se3_m": 0.04951539209790409,
+    "ate_sim3_m": 0.00941565502543847,
+    "sim3_scale": 1.3548200341156589,
+    "anchored_rmse_m": null,
+    "anchored_final_m": null,
+    "rpe1s_t_m": 0.015015024552545596,
+    "rpe1s_r_deg": 0.9645619328537061,
+    "rpe1s_pairs": 756,
+    "rpe1f_t_m": 0.0064097750170989815,
+    "rpe1f_r_deg": 0.4147650418727191,
+    "runtime_s": 40.94,
+    "ms_per_frame": 51.954314720812185,
+    "tracking_ms_mean": 16.09
+   },
+   {
+    "key": "colmap",
+    "label": "COLMAP SfM (RGB)",
+    "system": "colmap",
+    "input": "RGB",
+    "group": "main",
+    "alignment": "Sim(3)",
+    "frames_in": 788,
+    "associated": 788,
+    "untracked": 0,
+    "coverage": 1.0,
+    "ate_rmse_m": 0.009878493388453854,
+    "ate_max_m": 0.031349261910450434,
+    "ate_rot_deg": 2.2708953196009287,
+    "ate_se3_m": 3.8123039308176363,
+    "ate_sim3_m": 0.009878493388453854,
+    "sim3_scale": 0.046357896279778286,
+    "anchored_rmse_m": null,
+    "anchored_final_m": null,
+    "rpe1s_t_m": 0.016761090506760112,
+    "rpe1s_r_deg": 1.1939541050527491,
+    "rpe1s_pairs": 760,
+    "rpe1f_t_m": 0.00532434999126842,
+    "rpe1f_r_deg": 0.36247279659707604,
+    "runtime_s": 3360.28,
+    "ms_per_frame": 4264.314720812183,
+    "tracking_ms_mean": null
+   }
+  ],
+  "depth": [
+   {
+    "key": "ours_T0_noise",
+    "label": "Ours T0, noisy depth",
+    "system": "ours",
+    "input": "RGB-D (noise)",
+    "group": "depth",
+    "alignment": "SE(3)",
+    "frames_in": 788,
+    "associated": 788,
+    "untracked": 0,
+    "coverage": 1.0,
+    "ate_rmse_m": 0.849619458960781,
+    "ate_max_m": 2.079239111458803,
+    "ate_rot_deg": 106.94553339732914,
+    "ate_se3_m": 0.849619458960781,
+    "ate_sim3_m": 0.18277265163714884,
+    "sim3_scale": 0.03733614525677601,
+    "anchored_rmse_m": 1.344404158991322,
+    "anchored_final_m": 2.950613679730363,
+    "rpe1s_t_m": 0.6675548014130664,
+    "rpe1s_r_deg": 64.63537254515771,
+    "rpe1s_pairs": 760,
+    "rpe1f_t_m": 0.11962253838187516,
+    "rpe1f_r_deg": 11.939234737428157,
+    "runtime_s": 552,
+    "ms_per_frame": 700.5076142131979,
+    "tracking_ms_mean": null
+   },
+   {
+    "key": "ours_T0_noise_noedge",
+    "label": "Ours T0, noisy depth, no depth-edge filter",
+    "system": "ours",
+    "input": "RGB-D (noise)",
+    "group": "depth",
+    "alignment": "SE(3)",
+    "frames_in": 788,
+    "associated": 788,
+    "untracked": 0,
+    "coverage": 1.0,
+    "ate_rmse_m": 0.06182607971283673,
+    "ate_max_m": 0.1165849261020571,
+    "ate_rot_deg": 4.571643027937854,
+    "ate_se3_m": 0.06182607971283673,
+    "ate_sim3_m": 0.06112906055484121,
+    "sim3_scale": 0.9498195321081041,
+    "anchored_rmse_m": 0.13054474788582915,
+    "anchored_final_m": 0.18245254417779763,
+    "rpe1s_t_m": 0.037917765015861735,
+    "rpe1s_r_deg": 2.215796373498863,
+    "rpe1s_pairs": 760,
+    "rpe1f_t_m": 0.005432834861580405,
+    "rpe1f_r_deg": 0.37917785326302406,
+    "runtime_s": 540,
+    "ms_per_frame": 685.2791878172588,
+    "tracking_ms_mean": null
+   },
+   {
+    "key": "ours_T0_dropout",
+    "label": "Ours T0, 50% depth dropout",
+    "system": "ours",
+    "input": "RGB-D (dropout)",
+    "group": "depth",
+    "alignment": "SE(3)",
+    "frames_in": 788,
+    "associated": 788,
+    "untracked": 0,
+    "coverage": 1.0,
+    "ate_rmse_m": 0.05461291674504063,
+    "ate_max_m": 0.10072021775292177,
+    "ate_rot_deg": 4.986931646617583,
+    "ate_se3_m": 0.05461291674504063,
+    "ate_sim3_m": 0.05452016410978058,
+    "sim3_scale": 0.9823810478986498,
+    "anchored_rmse_m": 0.11197725857325465,
+    "anchored_final_m": 0.13738856218138304,
+    "rpe1s_t_m": 0.03942299951706635,
+    "rpe1s_r_deg": 2.277235265187961,
+    "rpe1s_pairs": 760,
+    "rpe1f_t_m": 0.006320854687919686,
+    "rpe1f_r_deg": 0.4025570979582829,
+    "runtime_s": 558,
+    "ms_per_frame": 708.1218274111675,
+    "tracking_ms_mean": null
+   },
+   {
+    "key": "orb_rgbd_noise",
+    "label": "ORB-SLAM3 RGB-D, noisy depth",
+    "system": "orbslam3",
+    "input": "RGB-D (noise)",
+    "group": "depth",
+    "alignment": "SE(3)",
+    "frames_in": 788,
+    "associated": 788,
+    "untracked": 0,
+    "coverage": 1.0,
+    "ate_rmse_m": 0.010375087937493265,
+    "ate_max_m": 0.031498746988597996,
+    "ate_rot_deg": 2.229948497498998,
+    "ate_se3_m": 0.010375087937493265,
+    "ate_sim3_m": 0.010268023545056175,
+    "sim3_scale": 1.0080878624474874,
+    "anchored_rmse_m": 0.01787800656733853,
+    "anchored_final_m": 0.020181158089816357,
+    "rpe1s_t_m": 0.017330448050487078,
+    "rpe1s_r_deg": 1.1049258549055265,
+    "rpe1s_pairs": 760,
+    "rpe1f_t_m": 0.005955534544635787,
+    "rpe1f_r_deg": 0.3949351062377557,
+    "runtime_s": 37.93,
+    "ms_per_frame": 48.13451776649746,
+    "tracking_ms_mean": null
+   },
+   {
+    "key": "orb_rgbd_dropout",
+    "label": "ORB-SLAM3 RGB-D, 50% depth dropout",
+    "system": "orbslam3",
+    "input": "RGB-D (dropout)",
+    "group": "depth",
+    "alignment": "SE(3)",
+    "frames_in": 788,
+    "associated": 788,
+    "untracked": 0,
+    "coverage": 1.0,
+    "ate_rmse_m": 0.011038632446356089,
+    "ate_max_m": 0.03804567384876528,
+    "ate_rot_deg": 2.3086071391596894,
+    "ate_se3_m": 0.011038632446356089,
+    "ate_sim3_m": 0.010879340548798877,
+    "sim3_scale": 1.0101884109691015,
+    "anchored_rmse_m": 0.01823243052620618,
+    "anchored_final_m": 0.01964632118856349,
+    "rpe1s_t_m": 0.018279576282329395,
+    "rpe1s_r_deg": 1.183952465486722,
+    "rpe1s_pairs": 760,
+    "rpe1f_t_m": 0.006137132878714384,
+    "rpe1f_r_deg": 0.4011508685042175,
+    "runtime_s": 38.05,
+    "ms_per_frame": 48.286802030456855,
+    "tracking_ms_mean": null
+   }
+  ]
+ },
+ "fusion": {
+  "settings": {
+   "voxel_m": 0.0125,
+   "volume": "uniform TSDF, 5.0 m cube, 400^3",
+   "depth_trunc_m": 3.0,
+   "reference": "groundtruth"
+  },
+  "rows": [
+   {
+    "key": "groundtruth",
+    "frames_fused": 788,
+    "mesh_vertices": 106365,
+    "mesh_triangles": 196653,
+    "points_1cm": 78467,
+    "poses": "ground truth at the 788 frames associated with ours_T0"
+   },
+   {
+    "key": "ours_T0",
+    "label": "Ours T0 (RGB-D)",
+    "alignment": "se3",
+    "frames_fused": 788,
+    "mesh_vertices": 128055,
+    "mesh_triangles": 236172,
+    "points_1cm": 93474,
+    "accuracy_mean_m": 0.05941801706074269,
+    "accuracy_median_m": 0.05005383167062431,
+    "completeness_2cm": 0.1834656607236163,
+    "outlier_share_5cm": 0.5009628345850183
+   },
+   {
+    "key": "orb_rgbd",
+    "label": "ORB-SLAM3 RGB-D",
+    "alignment": "se3",
+    "frames_fused": 788,
+    "mesh_vertices": 100145,
+    "mesh_triangles": 185343,
+    "points_1cm": 75415,
+    "accuracy_mean_m": 0.025237927461324746,
+    "accuracy_median_m": 0.0220695240151679,
+    "completeness_2cm": 0.42119617163903295,
+    "outlier_share_5cm": 0.08087250546973414
+   },
+   {
+    "key": "orb_mono",
+    "label": "ORB-SLAM3 mono (RGB)",
+    "alignment": "sim3",
+    "frames_fused": 784,
+    "mesh_vertices": 99861,
+    "mesh_triangles": 184725,
+    "points_1cm": 76072,
+    "accuracy_mean_m": 0.01867498479677165,
+    "accuracy_median_m": 0.016984658098135506,
+    "completeness_2cm": 0.5619304930735214,
+    "outlier_share_5cm": 0.01017457145861815
+   },
+   {
+    "key": "colmap",
+    "label": "COLMAP SfM (RGB)",
+    "alignment": "sim3",
+    "frames_fused": 788,
+    "mesh_vertices": 99831,
+    "mesh_triangles": 184605,
+    "points_1cm": 75516,
+    "accuracy_mean_m": 0.025632504512114858,
+    "accuracy_median_m": 0.022597907206390835,
+    "completeness_2cm": 0.4128487134719054,
+    "outlier_share_5cm": 0.08384978017903491
+   }
+  ]
+ },
+ "modality_pairwise": {
+  "source": "runs/ours/T0_full/pairs.csv (same 787 pairs, same correspondences)",
+  "pairs": 787,
+  "essential_ok": 787,
+  "pnp_ok": 787,
+  "pnp_rot_err_deg_median": 0.265612,
+  "pnp_rot_err_deg_p95": 0.6642924,
+  "essential_rot_err_deg_median": 0.41078,
+  "essential_rot_err_deg_p95": 0.9271979999999996,
+  "essential_tdir_err_deg_median": 60.955136,
+  "essential_tdir_err_deg_p95": 134.0321137999999,
+  "pnp_trans_err_m_median": 0.003977,
+  "pnp_tdir_note": "PnP translation is metric (needs depth); essential gives direction only",
+  "essential_inliers_median": 784.0,
+  "pnp_inliers_median": 470.0,
+  "correspondences_3d2d_median": 485.0,
+  "filtered_matches_median": 791.0
+ },
+ "colmap": {
+  "images_input": 788,
+  "images_registered": 788,
+  "points3D": 36370,
+  "observations": 1082660,
+  "mean_track_length": 29.767940610393183,
+  "mean_reprojection_error_px": 0.8594216802388096,
+  "camera": "1 PINHOLE 640 480 517.29999999999995 516.5 318.60000000000002 255.30000000000001",
+  "verified_pairs": 6567,
+  "pairs_planar_or_panoramic": 4515,
+  "timing_s": {
+   "feature_extractor": 7.11,
+   "sequential_matcher": 26.59,
+   "mapper_pinhole": 3326.58
+  },
+  "failed_attempts": {
+   "incremental_FULL_OPENCV_tri16": "no sparse model (bad initial pair)",
+   "incremental_FULL_OPENCV_tri4": "no sparse model (bad initial pair)",
+   "global_mapper_FULL_OPENCV": "all tracks removed by reprojection filtering"
+  },
+  "note": "camera changed to PINHOLE on a copy of the database (features/matches unchanged); intrinsics fixed; distortion ignored"
+ },
+ "audit": {
+  "T0C_full": {
+   "run": "runs/ours/T0C_full",
+   "frames": 788,
+   "pairs": 787,
+   "A1_export": {
+    "max_pos_diff_m": 5.00000000069889e-07,
+    "max_rot_diff_deg": 0.00010098501500955603,
+    "max_orthonormality_err": 1.4050101082574429e-09,
+    "txt_timestamps_are_indices": true,
+    "pass": true
+   },
+   "A2_recomposition": {
+    "anchor_pos_diff_m": 0.0,
+    "anchor_rot_diff_deg": 1.6132696979136016e-08,
+    "max_pos_diff_m": 1.6476752628946656e-08,
+    "max_rot_diff_deg": 6.929049056349056e-07,
+    "held_pairs": 0,
+    "pass": true
+   },
+   "A3_convention": {
+    "max_abs_diff_rot_err_deg": 5.085549928604549e-07,
+    "max_abs_diff_trans_err_m": 4.9951407212704e-07,
+    "median_trans_err_correct_convention_m": 0.003771,
+    "median_trans_err_opposite_convention_m": 0.02122074263966914,
+    "pass": true
+   },
+   "A4_association": {
+    "rgb_depth_dt_ms_max": 17.23003387451172,
+    "rgb_depth_dt_ms_median": 7.292509078979492,
+    "gt_nearest_gap_ms_max": 5.025148391723633,
+    "framescsv_gt_vs_nearest_raw_gt_pos_max_m": 0.0025473800266155463,
+    "framescsv_gt_vs_nearest_raw_gt_pos_median_m": 0.0008639730482565883,
+    "frame_column_is_row_index": true
+   },
+   "A5_timestamps": {
+    "written": "runs/ours/T0C_full/trajectory_tum.txt",
+    "rows": 788
+   }
+  },
+  "T0_depth_dropout": {
+   "run": "runs/ours/T0_depth_dropout",
+   "frames": 788,
+   "pairs": 787,
+   "A1_export": {
+    "max_pos_diff_m": 5.00000000069889e-07,
+    "max_rot_diff_deg": 0.00010642381260895764,
+    "max_orthonormality_err": 1.3668810527889264e-09,
+    "txt_timestamps_are_indices": true,
+    "pass": true
+   },
+   "A2_recomposition": {
+    "anchor_pos_diff_m": 0.0,
+    "anchor_rot_diff_deg": 1.6132696979136016e-08,
+    "max_pos_diff_m": 1.4502839151830926e-08,
+    "max_rot_diff_deg": 7.819421662863157e-07,
+    "held_pairs": 0,
+    "pass": true
+   },
+   "A3_convention": {
+    "max_abs_diff_rot_err_deg": 5.214623064742074e-07,
+    "max_abs_diff_trans_err_m": 4.996549878451533e-07,
+    "median_trans_err_correct_convention_m": 0.004119,
+    "median_trans_err_opposite_convention_m": 0.021082056672991702,
+    "pass": true
+   },
+   "A4_association": {
+    "rgb_depth_dt_ms_max": 17.23003387451172,
+    "rgb_depth_dt_ms_median": 7.292509078979492,
+    "gt_nearest_gap_ms_max": 5.025148391723633,
+    "framescsv_gt_vs_nearest_raw_gt_pos_max_m": 0.0025473800266155463,
+    "framescsv_gt_vs_nearest_raw_gt_pos_median_m": 0.0008639730482565883,
+    "frame_column_is_row_index": true
+   },
+   "A5_timestamps": {
+    "written": "runs/ours/T0_depth_dropout/trajectory_tum.txt",
+    "rows": 788
+   }
+  },
+  "T0_depth_noise": {
+   "run": "runs/ours/T0_depth_noise",
+   "frames": 788,
+   "pairs": 787,
+   "A1_export": {
+    "max_pos_diff_m": 4.979999999044082e-07,
+    "max_rot_diff_deg": 9.591764012545263e-05,
+    "max_orthonormality_err": 1.4165832951107404e-09,
+    "txt_timestamps_are_indices": true,
+    "pass": true
+   },
+   "A2_recomposition": {
+    "anchor_pos_diff_m": 0.0,
+    "anchor_rot_diff_deg": 1.6132696979136016e-08,
+    "max_pos_diff_m": 7.2407009277242196e-09,
+    "max_rot_diff_deg": 2.7557902830968425e-07,
+    "held_pairs": 643,
+    "pass": true
+   },
+   "A3_convention": {
+    "max_abs_diff_rot_err_deg": 5.126769082597349e-07,
+    "max_abs_diff_trans_err_m": 4.960579992234829e-07,
+    "median_trans_err_correct_convention_m": 0.008687,
+    "median_trans_err_opposite_convention_m": 0.022224011877481208,
+    "pass": true
+   },
+   "A4_association": {
+    "rgb_depth_dt_ms_max": 17.23003387451172,
+    "rgb_depth_dt_ms_median": 7.292509078979492,
+    "gt_nearest_gap_ms_max": 5.025148391723633,
+    "framescsv_gt_vs_nearest_raw_gt_pos_max_m": 0.0025473800266155463,
+    "framescsv_gt_vs_nearest_raw_gt_pos_median_m": 0.0008639730482565883,
+    "frame_column_is_row_index": true
+   },
+   "A5_timestamps": {
+    "written": "runs/ours/T0_depth_noise/trajectory_tum.txt",
+    "rows": 788
+   }
+  },
+  "T0_depth_noise_noedge": {
+   "run": "runs/ours/T0_depth_noise_noedge",
+   "frames": 788,
+   "pairs": 787,
+   "A1_export": {
+    "max_pos_diff_m": 5.00000000069889e-07,
+    "max_rot_diff_deg": 9.991458492631888e-05,
+    "max_orthonormality_err": 1.4488814592539256e-09,
+    "txt_timestamps_are_indices": true,
+    "pass": true
+   },
+   "A2_recomposition": {
+    "anchor_pos_diff_m": 0.0,
+    "anchor_rot_diff_deg": 1.6132696979136016e-08,
+    "max_pos_diff_m": 1.2034196306132117e-08,
+    "max_rot_diff_deg": 7.341619075969008e-07,
+    "held_pairs": 0,
+    "pass": true
+   },
+   "A3_convention": {
+    "max_abs_diff_rot_err_deg": 5.164111518893288e-07,
+    "max_abs_diff_trans_err_m": 4.997080892805116e-07,
+    "median_trans_err_correct_convention_m": 0.003943,
+    "median_trans_err_opposite_convention_m": 0.021108725510642357,
+    "pass": true
+   },
+   "A4_association": {
+    "rgb_depth_dt_ms_max": 17.23003387451172,
+    "rgb_depth_dt_ms_median": 7.292509078979492,
+    "gt_nearest_gap_ms_max": 5.025148391723633,
+    "framescsv_gt_vs_nearest_raw_gt_pos_max_m": 0.0025473800266155463,
+    "framescsv_gt_vs_nearest_raw_gt_pos_median_m": 0.0008639730482565883,
+    "frame_column_is_row_index": true
+   },
+   "A5_timestamps": {
+    "written": "runs/ours/T0_depth_noise_noedge/trajectory_tum.txt",
+    "rows": 788
+   }
+  },
+  "T0_full": {
+   "run": "runs/ours/T0_full",
+   "frames": 788,
+   "pairs": 787,
+   "A1_export": {
+    "max_pos_diff_m": 5.00000000069889e-07,
+    "max_rot_diff_deg": 0.00010001841940945137,
+    "max_orthonormality_err": 1.3955225863782061e-09,
+    "txt_timestamps_are_indices": true,
+    "pass": true
+   },
+   "A2_recomposition": {
+    "anchor_pos_diff_m": 0.0,
+    "anchor_rot_diff_deg": 1.6132696979136016e-08,
+    "max_pos_diff_m": 1.4365349576550557e-08,
+    "max_rot_diff_deg": 7.856273107768181e-07,
+    "held_pairs": 0,
+    "pass": true
+   },
+   "A3_convention": {
+    "max_abs_diff_rot_err_deg": 5.13107699412485e-07,
+    "max_abs_diff_trans_err_m": 4.987084565033495e-07,
+    "median_trans_err_correct_convention_m": 0.003977,
+    "median_trans_err_opposite_convention_m": 0.02126195966346813,
+    "pass": true
+   },
+   "A4_association": {
+    "rgb_depth_dt_ms_max": 17.23003387451172,
+    "rgb_depth_dt_ms_median": 7.292509078979492,
+    "gt_nearest_gap_ms_max": 5.025148391723633,
+    "framescsv_gt_vs_nearest_raw_gt_pos_max_m": 0.0025473800266155463,
+    "framescsv_gt_vs_nearest_raw_gt_pos_median_m": 0.0008639730482565883,
+    "frame_column_is_row_index": true
+   },
+   "A5_timestamps": {
+    "written": "runs/ours/T0_full/trajectory_tum.txt",
+    "rows": 788
+   }
+  }
+ },
+ "orbslam3": {
+  "mono_full": {
+   "images": 788,
+   "maps_created": 1,
+   "initial_map_points": 382,
+   "mean_tracking_s": 0.0160854,
+   "median_tracking_s": 0.0147654,
+   "keyframes": 50,
+   "wall_s": 40.94
+  },
+  "rgbd_depth_dropout": {
+   "images": 788,
+   "maps_created": 1,
+   "initial_map_points": 377,
+   "mean_tracking_s": 0.0160257,
+   "median_tracking_s": 0.014744,
+   "keyframes": 65,
+   "wall_s": 38.05
+  },
+  "rgbd_depth_noise": {
+   "images": 788,
+   "maps_created": 1,
+   "initial_map_points": 837,
+   "mean_tracking_s": 0.0147942,
+   "median_tracking_s": 0.013374,
+   "keyframes": 65,
+   "wall_s": 37.93
+  },
+  "rgbd_full": {
+   "images": 788,
+   "maps_created": 1,
+   "initial_map_points": 837,
+   "mean_tracking_s": 0.0168699,
+   "median_tracking_s": 0.0156015,
+   "keyframes": 65,
+   "wall_s": 38.45
+  }
+ }
+}

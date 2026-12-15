@@ -30,7 +30,7 @@ Reference for the OpenCV parameters: https://docs.opencv.org/4.13.0/db/d95/class
 `BUILD_ORB_BENCHMARK` (default ON). It links `rgbd_icp` and `opencv_features2d`
 (`cmake/orb_benchmark.cmake:1-7`). The file is included in two places:
 
-- the root build when `-DSLAM_WITH_OPENCV=ON` (`CMakeLists.txt:130-134`);
+- the root build when `-DSLAM_WITH_OPENCV=ON` (`CMakeLists.txt`);
 - the standalone ICP build (`experiments/rgbd_icp/icp_cpp/CMakeLists.txt:33`).
 
 Pass `-DBUILD_ORB_BENCHMARK=OFF` to leave it out. The ICP library itself never links `features2d`.

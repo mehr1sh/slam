@@ -7,7 +7,10 @@ build/
 # side builds used by the ICP and visualization drivers (pixi icp-build, visualize_frontend.sh, rebuild_blender.sh)
 build-icp/
 build-scratch/
+# any other out-of-tree-style build directory created at the root (build-release/, build-debug/, ...)
+build-*/
 cmake-build-*/
+CMakeUserPresets.json
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
@@ -28,6 +31,8 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.venv/
+.ipynb_checkpoints/
 
 # --- Blender: the Bunny scene results/blender/bunny_slam_demo.blend is tracked; generated scenes are not ---
 visualization/scenes/*.blend
@@ -52,8 +57,28 @@ results/reports/diagnostics/summary_generated.md
 #     by hand; never tracked (docs/DATA_AND_ARCHIVE.md) ---
 data/rgbd_dataset_*
 
+# --- COLMAP intermediates of the TUM benchmark: the 300 MB feature/match database is not read by any evaluation
+#     script (it is rebuilt by results/benchmarks/tum_freiburg1_xyz/scripts/colmap_baseline.py); the sparse
+#     models, their TXT export and every evaluation output stay tracked ---
+results/benchmarks/tum_freiburg1_xyz/colmap/database.db
+
+# --- LaTeX build products of the research report (docs/report/main.pdf is tracked; rebuild with latexmk) ---
+docs/report/*.aux
+docs/report/*.bbl
+docs/report/*.blg
+docs/report/*.fdb_latexmk
+docs/report/*.fls
+docs/report/*.out
+docs/report/*.synctex.gz
+docs/report/*.toc
+
 # --- logs written by programs and scripts ---
 *.log
+# ... except the run logs of the archived benchmarks, which the benchmark reports cite as evidence
+!results/benchmarks/**/*.log
+
+# --- local packaging scratch directory ---
+.dist/
 
 # --- editors / tooling / OS ---
 .cache/

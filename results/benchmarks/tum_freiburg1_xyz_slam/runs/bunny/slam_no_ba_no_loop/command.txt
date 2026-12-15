@@ -1,0 +1,1 @@
+/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin --repo /home/mehirizz/IIITH/RRC/slam/integration-teammate --mode slam --no-ba --no-loop-closure --out /home/mehirizz/slam_benchmarks/bunny_slam/runs/slam_no_ba_no_loop

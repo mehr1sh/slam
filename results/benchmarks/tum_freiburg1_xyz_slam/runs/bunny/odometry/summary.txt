@@ -1,0 +1,21 @@
+========================================
+SCRATCH PIPELINE -- FULL SEQUENCE
+========================================
+Pairs: 35 attempted, 35 solved by RANSAC PnP, 0 failed (previous pose held)
+Poses: 36
+
+Pyramid: 8 level(s); frame 0 keypoints per level: 247 171 123 88 67 58 47 37 (total 838)
+Front end (per frame / pair, mean): keypoints 1013.9, filtered matches 275.6, 3D->2D correspondences 222.1
+RANSAC PnP inliers (mean / min): 194.5 / 93; inlier reprojection error mean 1.07 px
+
+Per-pair PnP error vs ground truth:
+  rotation    mean 0.484 deg, median 0.429 deg, max 1.455 deg (pair 33->34)
+  translation mean 0.0043 m, median 0.0040 m, max 0.0135 m
+  before refinement (linear RANSAC pose): rotation mean 1.817 deg, median 1.758 deg, max 3.623 deg; translation mean 0.0155 m; inlier reprojection error mean 1.27 px
+Per-pair essential-matrix estimate (scale-free, diagnostic): 35 solved;
+  rotation error mean 10.911 deg, median 10.251 deg; translation-direction error median 85.62 deg
+
+Trajectory (frame 35): position error 0.0435 m, rotation error 3.845 deg
+
+Pair 0->1: 838/815 keypoints, 246 filtered matches, 182 3D->2D, 166 RANSAC inliers; rotation error 0.236 deg, translation error 0.0011 m, inlier reprojection mean/median/max 0.98/0.88/2.97 px (linear: 2.784 deg, 0.0240 m, 1.06 px)
+========================================

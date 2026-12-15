@@ -1,0 +1,4 @@
+method,input,alignment,poses_associated_of_788,untracked_frames,ATE_RMSE_cm,ATE_max_cm,sim3_scale,anchored_final_error_cm,RPE_1s_trans_cm,RPE_1s_rot_deg,RPE_1frame_trans_mm,wall_clock_s,ms_per_frame,tracking_only_ms_per_frame
+Ours T0 (RGB-D),RGB-D,SE(3),788,0,5.52,10.33,0.97,14.76,3.84,2.23,5.61,437.47,555.2,
+ORB-SLAM3 RGB-D,RGB-D,SE(3),788,0,1.03,3.2,1.007,2.0,1.7,1.1,6.1,38.45,48.8,16.87
+ORB-SLAM3 mono (RGB),RGB,Sim(3),784,4,0.94,3.5,1.355,n/a (scale-free),1.5,0.96,6.41,40.94,52.0,16.09

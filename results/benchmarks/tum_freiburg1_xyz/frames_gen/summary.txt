@@ -1,0 +1,5 @@
+TUM rgbd_dataset_freiburg1_xyz: 788 frames, 787 pairs
+convention check: PnP inliers projected with the GROUND-TRUTH relative pose, median of pair medians 1.4913 px (control, poses read as T_cw instead: 7.7342 px)
+PnP acceptance: at least 6 distinct inlier keypoints per frame (0 = off); 0 returned poses rejected (pose held)
+PnP: 787 pairs solved; per-pair rotation error mean 0.3085 deg, translation error mean 0.0047 m; trajectory final 0.1877 m / 6.8359 deg
+ICP: 787 pairs solved; per-pair rotation error mean 0.3232 deg, translation error mean 0.0057 m; trajectory final 0.0452 m / 3.6319 deg

@@ -1,0 +1,21 @@
+{
+  "a": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/reconstruction/colmap_dense/fused.ply",
+  "b": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/reconstruction/clouds/tum/dense_tum_gt_reference_eval_only.ply",
+  "b_is_mesh_sample": false,
+  "transform_a": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/reconstruction/evaluation/alignment/tum_colmap_sim3_excl758_diagnostic.txt",
+  "transform_b": "",
+  "crop": "",
+  "max_dist": 1,
+  "n_a_before_crop": 673450,
+  "n_b_before_crop": 564422,
+  "n_a": 673450,
+  "n_b": 564422,
+  "accuracy_a_to_b": {"n": 673450, "truncated": 0, "mean": 0.149462788, "median": 0.10830581, "rmse": 0.199638892, "p90": 0.365184031, "max": 0.655763382},
+  "completeness_b_to_a": {"n": 564422, "truncated": 33932, "mean": 0.415713759, "median": 0.360853097, "rmse": 0.511406141, "p90": 0.909061499, "max": 1},
+  "chamfer_sum_of_means": 0.565176547,
+  "chamfer_half_sum_of_means": 0.282588273,
+  "prf": [{"threshold": 0.01, "precision": 0.0837122281, "recall": 0.0164097076, "fscore": 0.0274404041}, {"threshold": 0.02, "precision": 0.129167718, "recall": 0.03373894, "fscore": 0.0535028089}, {"threshold": 0.05, "precision": 0.247863984, "recall": 0.0846512007, "fscore": 0.126201658}, {"threshold": 0.1, "precision": 0.469097929, "recall": 0.158338973, "fscore": 0.236761606}],
+  "bbox_a": {"min": [-1.32269217, -1.17235778, -0.154499676], "max": [1.10149057, 1.78723281, 1.73935909]},
+  "bbox_b": {"min": [-2.0366447, -1.79710376, -0.0339169651], "max": [1.33409536, 2.52381754, 1.48358142]},
+  "coverage": {"voxel_size": 0.01, "voxels_a": 110485, "voxels_b": 564422, "voxels_both": 5519, "iou": 0.00824484454, "b_covered_by_a": 0.00977814472, "a_in_b": 0.0499524822}
+}

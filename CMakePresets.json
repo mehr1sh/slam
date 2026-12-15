@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "release",
+      "displayName": "Production (Eigen only), Release",
+      "description": "RGB-D odometry, SLAM, reconstruction, evaluation harness and all production tests. No OpenCV.",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "SLAM_WITH_OPENCV": "OFF" }
+    },
+    {
+      "name": "debug",
+      "displayName": "Production (Eigen only), Debug",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/build-debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "opencv",
+      "displayName": "Production + OpenCV reference library and experiments",
+      "description": "Also builds reference/ and the OpenCV experiments. Needs OpenCV, g2o and Sophus (pixi install).",
+      "inherits": "release",
+      "cacheVariables": { "SLAM_WITH_OPENCV": "ON" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "release", "configurePreset": "release" },
+    { "name": "debug", "configurePreset": "debug" },
+    { "name": "opencv", "configurePreset": "opencv" }
+  ],
+  "testPresets": [
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 4 }
+    },
+    {
+      "name": "debug",
+      "configurePreset": "debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 4 }
+    }
+  ]
+}

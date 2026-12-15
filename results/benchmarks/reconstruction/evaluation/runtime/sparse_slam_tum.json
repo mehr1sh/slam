@@ -1,0 +1,23 @@
+{
+ "command": [
+  "/tmp/claude-1000/s/065377488463/scratchpad/build_recon/scratch_pipeline",
+  "--repo",
+  "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+  "--mode",
+  "slam",
+  "--tum-frames",
+  "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv",
+  "--tum-sequence",
+  "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+  "--intrinsics",
+  "517.3,516.5,318.6,255.3",
+  "--out",
+  "/home/mehirizz/slam_benchmarks/reconstruction/runs/sparse_slam_tum"
+ ],
+ "exit_code": 0,
+ "wall_s": 442.57,
+ "user_cpu_s": 441.214,
+ "sys_cpu_s": 0.7,
+ "peak_rss_mb": 109.5,
+ "started_unix": 1797036896.5
+}

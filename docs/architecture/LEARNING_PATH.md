@@ -1,6 +1,7 @@
 # Learning path
 
-A study sequence from "what is in this repository" to "I understand every step of the RGB-D visual odometry".
+A study sequence from "what is in this repository" to "I understand every step of the RGB-D visual odometry and
+the keyframe SLAM built on it".
 Each stage lists what to read, in order, what to be able to explain afterwards, and a few checks you can
 answer from the code. Keep `docs/FILE_GUIDE.md` open: every file named here has an entry there.
 
@@ -13,18 +14,19 @@ Paths are relative to the repository root. "T0" is the production configuration
 
 Read:
 1. `README.md`: what is production, what is experimental, how to build.
-2. `docs/architecture/SYSTEM_OVERVIEW.md` §1–4: the per-pair chain, what is *not* implemented, the four code
+2. `docs/architecture/ARCHITECTURE.md` §1–7: what is implemented, the source layout, the data flow, the code
    families, the production decision.
 3. `docs/architecture/MODULE_REFERENCE.md` §13–14: the CMake target graph and the layering rules.
 4. The root `CMakeLists.txt`: which target is built from which files; `SLAM_WITH_OPENCV`.
 
 Be able to explain:
 - why the production code (`include/slam`, `src/`, `apps/`) builds without OpenCV, and what needs OpenCV;
-- that the system is frame-to-frame odometry: no map, no loop closure, no bundle adjustment in production;
+- that `scratch_pipeline` has two modes: frame-to-frame odometry (default) and keyframe SLAM (`--mode slam`), which
+  reuses the same front end and PnP and adds a map, local BA, place recognition, loop closure and a pose graph;
 - the difference between `scratch_pipeline` (production), `scratch_baseline` / `scratch_experiments`
   (evaluation harness) and the reference demos.
 
-Check: which target compiles `src/pipeline/ransac.cpp`? Which executables link `rgbd_icp`?
+Check: which target compiles `src/pipeline/ransac.cpp`? Which executables link `scratch_slam`? Which link `rgbd_icp`?
 
 ## Stage 1 — Coordinate conventions (2 hours; do not skip)
 
@@ -141,6 +143,23 @@ Be able to explain: every file `scratch_pipeline` writes (`pairs.csv`, `trajecto
 
 Exercise (when you are allowed to run things): `build/scratch_pipeline --out /tmp/run` and read the outputs.
 
+## Stage 9a — Keyframe SLAM (one day)
+
+1. `ARCHITECTURE.md` §4 and §7 and `COORDINATE_CONVENTIONS.md` §13: Twc vs Tcw, `T_ref_c`, PnP direction
+   T_{cur←ref}, pose-graph edge and residual conventions.
+2. `include/slam/slam/se3.hpp`, `src/slam/se3.cpp` and `tests/slam/test_se3.cpp`.
+3. `src/slam/map.cpp`, then `src/slam/tracking.cpp` (`TrackAgainstKeyframe`) and `src/slam/slam_system.cpp`
+   (`RunSlam`: keyframe decision, retroactive promotion, relocalisation).
+4. `src/slam/bundle_adjustment.cpp` with `tests/slam/test_bundle_adjustment.cpp`: residuals, Schur complement, gauge.
+5. `src/slam/place_recognition.cpp`, `src/slam/loop_closure.cpp`, `src/slam/pose_graph.cpp` and their tests.
+6. `results/benchmarks/tum_freiburg1_xyz_slam/report.md` and `ARCHITECTURE.md` §11 (what the ablations show,
+   including that BA does not currently help).
+
+Be able to explain: how a non-keyframe's pose follows a keyframe correction, which keyframes BA fixes and why,
+why the loop edge is T_{cand←query}, and why SE(3) (not Sim(3)) suffices with depth.
+
+Exercise: `build/scratch_pipeline --mode slam --out /tmp/slam_bunny`, then read `loops.csv` and `ba_log.csv`.
+
 ## Stage 10 — Evaluation (half a day)
 
 1. `COORDINATE_CONVENTIONS.md` §9: rotation/translation error, ATE (raw vs aligned), RPE.
@@ -157,7 +176,7 @@ and how the T0 decision was reached (`docs/components/pipeline.md`, "Production 
 
 ## Stage 11 — ICP (half a day; experimental, no final decision)
 
-1. `COORDINATE_CONVENTIONS.md` §10 and `SYSTEM_OVERVIEW.md` §5.
+1. `COORDINATE_CONVENTIONS.md` §10 and `MODULE_REFERENCE.md` §8.1.
 2. `experiments/rgbd_icp/include/tracking/rgbd_icp.hpp`, `experiments/rgbd_icp/src/rgbd_icp.cpp`, `experiments/rgbd_icp/apps/icp_sequence.cpp`: the
    teammate's dense RGB-D ICP (feature SVD → RANSAC → point-to-point → point-to-plane → loop verification and
    pose graph); `docs/components/rgbd_icp.md`.
@@ -189,5 +208,5 @@ Be able to explain: that Blender only reads C++ outputs, the camera-axis convers
 ## Suggested pace
 
 About two weeks part-time: stages 0–2 in the first days, stages 3–9 (the production core) over the first
-week, stages 10–13 in the second. Re-read `COORDINATE_CONVENTIONS.md` whenever a sign or a transform
+week, stage 9a (SLAM) at the start of the second week, stages 10–13 after it. Re-read `COORDINATE_CONVENTIONS.md` whenever a sign or a transform
 direction looks wrong; most confusion in this codebase comes from mixing T_{i+1←i} with T_{i←j}.

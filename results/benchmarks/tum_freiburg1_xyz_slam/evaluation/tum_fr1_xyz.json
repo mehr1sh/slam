@@ -1,0 +1,936 @@
+{
+ "ground_truth": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/groundtruth_interp.txt",
+ "alignment": "SE(3) Umeyama, no scale (Sim(3) diagnostic only)",
+ "note": "Ground truth is read only here, after estimation.",
+ "runs": {
+  "odometry": {
+   "kind": "odometry",
+   "trajectory": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/rgbd_odometry/trajectory.txt",
+   "metrics": {
+    "frames_estimated": 792,
+    "frames_with_gt": 788,
+    "ate_se3_m": {
+     "n": 788,
+     "rmse": 0.05786479652718776,
+     "mean": 0.0539480032363691,
+     "median": 0.05324169730423291,
+     "std": 0.020927198186607543,
+     "min": 0.00402895065737539,
+     "max": 0.10696315299984718
+    },
+    "rotation_error_after_se3_deg": {
+     "n": 788,
+     "rmse": 4.891073412677093,
+     "mean": 4.784678721489497,
+     "median": 4.532199076469457,
+     "std": 1.0146174945871789,
+     "min": 2.534027793668666,
+     "max": 7.534966778595494
+    },
+    "ate_sim3_m_diagnostic": {
+     "n": 788,
+     "rmse": 0.05736338001843225,
+     "mean": 0.0534868602758445,
+     "median": 0.051845527460654156,
+     "std": 0.02072952351047558,
+     "min": 0.0012041950162580404,
+     "max": 0.11301778337513546,
+     "scale": 0.9587041311052334
+    },
+    "lost_frames_with_gt": 0,
+    "rpe_1frame": {
+     "delta_frames": 1,
+     "delta_s": null,
+     "windows_total": 787,
+     "windows_used": 787,
+     "windows_excluded_failed": 0,
+     "windows_excluded_no_gt": 0,
+     "trans_m": {
+      "n": 787,
+      "rmse": 0.005385269746651636,
+      "mean": 0.004574968549242413,
+      "median": 0.003980390427883087,
+      "std": 0.00284091411655547,
+      "min": 0.000179249893754452,
+      "max": 0.022109682510783837
+     },
+     "rot_deg": {
+      "n": 787,
+      "rmse": 0.3559017588153344,
+      "mean": 0.3052068566998371,
+      "median": 0.26669213329194075,
+      "std": 0.18307057806008473,
+      "min": 0.030865784476288696,
+      "max": 1.2854874355367891
+     }
+    },
+    "rpe_1s": {
+     "delta_frames": null,
+     "delta_s": 1.0,
+     "windows_total": 760,
+     "windows_used": 760,
+     "windows_excluded_failed": 0,
+     "windows_excluded_no_gt": 0,
+     "trans_m": {
+      "n": 760,
+      "rmse": 0.03855088121610355,
+      "mean": 0.03117860623386868,
+      "median": 0.025882676812114883,
+      "std": 0.022673000592146816,
+      "min": 0.001566010134659874,
+      "max": 0.1244915376136351
+     },
+     "rot_deg": {
+      "n": 760,
+      "rmse": 2.222617425685743,
+      "mean": 1.8360549668388444,
+      "median": 1.6004526896785791,
+      "std": 1.2525695109287667,
+      "min": 0.04099515086052477,
+      "max": 6.90778576221506
+     }
+    }
+   }
+  },
+  "slam_default": {
+   "kind": "slam",
+   "run_dir": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz_slam/runs/tum_fr1_xyz/slam_default",
+   "metrics": {
+    "frames_estimated": 792,
+    "frames_with_gt": 788,
+    "ate_se3_m": {
+     "n": 788,
+     "rmse": 0.01730552700455018,
+     "mean": 0.014917253591811988,
+     "median": 0.012635896743729417,
+     "std": 0.008772503073968567,
+     "min": 0.0014187979966929594,
+     "max": 0.07276873680691895
+    },
+    "rotation_error_after_se3_deg": {
+     "n": 788,
+     "rmse": 3.6853428639323083,
+     "mean": 3.629239272883271,
+     "median": 3.7204700345365875,
+     "std": 0.6406046556952996,
+     "min": 1.2732094132353364,
+     "max": 6.522380788225389
+    },
+    "ate_sim3_m_diagnostic": {
+     "n": 788,
+     "rmse": 0.01658243355193438,
+     "mean": 0.014241424657303233,
+     "median": 0.011948586350622403,
+     "std": 0.008494641030359943,
+     "min": 0.0014452276572921403,
+     "max": 0.06728464906849047,
+     "scale": 1.0275221729577932
+    },
+    "lost_frames_with_gt": 0,
+    "rpe_1frame": {
+     "delta_frames": 1,
+     "delta_s": null,
+     "windows_total": 787,
+     "windows_used": 787,
+     "windows_excluded_failed": 0,
+     "windows_excluded_no_gt": 0,
+     "trans_m": {
+      "n": 787,
+      "rmse": 0.008881780475464776,
+      "mean": 0.006456084615874311,
+      "median": 0.0049996604430240545,
+      "std": 0.006099589809734614,
+      "min": 0.00036480868637570984,
+      "max": 0.05486666665669445
+     },
+     "rot_deg": {
+      "n": 787,
+      "rmse": 0.4636687266948998,
+      "mean": 0.3664910915789316,
+      "median": 0.3002279866382601,
+      "std": 0.28402987150677095,
+      "min": 0.020492230916258777,
+      "max": 3.220011461520006
+     }
+    },
+    "rpe_1s": {
+     "delta_frames": null,
+     "delta_s": 1.0,
+     "windows_total": 760,
+     "windows_used": 760,
+     "windows_excluded_failed": 0,
+     "windows_excluded_no_gt": 0,
+     "trans_m": {
+      "n": 760,
+      "rmse": 0.02960310449661167,
+      "mean": 0.02557604534587339,
+      "median": 0.022823067456649013,
+      "std": 0.014906699846147646,
+      "min": 0.000765385175025302,
+      "max": 0.09664176405208118
+     },
+     "rot_deg": {
+      "n": 760,
+      "rmse": 1.41648694232655,
+      "mean": 1.243608219266753,
+      "median": 1.1359137667365702,
+      "std": 0.6781399964268402,
+      "min": 0.05452105649076739,
+      "max": 5.488918848331165
+     }
+    }
+   },
+   "slam_stats": {
+    "frames": 792,
+    "keyframes": 80,
+    "landmarks": 8837,
+    "tracked": 791,
+    "lost": 0,
+    "relocalised": 0,
+    "ba_runs": 117,
+    "ba_iterations": 1752,
+    "ba_outliers_removed": 2193,
+    "loop_candidates": 189,
+    "loops_accepted": 37,
+    "loops_rejected": 152,
+    "pose_graph_runs": 37,
+    "landmarks_fused": 773,
+    "seconds_total": 570.231949,
+    "stage_seconds": {
+     "features": 84.674955,
+     "final_ba": 0.512574,
+     "keyframe": 0.129032,
+     "load": 22.597904,
+     "local_ba": 1.394496,
+     "loop_closure": 90.038654,
+     "tracking": 370.534856
+    }
+   },
+   "run_meta": {
+    "name": "slam_default",
+    "command": [
+     "/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin",
+     "--repo",
+     "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+     "--mode",
+     "slam",
+     "--tum-frames",
+     "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv",
+     "--tum-sequence",
+     "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+     "--intrinsics",
+     "517.3,516.5,318.6,255.3",
+     "--out",
+     "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz_slam/runs/slam_default"
+    ],
+    "exit_code": 0,
+    "wall_s": 570.279514359001,
+    "user_cpu_s": 544.780191,
+    "sys_cpu_s": 2.775748,
+    "cpu_pct_of_one_core": 96.01536180296735,
+    "peak_rss_mb": 108.6171875,
+    "started_unix": 1797033397.1060836
+   }
+  },
+  "slam_repeat": {
+   "kind": "slam",
+   "run_dir": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz_slam/runs/tum_fr1_xyz/slam_repeat",
+   "metrics": {
+    "frames_estimated": 792,
+    "frames_with_gt": 788,
+    "ate_se3_m": {
+     "n": 788,
+     "rmse": 0.01730552700455018,
+     "mean": 0.014917253591811988,
+     "median": 0.012635896743729417,
+     "std": 0.008772503073968567,
+     "min": 0.0014187979966929594,
+     "max": 0.07276873680691895
+    },
+    "rotation_error_after_se3_deg": {
+     "n": 788,
+     "rmse": 3.6853428639323083,
+     "mean": 3.629239272883271,
+     "median": 3.7204700345365875,
+     "std": 0.6406046556952996,
+     "min": 1.2732094132353364,
+     "max": 6.522380788225389
+    },
+    "ate_sim3_m_diagnostic": {
+     "n": 788,
+     "rmse": 0.01658243355193438,
+     "mean": 0.014241424657303233,
+     "median": 0.011948586350622403,
+     "std": 0.008494641030359943,
+     "min": 0.0014452276572921403,
+     "max": 0.06728464906849047,
+     "scale": 1.0275221729577932
+    },
+    "lost_frames_with_gt": 0,
+    "rpe_1frame": {
+     "delta_frames": 1,
+     "delta_s": null,
+     "windows_total": 787,
+     "windows_used": 787,
+     "windows_excluded_failed": 0,
+     "windows_excluded_no_gt": 0,
+     "trans_m": {
+      "n": 787,
+      "rmse": 0.008881780475464776,
+      "mean": 0.006456084615874311,
+      "median": 0.0049996604430240545,
+      "std": 0.006099589809734614,
+      "min": 0.00036480868637570984,
+      "max": 0.05486666665669445
+     },
+     "rot_deg": {
+      "n": 787,
+      "rmse": 0.4636687266948998,
+      "mean": 0.3664910915789316,
+      "median": 0.3002279866382601,
+      "std": 0.28402987150677095,
+      "min": 0.020492230916258777,
+      "max": 3.220011461520006
+     }
+    },
+    "rpe_1s": {
+     "delta_frames": null,
+     "delta_s": 1.0,
+     "windows_total": 760,
+     "windows_used": 760,
+     "windows_excluded_failed": 0,
+     "windows_excluded_no_gt": 0,
+     "trans_m": {
+      "n": 760,
+      "rmse": 0.02960310449661167,
+      "mean": 0.02557604534587339,
+      "median": 0.022823067456649013,
+      "std": 0.014906699846147646,
+      "min": 0.000765385175025302,
+      "max": 0.09664176405208118
+     },
+     "rot_deg": {
+      "n": 760,
+      "rmse": 1.41648694232655,
+      "mean": 1.243608219266753,
+      "median": 1.1359137667365702,
+      "std": 0.6781399964268402,
+      "min": 0.05452105649076739,
+      "max": 5.488918848331165
+     }
+    }
+   },
+   "slam_stats": {
+    "frames": 792,
+    "keyframes": 80,
+    "landmarks": 8837,
+    "tracked": 791,
+    "lost": 0,
+    "relocalised": 0,
+    "ba_runs": 117,
+    "ba_iterations": 1752,
+    "ba_outliers_removed": 2193,
+    "loop_candidates": 189,
+    "loops_accepted": 37,
+    "loops_rejected": 152,
+    "pose_graph_runs": 37,
+    "landmarks_fused": 773,
+    "seconds_total": 672.351068,
+    "stage_seconds": {
+     "features": 95.434772,
+     "final_ba": 0.14976,
+     "keyframe": 0.161455,
+     "load": 19.391163,
+     "local_ba": 1.782903,
+     "loop_closure": 109.690192,
+     "tracking": 445.372592
+    }
+   },
+   "run_meta": {
+    "name": "slam_repeat",
+    "command": [
+     "/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin",
+     "--repo",
+     "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+     "--mode",
+     "slam",
+     "--tum-frames",
+     "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv",
+     "--tum-sequence",
+     "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+     "--intrinsics",
+     "517.3,516.5,318.6,255.3",
+     "--out",
+     "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz_slam/runs/slam_repeat"
+    ],
+    "exit_code": 0,
+    "wall_s": 672.3724890170015,
+    "user_cpu_s": 541.972722,
+    "sys_cpu_s": 1.813602,
+    "cpu_pct_of_one_core": 80.87575456797875,
+    "peak_rss_mb": 108.62890625,
+    "started_unix": 1797034111.5266173
+   }
+  },
+  "slam_no_ba": {
+   "kind": "slam",
+   "run_dir": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz_slam/runs/tum_fr1_xyz/slam_no_ba",
+   "metrics": {
+    "frames_estimated": 792,
+    "frames_with_gt": 788,
+    "ate_se3_m": {
+     "n": 788,
+     "rmse": 0.01739533966951562,
+     "mean": 0.01485858777267564,
+     "median": 0.011980302495318576,
+     "std": 0.009045452538127528,
+     "min": 0.0015598247396623975,
+     "max": 0.055158190194314
+    },
+    "rotation_error_after_se3_deg": {
+     "n": 788,
+     "rmse": 2.2055698024770103,
+     "mean": 2.108315826421727,
+     "median": 2.0363940399401557,
+     "std": 0.647721027648591,
+     "min": 0.45334693341161425,
+     "max": 4.230871866123286
+    },
+    "ate_sim3_m_diagnostic": {
+     "n": 788,
+     "rmse": 0.015219660621613586,
+     "mean": 0.013605002887620652,
+     "median": 0.012207201107671904,
+     "std": 0.00682216724105536,
+     "min": 0.0009806213573719563,
+     "max": 0.048713142448841604,
+     "scale": 1.0477254264598912
+    },
+    "lost_frames_with_gt": 0,
+    "rpe_1frame": {
+     "delta_frames": 1,
+     "delta_s": null,
+     "windows_total": 787,
+     "windows_used": 787,
+     "windows_excluded_failed": 0,
+     "windows_excluded_no_gt": 0,
+     "trans_m": {
+      "n": 787,
+      "rmse": 0.007760081436489577,
+      "mean": 0.006158822650236911,
+      "median": 0.004950184818897344,
+      "std": 0.004720992211800282,
+      "min": 0.0005595237933168439,
+      "max": 0.055420013080063765
+     },
+     "rot_deg": {
+      "n": 787,
+      "rmse": 0.440738736602186,
+      "mean": 0.3652930973267495,
+      "median": 0.3049999319558628,
+      "std": 0.2466000547184063,
+      "min": 0.029474781903281705,
+      "max": 2.2938328490295494
+     }
+    },
+    "rpe_1s": {
+     "delta_frames": null,
+     "delta_s": 1.0,
+     "windows_total": 760,
+     "windows_used": 760,
+     "windows_excluded_failed": 0,
+     "windows_excluded_no_gt": 0,
+     "trans_m": {
+      "n": 760,
+      "rmse": 0.026003762096294045,
+      "mean": 0.02233814060103959,
+      "median": 0.020719665761617132,
+      "std": 0.013311766135597694,
+      "min": 0.00022811492197052398,
+      "max": 0.08547345847545089
+     },
+     "rot_deg": {
+      "n": 760,
+      "rmse": 1.7000347856565354,
+      "mean": 1.4773085961718622,
+      "median": 1.3711258275642124,
+      "std": 0.8412357482412309,
+      "min": 0.05583944534946536,
+      "max": 4.740616549324289
+     }
+    }
+   },
+   "slam_stats": {
+    "frames": 792,
+    "keyframes": 76,
+    "landmarks": 8436,
+    "tracked": 791,
+    "lost": 0,
+    "relocalised": 0,
+    "ba_runs": 0,
+    "ba_iterations": 0,
+    "ba_outliers_removed": 0,
+    "loop_candidates": 172,
+    "loops_accepted": 27,
+    "loops_rejected": 145,
+    "pose_graph_runs": 27,
+    "landmarks_fused": 693,
+    "seconds_total": 667.823488,
+    "stage_seconds": {
+     "features": 100.68785,
+     "keyframe": 0.112819,
+     "load": 20.257845,
+     "loop_closure": 91.351327,
+     "tracking": 455.075425
+    }
+   },
+   "run_meta": {
+    "name": "slam_no_ba",
+    "command": [
+     "/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin",
+     "--repo",
+     "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+     "--mode",
+     "slam",
+     "--tum-frames",
+     "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv",
+     "--tum-sequence",
+     "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+     "--intrinsics",
+     "517.3,516.5,318.6,255.3",
+     "--no-ba",
+     "--out",
+     "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz_slam/runs/slam_no_ba"
+    ],
+    "exit_code": 0,
+    "wall_s": 667.8531128040013,
+    "user_cpu_s": 534.379551,
+    "sys_cpu_s": 1.444491,
+    "cpu_pct_of_one_core": 80.23082197675573,
+    "peak_rss_mb": 97.0234375,
+    "started_unix": 1797034111.4603145
+   }
+  },
+  "slam_no_loop": {
+   "kind": "slam",
+   "run_dir": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz_slam/runs/tum_fr1_xyz/slam_no_loop",
+   "metrics": {
+    "frames_estimated": 792,
+    "frames_with_gt": 788,
+    "ate_se3_m": {
+     "n": 788,
+     "rmse": 0.04975401262336912,
+     "mean": 0.04641718903300529,
+     "median": 0.04253911723512602,
+     "std": 0.01791385872447998,
+     "min": 0.00661068486090794,
+     "max": 0.09933888538311339
+    },
+    "rotation_error_after_se3_deg": {
+     "n": 788,
+     "rmse": 6.44026093453819,
+     "mean": 6.205304299686785,
+     "median": 6.97277738110183,
+     "std": 1.7237051526370302,
+     "min": 2.6379149627243046,
+     "max": 10.013429836293383
+    },
+    "ate_sim3_m_diagnostic": {
+     "n": 788,
+     "rmse": 0.049729979506363306,
+     "mean": 0.046473042631514305,
+     "median": 0.042392996319375015,
+     "std": 0.017701049976562647,
+     "min": 0.007035060539736316,
+     "max": 0.09954849684986933,
+     "scale": 1.008725107025383
+    },
+    "lost_frames_with_gt": 0,
+    "rpe_1frame": {
+     "delta_frames": 1,
+     "delta_s": null,
+     "windows_total": 787,
+     "windows_used": 787,
+     "windows_excluded_failed": 0,
+     "windows_excluded_no_gt": 0,
+     "trans_m": {
+      "n": 787,
+      "rmse": 0.00934602515022637,
+      "mean": 0.006811809748262543,
+      "median": 0.005188821093071801,
+      "std": 0.006399018210799157,
+      "min": 0.0006843107555407753,
+      "max": 0.08309333805711484
+     },
+     "rot_deg": {
+      "n": 787,
+      "rmse": 0.4662808386334393,
+      "mean": 0.37982437260488044,
+      "median": 0.31041484177663653,
+      "std": 0.2704649079862532,
+      "min": 0.024408057745407302,
+      "max": 2.2186429466828117
+     }
+    },
+    "rpe_1s": {
+     "delta_frames": null,
+     "delta_s": 1.0,
+     "windows_total": 760,
+     "windows_used": 760,
+     "windows_excluded_failed": 0,
+     "windows_excluded_no_gt": 0,
+     "trans_m": {
+      "n": 760,
+      "rmse": 0.03512659297832994,
+      "mean": 0.028997042936758276,
+      "median": 0.02352084068156733,
+      "std": 0.019825464312067328,
+      "min": 0.0009569621173139534,
+      "max": 0.10259298211229212
+     },
+     "rot_deg": {
+      "n": 760,
+      "rmse": 1.6397646763041158,
+      "mean": 1.4352951909440328,
+      "median": 1.283972685324479,
+      "std": 0.7929413020568891,
+      "min": 0.09554047734186878,
+      "max": 4.487166569624769
+     }
+    }
+   },
+   "slam_stats": {
+    "frames": 792,
+    "keyframes": 76,
+    "landmarks": 9155,
+    "tracked": 791,
+    "lost": 0,
+    "relocalised": 0,
+    "ba_runs": 76,
+    "ba_iterations": 1128,
+    "ba_outliers_removed": 604,
+    "loop_candidates": 0,
+    "loops_accepted": 0,
+    "loops_rejected": 0,
+    "pose_graph_runs": 0,
+    "landmarks_fused": 0,
+    "seconds_total": 599.978908,
+    "stage_seconds": {
+     "features": 101.588416,
+     "final_ba": 0.349421,
+     "keyframe": 0.133701,
+     "load": 20.938646,
+     "local_ba": 1.092956,
+     "tracking": 475.559007
+    }
+   },
+   "run_meta": {
+    "name": "slam_no_loop",
+    "command": [
+     "/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin",
+     "--repo",
+     "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+     "--mode",
+     "slam",
+     "--tum-frames",
+     "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv",
+     "--tum-sequence",
+     "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+     "--intrinsics",
+     "517.3,516.5,318.6,255.3",
+     "--no-loop-closure",
+     "--out",
+     "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz_slam/runs/slam_no_loop"
+    ],
+    "exit_code": 0,
+    "wall_s": 600.0440260460018,
+    "user_cpu_s": 471.377943,
+    "sys_cpu_s": 1.5419749999999999,
+    "cpu_pct_of_one_core": 78.81420320377359,
+    "peak_rss_mb": 100.953125,
+    "started_unix": 1797034111.5680077
+   }
+  },
+  "slam_no_ba_no_loop": {
+   "kind": "slam",
+   "run_dir": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz_slam/runs/tum_fr1_xyz/slam_no_ba_no_loop",
+   "metrics": {
+    "frames_estimated": 792,
+    "frames_with_gt": 788,
+    "ate_se3_m": {
+     "n": 788,
+     "rmse": 0.031863048083822426,
+     "mean": 0.0298973955327578,
+     "median": 0.03031526899312309,
+     "std": 0.011018147464515704,
+     "min": 0.003864085512463802,
+     "max": 0.061777796831028485
+    },
+    "rotation_error_after_se3_deg": {
+     "n": 788,
+     "rmse": 4.40236406211712,
+     "mean": 4.269165199190138,
+     "median": 4.19388470095288,
+     "std": 1.0747268664382468,
+     "min": 1.8604827227534715,
+     "max": 6.923032862153521
+    },
+    "ate_sim3_m_diagnostic": {
+     "n": 788,
+     "rmse": 0.03129663292546399,
+     "mean": 0.029629943301937876,
+     "median": 0.029709949888544977,
+     "std": 0.010076988260149132,
+     "min": 0.006578505562233079,
+     "max": 0.06242238474595466,
+     "scale": 1.0338084199348592
+    },
+    "lost_frames_with_gt": 0,
+    "rpe_1frame": {
+     "delta_frames": 1,
+     "delta_s": null,
+     "windows_total": 787,
+     "windows_used": 787,
+     "windows_excluded_failed": 0,
+     "windows_excluded_no_gt": 0,
+     "trans_m": {
+      "n": 787,
+      "rmse": 0.008390892423471021,
+      "mean": 0.006386602451482583,
+      "median": 0.004999100805045102,
+      "std": 0.005442277536930661,
+      "min": 0.0005191130632267092,
+      "max": 0.04593531263499568
+     },
+     "rot_deg": {
+      "n": 787,
+      "rmse": 0.4612303919024167,
+      "mean": 0.3730428048270005,
+      "median": 0.30469146800673474,
+      "std": 0.271242585486242,
+      "min": 0.02444262022087128,
+      "max": 1.9769554352697536
+     }
+    },
+    "rpe_1s": {
+     "delta_frames": null,
+     "delta_s": 1.0,
+     "windows_total": 760,
+     "windows_used": 760,
+     "windows_excluded_failed": 0,
+     "windows_excluded_no_gt": 0,
+     "trans_m": {
+      "n": 760,
+      "rmse": 0.02642212197359166,
+      "mean": 0.023101313466511803,
+      "median": 0.02072722745157313,
+      "std": 0.0128241118877416,
+      "min": 0.00030565610316990157,
+      "max": 0.07436136945956427
+     },
+     "rot_deg": {
+      "n": 760,
+      "rmse": 1.6438954613369137,
+      "mean": 1.4538015475600856,
+      "median": 1.351236370739514,
+      "std": 0.767367804977512,
+      "min": 0.05775926125430651,
+      "max": 4.5809710900884
+     }
+    }
+   },
+   "slam_stats": {
+    "frames": 792,
+    "keyframes": 75,
+    "landmarks": 9734,
+    "tracked": 791,
+    "lost": 0,
+    "relocalised": 0,
+    "ba_runs": 0,
+    "ba_iterations": 0,
+    "ba_outliers_removed": 0,
+    "loop_candidates": 0,
+    "loops_accepted": 0,
+    "loops_rejected": 0,
+    "pose_graph_runs": 0,
+    "landmarks_fused": 0,
+    "seconds_total": 597.716167,
+    "stage_seconds": {
+     "features": 101.071876,
+     "keyframe": 0.130849,
+     "load": 20.437919,
+     "tracking": 475.814102
+    }
+   },
+   "run_meta": {
+    "name": "slam_no_ba_no_loop",
+    "command": [
+     "/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin",
+     "--repo",
+     "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+     "--mode",
+     "slam",
+     "--tum-frames",
+     "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv",
+     "--tum-sequence",
+     "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+     "--intrinsics",
+     "517.3,516.5,318.6,255.3",
+     "--no-ba",
+     "--no-loop-closure",
+     "--out",
+     "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz_slam/runs/slam_no_ba_no_loop"
+    ],
+    "exit_code": 0,
+    "wall_s": 597.752828648001,
+    "user_cpu_s": 467.332335,
+    "sys_cpu_s": 1.4400659999999998,
+    "cpu_pct_of_one_core": 78.42244796403067,
+    "peak_rss_mb": 95.39453125,
+    "started_unix": 1797034111.6117024
+   }
+  },
+  "slam_distortion": {
+   "kind": "slam",
+   "run_dir": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz_slam/runs/tum_fr1_xyz/slam_distortion",
+   "metrics": {
+    "frames_estimated": 792,
+    "frames_with_gt": 788,
+    "ate_se3_m": {
+     "n": 788,
+     "rmse": 0.016130786486318185,
+     "mean": 0.013606228640418938,
+     "median": 0.011200674615304874,
+     "std": 0.008664456985398961,
+     "min": 0.0011688640297921591,
+     "max": 0.047613809004349646
+    },
+    "rotation_error_after_se3_deg": {
+     "n": 788,
+     "rmse": 2.6625209381207653,
+     "mean": 2.6148216790038585,
+     "median": 2.6626926933414445,
+     "std": 0.5017223663969156,
+     "min": 0.9364443088951243,
+     "max": 4.965949437237472
+    },
+    "ate_sim3_m_diagnostic": {
+     "n": 788,
+     "rmse": 0.015455165366651433,
+     "mean": 0.013291112348826692,
+     "median": 0.011213171861902772,
+     "std": 0.0078872345623424,
+     "min": 0.0006060909204038236,
+     "max": 0.04680643915545482,
+     "scale": 1.0256229073504293
+    },
+    "lost_frames_with_gt": 0,
+    "rpe_1frame": {
+     "delta_frames": 1,
+     "delta_s": null,
+     "windows_total": 787,
+     "windows_used": 787,
+     "windows_excluded_failed": 0,
+     "windows_excluded_no_gt": 0,
+     "trans_m": {
+      "n": 787,
+      "rmse": 0.007908059167438147,
+      "mean": 0.005967605103897461,
+      "median": 0.0046978967542758805,
+      "std": 0.0051889391131173905,
+      "min": 0.00022529524790420197,
+      "max": 0.050327688341748555
+     },
+     "rot_deg": {
+      "n": 787,
+      "rmse": 0.4252333236238185,
+      "mean": 0.34451577143537454,
+      "median": 0.2855869032861641,
+      "std": 0.24926344046499854,
+      "min": 0.025230582229631517,
+      "max": 3.0946949036271394
+     }
+    },
+    "rpe_1s": {
+     "delta_frames": null,
+     "delta_s": 1.0,
+     "windows_total": 760,
+     "windows_used": 760,
+     "windows_excluded_failed": 0,
+     "windows_excluded_no_gt": 0,
+     "trans_m": {
+      "n": 760,
+      "rmse": 0.027154210505426678,
+      "mean": 0.022844898333908455,
+      "median": 0.018347711700555023,
+      "std": 0.014678616020811065,
+      "min": 0.000895891389602174,
+      "max": 0.08126863514434716
+     },
+     "rot_deg": {
+      "n": 760,
+      "rmse": 1.1467675831369508,
+      "mean": 1.002985852977506,
+      "median": 0.9338665462066635,
+      "std": 0.5559633697113043,
+      "min": 0.08363618761757298,
+      "max": 3.8980073028517768
+     }
+    }
+   },
+   "slam_stats": {
+    "frames": 792,
+    "keyframes": 77,
+    "landmarks": 8218,
+    "tracked": 791,
+    "lost": 0,
+    "relocalised": 0,
+    "ba_runs": 108,
+    "ba_iterations": 1612,
+    "ba_outliers_removed": 2003,
+    "loop_candidates": 176,
+    "loops_accepted": 31,
+    "loops_rejected": 145,
+    "pose_graph_runs": 31,
+    "landmarks_fused": 697,
+    "seconds_total": 679.704783,
+    "stage_seconds": {
+     "features": 99.366647,
+     "final_ba": 0.317972,
+     "keyframe": 0.135202,
+     "load": 20.123571,
+     "local_ba": 1.464872,
+     "loop_closure": 100.74929,
+     "tracking": 457.149614
+    }
+   },
+   "run_meta": {
+    "name": "slam_distortion",
+    "command": [
+     "/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin",
+     "--repo",
+     "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+     "--mode",
+     "slam",
+     "--tum-frames",
+     "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv",
+     "--tum-sequence",
+     "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+     "--intrinsics",
+     "517.3,516.5,318.6,255.3",
+     "--distortion",
+     "0.2624,-0.9531,-0.0054,0.0026,1.1633",
+     "--out",
+     "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz_slam/runs/slam_distortion"
+    ],
+    "exit_code": 0,
+    "wall_s": 679.7706358870018,
+    "user_cpu_s": 541.982808,
+    "sys_cpu_s": 1.726826,
+    "cpu_pct_of_one_core": 79.98427782784967,
+    "peak_rss_mb": 104.11328125,
+    "started_unix": 1797034111.4894097
+   }
+  }
+ }
+}

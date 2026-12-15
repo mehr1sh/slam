@@ -1,114 +1,144 @@
-# RGB-D visual odometry from scratch
+# RGB-D visual odometry and keyframe SLAM from scratch
 
-A C++17 implementation of frame-to-frame RGB-D visual odometry. Features, matching, depth association,
-PnP, RANSAC and pose refinement are written from scratch on Eigen and the C++ standard library, with no
-OpenCV in the production code. An OpenCV/g2o reference implementation (slambook2-derived), experimental
-ICP and benchmark code, evaluation tools and Blender visualization sit beside it, clearly separated.
+A C++17 implementation of RGB-D visual odometry and keyframe-based RGB-D SLAM. The following are written from scratch on
+Eigen and the C++ standard library, with no OpenCV in the production code:
+- feature detection and description;
+- matching and depth association;
+- PnP, RANSAC and pose refinement;
+- the map, bundle adjustment, place recognition, loop closure and pose-graph optimisation.
 
-## What is implemented today
+Kept separate from the production code:
+- an OpenCV/g2o reference implementation;
+- experimental ICP and benchmark code;
+- evaluation tools and Blender visualisation.
 
-For every consecutive RGB-D frame pair, `scratch_pipeline`:
-1. decodes the PNG colour and depth images (own PNG decoder);
-2. detects FAST corners on an 8-level pyramid, ranks them by Harris score under a 1400-feature budget,
-   and computes orientation and rotated BRIEF descriptors;
-3. matches descriptors (mutual nearest neighbour + ratio test 0.87);
-4. back-projects frame-i keypoints with their depth (rejecting depth edges > 12 mm) to form 3D–2D
-   correspondences;
-5. estimates the relative pose with linear (DLT) PnP inside RANSAC (650 iterations, 3 px);
-6. refines it with Levenberg–Marquardt on SE(3) with a Huber loss (2 px), re-selects inliers and refines again;
-7. chains the relative poses into a camera trajectory (T_wc), anchored at the first ground-truth pose.
+## What is implemented
 
-This production configuration is called **T0** (`ApplyImprovedDefaults`, `src/pipeline/pipeline.cpp:39-48`).
-Ground truth is used only for evaluation and for that initial anchor; no estimation step reads it.
-It runs on the synthetic Bunny sequence (`data/synthetic_bunny`) and on TUM RGB-D sequences.
+| Component | Program | Status |
+|---|---|---|
+| **RGB-D odometry** (frame to frame) | `scratch_pipeline` (default mode) | production configuration **T0**, regression-locked |
+| **Keyframe RGB-D SLAM** | `scratch_pipeline --mode slam` | working and tested; see the limitations below |
+| **Dense reconstruction** from a finished trajectory | `scratch_reconstruct` | working; never estimates poses |
+| **Point-cloud comparison** (evaluation only) | `scratch_cloud_compare` | working |
+| Regression locks and multi-seed experiments | `scratch_baseline`, `scratch_experiments` | evaluation harness |
+| OpenCV/g2o reference, RGB-D ICP, ORB benchmarks | `reference/`, `experiments/` | not production; OpenCV build only |
 
-**Not implemented** in the production pipeline: mapping, keyframes, loop closure, bundle adjustment, global
-optimisation, relocalisation, lens-distortion correction. (The experimental ICP in `experiments/rgbd_icp`
-contains loop verification and a pose graph; it is not part of production.)
+**Odometry (T0)** estimates each consecutive pair i → i+1, then chains the relative poses into a camera trajectory T_wc:
+1. FAST on an 8-level pyramid with Harris ranking and a 1400-feature budget.
+2. Rotated BRIEF descriptors.
+3. Mutual nearest-neighbour matching with a 0.87 ratio test.
+4. Depth back-projection, rejecting points at depth edges (12 mm).
+5. DLT PnP inside RANSAC (650 iterations, 3 px).
+6. Levenberg–Marquardt on SE(3) with a Huber loss.
 
-## Production, reference, experiments, tooling
+**SLAM** adds the following on top of the same front end:
+- tracking against a reference keyframe and its landmarks;
+- keyframe selection and a persistent landmark map;
+- local bundle adjustment with reprojection and depth residuals;
+- bag-of-binary-words place recognition;
+- geometrically verified loop closure;
+- SE(3) pose-graph optimisation, with keyframe and landmark correction;
+- relocalisation.
 
-| family | where | dependencies | status |
-|---|---|---|---|
-| **Production** | `include/slam/`, `src/`, `apps/`, `tests/` | Eigen, C++17 | `scratch_pipeline` with T0 defaults |
-| Options of production (opt-in) | flags of `scratch_pipeline` | — | `--pose-gate` (Stage-2 pose-validity gate, off by default), `--stage2-frontend` (earlier M0 configuration), `--pnp-iterations 300 --pnp-threshold 8` (T0-ransac, experimental), `--ranked-matcher` (`MatchRanked`), `--fast-cell` (FAST per-cell fallback) |
-| Evaluation harness (C++) | `src/evaluation/`, `apps/{baseline,experiments}_main.cpp`, `tests/fixtures/` | Eigen | frozen regression locks, multi-seed experiments |
-| Reference | `reference/opencv_slambook2/`, `reference/icp_main_variant/` | OpenCV, g2o, Sophus | not production; TUM evaluator, book demos, main's ICP |
-| Experiments | `experiments/` | OpenCV (most) | RGB-D ICP (provisional, no final decision), ORB benchmarks, depth-edge study |
-| Tooling | `tools/`, `visualization/` | Python, Blender | read C++ outputs only; never estimate poses |
-| Evidence | `results/`, `tests/fixtures/` | — | tracked results and frozen test data; ignored runs are archived (`docs/DATA_AND_ARCHIVE.md`) |
+**Ground truth:** SLAM mode never reads it, and its first keyframe is the identity. Odometry mode uses it only to anchor
+frame 0 for display and to score results after estimation.
+
+Lens distortion (Brown–Conrady) is available with `--distortion` and is off by default.
+
+How it works: [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md).
 
 ## Build
 
+Requirements: a C++17 compiler, CMake ≥ 3.16 (presets need ≥ 3.21) and Eigen 3. The pixi environment provides all of them.
+
 ```bash
-pixi install                                             # toolchain and libraries from pixi.lock
-pixi run cmake -S . -B build && pixi run cmake --build build -j   # production only (Eigen)
-pixi run build                                           # + OpenCV reference library and experiments
+pixi install                                   # optional: toolchain, Eigen, OpenCV, g2o, Sophus from pixi.lock
+
+cmake --preset release                         # = cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build --preset release -j              # executables are written to build/
 ```
 
-All executables are written to `build/`. See `COMMANDS.md` §1 for options and a build without pixi.
+`cmake --preset opencv` (or `pixi run build`) also builds the OpenCV reference library and the experiments.
 
 ## Run
 
+From the repository root:
+
 ```bash
-./build/scratch_pipeline --out results/runs/run_bunny          # synthetic Bunny, T0
-./build/scratch_pipeline --tum-frames tests/fixtures/stage1_tum_exports/rgbd_dataset_freiburg1_xyz/n100_stride4/frames.csv \
-  --tum-sequence "$SLAM_TUM_ROOT/rgbd_dataset_freiburg1_xyz" --intrinsics 517.3,516.5,318.6,255.3 --out results/runs/run_tum
+# odometry on the synthetic Bunny (bundled) -> results/runs/run_bunny/
+./build/scratch_pipeline --out results/runs/run_bunny
+
+# SLAM on the synthetic Bunny
+./build/scratch_pipeline --mode slam --out results/runs/slam_bunny
+
+# TUM RGB-D fr1_xyz (external dataset; $SLAM_TUM_ROOT is the directory that contains rgbd_dataset_freiburg1_xyz/)
+./build/scratch_pipeline --mode slam \
+  --tum-frames results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv \
+  --tum-sequence "$SLAM_TUM_ROOT/rgbd_dataset_freiburg1_xyz" \
+  --intrinsics 517.3,516.5,318.6,255.3 --out results/runs/slam_tum
 ```
 
-The TUM sequences are an external dataset: download them once and point `SLAM_TUM_ROOT` at the directory that
-contains them (`docs/DATA_AND_ARCHIVE.md`). Everything else, including all tests, runs without them.
-
-Outputs: `pairs.csv`, `trajectory.csv` / `trajectory.txt`, `summary.txt`, `correspondences/`, `keypoints/`.
-The other applications (`scratch_baseline`, `scratch_experiments`, `feature_audit`, the reference programs,
-`icp_sequence`, `orb_benchmark`, the dashboard, Blender scenes) are in `COMMANDS.md`.
+Drop `--mode slam` for odometry on TUM.
+- Dataset setup: [`docs/DATA_AND_ARCHIVE.md`](docs/DATA_AND_ARCHIVE.md).
+- Every option, the reconstruction and evaluation tools, and the other programs: [`COMMANDS.md`](COMMANDS.md).
 
 ## Test
 
 ```bash
-ctest --test-dir build --output-on-failure               # 24 tests (26 with the OpenCV build)
-bash tools/pipeline_analysis/run_baseline.sh --build build # frozen Stage-1/2 regression locks (--build is required)
-# --rerun-stride4/--rerun-full also need the external archive: --archive DIR or SLAM_ARCHIVE_DIR (docs/DATA_AND_ARCHIVE.md)
+ctest --preset release                         # 36 tests; about 3 minutes, mostly test_slam_system
+# the TUM regression lock (scratch_baseline_lock) is skipped unless SLAM_TUM_ROOT points at the TUM data
+SLAM_TUM_ROOT=/path/to/tum ctest --preset release
 ```
+
+The frozen fixtures in `tests/fixtures/` are checked against SHA-256 manifests by the test `fixture_checksums`.
+
+## Benchmarks
+
+The archived benchmarks live in `results/benchmarks/`. For how to reproduce them, their configurations, their
+results and their limitations, see [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
+
+On TUM fr1_xyz, the stored runs give an ATE (SE(3)-aligned) of:
+
+| System | ATE (SE(3)) |
+|---|---|
+| Odometry | 5.79 cm |
+| SLAM | 1.73 cm |
+
+These numbers come from one sequence, with one run per configuration.
 
 ## Documentation
 
-| read | for |
+| Read | For |
 |---|---|
-| `docs/architecture/LEARNING_PATH.md` | the order in which to study the code |
-| `docs/architecture/SYSTEM_OVERVIEW.md` | what the system is, its components and decisions |
-| `docs/architecture/DATA_FLOW.md` | one frame pair through the pipeline, step by step |
-| `docs/architecture/COORDINATE_CONVENTIONS.md` | frames, transform directions, trajectory composition |
-| `docs/architecture/MODULE_REFERENCE.md` | each library target and the dependency graph |
-| `docs/FILE_GUIDE.md` | every source, header, test, script and build file |
-| `docs/components/` | the production pipeline in detail (including why T0 is the default), RGB-D ICP, ORB benchmark, frontend visuals |
-| `docs/DATA_AND_ARCHIVE.md` | datasets (including the TUM setup), tracked evidence, the external archive |
-| `tests/fixtures/README.md` | what each frozen fixture is, where it came from and what reads it |
+| [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) | what is implemented, modules, data flow, conventions, SLAM design, known issues |
+| [`COMMANDS.md`](COMMANDS.md) | build, test and run commands for every program |
+| [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) | benchmarks: reproduction, configuration, results, interpretation |
+| [`docs/architecture/DATA_FLOW.md`](docs/architecture/DATA_FLOW.md) | one frame pair through the odometry front end, step by step |
+| [`docs/architecture/COORDINATE_CONVENTIONS.md`](docs/architecture/COORDINATE_CONVENTIONS.md) | frames, transform directions, file formats |
+| [`docs/architecture/MODULE_REFERENCE.md`](docs/architecture/MODULE_REFERENCE.md) | each CMake target, the dependency graph, layering rules |
+| [`docs/architecture/LEARNING_PATH.md`](docs/architecture/LEARNING_PATH.md) | the order in which to study the code |
+| [`docs/components/`](docs/components/) | why T0 is the default; RGB-D ICP; ORB benchmark; front-end visuals |
+| [`docs/FILE_GUIDE.md`](docs/FILE_GUIDE.md) | every source, header, test, script and build file |
+| [`docs/DATA_AND_ARCHIVE.md`](docs/DATA_AND_ARCHIVE.md) | datasets, tracked evidence, the external archive |
+| [`docs/report/main.pdf`](docs/report/main.pdf) | research progress report (LaTeX source in `docs/report/`) |
 
 ## Current limitations
 
-- Frame-to-frame odometry only: drift accumulates; a failed pair holds the previous pose.
-- No lens-distortion model (TUM freiburg1 images are distorted).
-- `trajectory.txt` uses frame indices, not TUM timestamps.
-- `--stage2-frontend` and `--legacy` reset all other options: give them first.
-- The two ICP variants (teammate's dense RGB-D ICP; main's book SVD + g2o with RANSAC) are both kept; no final
-  ICP decision has been made. The tracked reference trajectories in `data/synthetic_bunny/`
-  (`pnp_trajectory.txt`, `icp_trajectory.txt`, `slam_trajectory.csv`; book ORB and ICP) are not reproduced by the
-  current reference build (35 of 36 rows of each differ, checked 2026-11-06), so
-  `tools/pipeline_analysis/export_correspondences.sh` aborts and the byte checks of `run_diagnostics.py` fail.
-- At larger inter-frame motion T0 is seed-dependent (TUM stride 4: 1 gross pose in 495 pair-runs; pair 73→74 bad
-  in 5 of 20 seeds); RANSAC 300 iterations at 8 px is seed-invariant at +16 % full-sequence ATE
-  (`docs/components/pipeline.md`, "Production defaults (T0) and why").
-- Test coverage of T0 is thin: `test_frontend`, `test_pipeline_0_1`, `test_multiscale_0_1` and
-  `test_ranked_frontend` exercise the legacy / Stage-2 configuration; T0 itself runs end to end only in the
-  milestone-3 smoke test, `test_experiment` checks its parameter values, and `test_improvements` its new
-  components (budget, Harris, mutual + ratio matching, Huber refinement). No test checks the behaviour of
-  the 12 mm depth-edge rejection.
+- **Bundle adjustment does not yet improve accuracy on real data.** On synthetic Bunny data it helps (ATE 9.9 → 3.4 mm).
+  On TUM fr1_xyz, its depth-noise model is about 10× too optimistic:
+  - without loop closure, it raises ATE from 3.2 cm to 5.0 cm;
+  - with loop closure, it leaves ATE unchanged.
 
-## Future work (not implemented)
-
-Keyframes and a local map, bundle adjustment, loop closure and global optimisation for the production
-pipeline; a distortion model; a final ICP decision. None of these exist in the production code today.
+  Details are in [`ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) §11.
+- **Real-data evaluation is a single sequence** (TUM fr1_xyz, which has no large loop), with one run per configuration.
+  The T0 front end was chosen using results on that same sequence.
+- **No planar-degeneracy check:** PnP-RANSAC does not detect planar scenes.
+- **Depth scale is uncorrected:** the fr1 depth-scale correction is not applied, which leaves a 3–4 % metric scale bias.
+- **Odometry has no recovery:** frame-to-frame odometry drifts, and a failed pair holds the previous pose. Its
+  `trajectory.txt` uses frame indices instead of TUM timestamps; SLAM mode writes real timestamps.
+- **`--stage2-frontend` and `--legacy` reset all other options,** so give them first.
+- **T0 is seed-dependent at larger inter-frame motion** (`docs/components/pipeline.md`, "Production defaults (T0) and why").
+- **No final ICP decision:** the two reference ICP variants are both kept.
 
 ## Licence
 
