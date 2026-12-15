@@ -1,0 +1,45 @@
+% =====================================================================
+% COLMAP results -- included from main.tex (Sec. "COLMAP Results (To Be Added)").
+%
+% STATUS: PENDING. Nothing in this file reports a COLMAP result.
+%
+% To add results in a future revision:
+%   1. Set \colmapresultsavailabletrue in main.tex (preamble).
+%   2. Fill in the table/figure templates in the \ifcolmapresultsavailable
+%      branch below (sources: results/benchmarks/reconstruction/ and
+%      results/benchmarks/tum_freiburg1_xyz/), and add the analysis text.
+%   3. Recompile; labels tab:colmap and fig:colmap are already reserved.
+% =====================================================================
+
+\ifcolmapresultsavailable
+  % ---------------- Template for the future update ----------------
+  % \begin{table}[t]
+  % \centering\caption{COLMAP vs.\ RGB-D SLAM on TUM fr1\_xyz (same 788 frames).}
+  % \label{tab:colmap}
+  % \begin{tabular}{lcc}\toprule
+  %  Metric & RGB-D SLAM & COLMAP \\\midrule
+  %  ATE RMSE, Sim(3) [cm] &  &  \\
+  %  Sparse P/R/F @5\,cm   &  &  \\
+  %  Dense P/R/F @5\,cm    &  &  \\
+  %  Runtime / memory      &  &  \\\bottomrule
+  % \end{tabular}\end{table}
+  % \begin{figure}[t]\centering
+  % \includegraphics[width=\columnwidth]{figures/colmap_comparison.png}
+  % \caption{...}\label{fig:colmap}\end{figure}
+\else
+  \noindent\fbox{\begin{minipage}{0.95\columnwidth}\small
+  \textbf{Pending --- to be incorporated in a future update of this report.}\\[2pt]
+  COLMAP~4.2.0~\cite{schonberger2016sfm} (RGB-only incremental SfM and
+  multi-view stereo) is part of the evaluation plan as an established
+  offline baseline on the same 792 TUM fr1\_xyz frames. Its evaluation is
+  not yet complete, and no COLMAP results are reported in this version.
+  This placeholder reserves space for:
+  \begin{itemize}\setlength\itemsep{0pt}
+    \item trajectory accuracy (ATE/RPE after Sim(3) alignment, same frame set);
+    \item sparse and dense reconstruction metrics against the same references
+          and protocol as Table~\ref{tab:recon};
+    \item runtime and memory;
+    \item qualitative reconstructions and an analysis of the differences.
+  \end{itemize}
+  \end{minipage}}
+\fi

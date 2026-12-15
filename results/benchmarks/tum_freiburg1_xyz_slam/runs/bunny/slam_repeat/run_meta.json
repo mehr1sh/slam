@@ -1,0 +1,19 @@
+{
+ "name": "slam_repeat",
+ "command": [
+  "/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin",
+  "--repo",
+  "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+  "--mode",
+  "slam",
+  "--out",
+  "/home/mehirizz/slam_benchmarks/bunny_slam/runs/slam_repeat"
+ ],
+ "exit_code": 0,
+ "wall_s": 24.499104947000887,
+ "user_cpu_s": 24.139578,
+ "sys_cpu_s": 0.050782999999999995,
+ "cpu_pct_of_one_core": 98.73977458495403,
+ "peak_rss_mb": 44.80078125,
+ "started_unix": 1797034017.6175778
+}

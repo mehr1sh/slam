@@ -1,0 +1,97 @@
+{
+ "colmap": "COLMAP 4.2.0 (Commit be5e29168 on 2026-08-31 with CUDA)",
+ "sparse_model": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/sparse/0",
+ "images": "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_images",
+ "n_images": 792,
+ "workspace": "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_dense_run2",
+ "max_image_size": 640,
+ "max_hours": 3.0,
+ "frame": "COLMAP arbitrary-scale sparse-model frame (same as colmap/sparse/0 and colmap/trajectory.txt); not metric, not TUM GT frame",
+ "caveat": "Attempt 2 (attempt 1 stopped at view 22 when its agent exited; logs in logs_attempt1_stopped_at_view22). Machine otherwise idle apart from light monitoring and evaluation scripts.",
+ "steps": {
+  "image_undistorter": {
+   "command": [
+    "/usr/bin/colmap",
+    "image_undistorter",
+    "--image_path",
+    "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_images",
+    "--input_path",
+    "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/sparse/0",
+    "--output_path",
+    "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_dense_run2",
+    "--output_type",
+    "COLMAP"
+   ],
+   "exit_code": 0,
+   "wall_s": 8.0,
+   "user_cpu_s": 136.66,
+   "sys_cpu_s": 1.16,
+   "peak_rss_mb": 204.0,
+   "gpu": {
+    "samples": 8,
+    "util_mean_pct": 0.0,
+    "util_max_pct": 0.0,
+    "mem_used_max_mib": 124.0
+   },
+   "aborted": null
+  },
+  "patch_match_stereo": {
+   "command": [
+    "/usr/bin/colmap",
+    "patch_match_stereo",
+    "--workspace_path",
+    "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_dense_run2",
+    "--workspace_format",
+    "COLMAP",
+    "--PatchMatchStereo.geom_consistency",
+    "true",
+    "--PatchMatchStereo.gpu_index",
+    "0",
+    "--PatchMatchStereo.max_image_size",
+    "640"
+   ],
+   "exit_code": 0,
+   "wall_s": 7364.34,
+   "user_cpu_s": 7367.95,
+   "sys_cpu_s": 53.33,
+   "peak_rss_mb": 4410.5,
+   "gpu": {
+    "samples": 7361,
+    "util_mean_pct": 99.0,
+    "util_max_pct": 100.0,
+    "mem_used_max_mib": 395.0
+   },
+   "aborted": null
+  },
+  "stereo_fusion": {
+   "command": [
+    "/usr/bin/colmap",
+    "stereo_fusion",
+    "--workspace_path",
+    "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_dense_run2",
+    "--workspace_format",
+    "COLMAP",
+    "--input_type",
+    "geometric",
+    "--output_path",
+    "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_dense_run2/fused.ply"
+   ],
+   "exit_code": 0,
+   "wall_s": 42.0,
+   "user_cpu_s": 130.58,
+   "sys_cpu_s": 307.69,
+   "peak_rss_mb": 4966.4,
+   "gpu": {
+    "samples": 42,
+    "util_mean_pct": 0.0,
+    "util_max_pct": 0.0,
+    "mem_used_max_mib": 124.0
+   },
+   "aborted": null
+  }
+ },
+ "status": "ok",
+ "fused_ply_bytes": 18183384,
+ "fused_points": 673450,
+ "fused_ply_copied": true
+}

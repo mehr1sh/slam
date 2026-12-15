@@ -1,0 +1,17 @@
+{
+ "command": [
+  "/tmp/claude-1000/s/065377488463/scratchpad/build_recon/scratch_pipeline",
+  "--repo",
+  "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+  "--mode",
+  "slam",
+  "--out",
+  "/home/mehirizz/slam_benchmarks/reconstruction/runs/sparse_slam_bunny"
+ ],
+ "exit_code": 0,
+ "wall_s": 22.558,
+ "user_cpu_s": 22.494,
+ "sys_cpu_s": 0.028,
+ "peak_rss_mb": 45.9,
+ "started_unix": 1797036873.9
+}

@@ -1,0 +1,4 @@
+name,gate_status,pose_accepted,gate_pnp_inputs,gate_inlier_rows,gate_distinct_src,gate_distinct_dst,gate_distinct_loc_src,gate_distinct_loc_dst,gate_inlier_ratio,gate_cells_src,gate_cells_dst,gate_reproj_median_px,gate_reproj_p90_px
+bunny_0_1,0,1,277,217,217,151,97,84,0.78339350180505418,18,18,1.6694889072898726,4.4056740888609482
+tum_xyz_stride4_46_47,0,1,1611,52,52,38,26,30,0.032278088144009932,17,15,3.3024481449081007,6.8553265772340213
+tum_xyz_stride4_73_74,0,1,1511,514,514,401,273,240,0.34017207147584383,67,72,2.5513208522005382,5.3633331531564767

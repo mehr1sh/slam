@@ -1,0 +1,16 @@
+stage,description,median_ms,mean_ms,p95_ms,max_ms,share_of_mean_frame_pct
+decode_ms,Image loading (PNG decode RGB + depth),14.777,14.6741,15.248,22.524,3.0
+preprocess_ms,Preprocess (grayscale + pyramid),3.865,3.8821,3.927,6.034,0.8
+extract_ms,"Feature extraction (FAST, Harris, BRIEF)",62.763,62.4821,70.636,95.882,13.0
+match_ms,Feature matching (search + ratio/mutual filtering),361.763,362.0898,382.644,418.138,75.2
+depth_assoc_ms,Depth association / 3D lift,0.069,0.0687,0.083,0.156,0.0
+essential_diag_ms,"Two-view diagnostics (fundamental 8-pt + essential RANSAC; every pair, not used for the pose)",21.621,21.3038,22.628,34.381,4.4
+pnp_ransac_ms,PnP + RANSAC,15.004,14.9872,15.459,23.665,3.1
+refine_ms,SE(3) LM refinement + re-selection,0.233,0.2270,0.291,0.577,0.0
+gate_ms,"Validity gate (evaluated, not enforced)",0.143,0.1368,0.182,0.265,0.0
+keypoint_io_ms,Keypoint CSV export (I/O),1.676,1.6909,1.752,3.522,0.4
+process_pair_ms,process_pair_ms,399.004,398.8604,419.056,455.831,
+frame_total_ms,frame_total_ms,483.648,481.6374,501.943,565.058,
+trajectory_update_total_run1,"Trajectory accumulation, one pass after the frame loop (total for the run, not per frame)",,0.1201,,,
+trajectory_update_total_run2,"Trajectory accumulation, one pass after the frame loop (total for the run, not per frame)",,0.1273,,,
+trajectory_update_total_run3,"Trajectory accumulation, one pass after the frame loop (total for the run, not per frame)",,0.1225,,,

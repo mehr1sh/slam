@@ -1,0 +1,29 @@
+{
+ "command": [
+  "/tmp/claude-1000/s/065377488463/scratchpad/build_recon/scratch_reconstruct",
+  "--poses",
+  "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz_slam/runs/tum_fr1_xyz/slam_default/trajectory.txt",
+  "--pose-source",
+  "slam",
+  "--tum-frames",
+  "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv",
+  "--tum-sequence",
+  "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+  "--intrinsics",
+  "517.3,516.5,318.6,255.3",
+  "--voxel-size",
+  "0.01",
+  "--depth-min",
+  "0.3",
+  "--depth-max",
+  "3.0",
+  "--out",
+  "/home/mehirizz/slam_benchmarks/reconstruction/dense/dense_tum_slam"
+ ],
+ "exit_code": 0,
+ "wall_s": 18.099,
+ "user_cpu_s": 17.942,
+ "sys_cpu_s": 0.129,
+ "peak_rss_mb": 123.3,
+ "started_unix": 1797036952.0
+}

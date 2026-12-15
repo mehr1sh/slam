@@ -1,0 +1,9 @@
+# Working outputs of the external-baseline experiments are NOT tracked (several GB: COLMAP database / dense MVS,
+# fused clouds, derived depth maps, per-run correspondences, build trees). The small evidence files the report and
+# website rely on are copied to results/benchmarks/tum_fr1_xyz_baselines/ by scripts/collect_results.sh.
+runs/
+logs/
+# isolated pixi environment (~9 GB); recreate with: pixi install --manifest-path experiments/baselines/env/pixi.toml
+env/.pixi/
+# paper PDFs (third-party copyright) and their text extractions; RESEARCH_NOTE.md links to the authors' copies
+papers/
