@@ -1,0 +1,227 @@
+diff --git i/apps/pipeline_main.cpp w/apps/pipeline_main.cpp
+index 4354785..f71df79 100644
+--- i/apps/pipeline_main.cpp
++++ w/apps/pipeline_main.cpp
+@@ -44,6 +44,7 @@
+ //                       T_wc from a frames.csv written by tum_trajectory_eval (paths relative to DIR); depth =
+ //                       raw / 5000; the CSV is copied to <out>/frames.csv and the command line to command.txt
+ 
++#include "bench_timing.hpp"
+ #include <cmath>
+ #include <cstdio>
+ #include <cstdlib>
+@@ -300,22 +301,45 @@ int main(int argc, char **argv) {
+   RgbdFrame prev_frame, cur_frame;
+   FrameFeatures prev_feat, cur_feat;
+   std::string err;
++  // BENCHMARK INSTRUMENTATION: one timing row per frame (frame 0: decode + features only)
++  std::ofstream timing(out / "timing.csv");
++  timing << "frame,decode_ms,preprocess_ms,extract_ms,keypoint_io_ms,match_ms,depth_assoc_ms,"
++            "essential_diag_ms,pnp_ransac_ms,refine_ms,gate_ms,process_pair_ms,frame_total_ms\n";
++  auto t_frame = bench::Clock::now();
++  auto t0 = bench::Clock::now();
+   if (!load_frame(0, prev_frame, &err)) {
+     std::cerr << err << "\n";
+     return 1;
+   }
++  double decode_ms = bench::ms_since(t0);
+   prev_feat = ExtractFeatures(prev_frame.rgb, params.frontend);
++  t0 = bench::Clock::now();
+   write_keypoints(0, prev_feat);
++  double kpio_ms = bench::ms_since(t0);
++  timing << 0 << "," << decode_ms << "," << bench::g.preprocess_ms << "," << bench::g.extract_ms << ","
++         << kpio_ms << ",,,,,,,," << bench::ms_since(t_frame) << "\n";
+   const std::vector<int> frame0_levels = prev_feat.per_level_count;
+   for (int i = 0; i + 1 < N; ++i) {
++    t_frame = bench::Clock::now();
++    t0 = bench::Clock::now();
+     if (!load_frame(i + 1, cur_frame, &err)) {
+       std::cerr << err << "\n";
+       return 1;
+     }
++    decode_ms = bench::ms_since(t0);
+     cur_feat = ExtractFeatures(cur_frame.rgb, params.frontend);
++    const double pre_ms = bench::g.preprocess_ms, ext_ms = bench::g.extract_ms;
++    t0 = bench::Clock::now();
+     write_keypoints(i + 1, cur_feat);
++    kpio_ms = bench::ms_since(t0);
++    t0 = bench::Clock::now();
+     pairs.push_back(ProcessPair(i, i + 1, prev_feat, cur_feat, prev_frame,
+                                 cur_frame, K, params));
++    const double pp_ms = bench::ms_since(t0);
++    timing << i + 1 << "," << decode_ms << "," << pre_ms << "," << ext_ms << "," << kpio_ms << ","
++           << bench::g.match_ms << "," << bench::g.depth_assoc_ms << "," << bench::g.essential_ms << ","
++           << bench::g.pnp_ransac_ms << "," << bench::g.refine_ms << "," << bench::g.gate_ms << ","
++           << pp_ms << "," << bench::ms_since(t_frame) << "\n";
+     std::swap(prev_frame, cur_frame);
+     std::swap(prev_feat, cur_feat);
+   }
+@@ -332,7 +356,9 @@ int main(int argc, char **argv) {
+     steps[k].T.R = pairs[k].R;
+     steps[k].T.t = pairs[k].t;
+   }
++  t0 = bench::Clock::now();
+   const AccumulatedTrajectory acc = AccumulateTrajectory(Twc_gt[0], steps);
++  { std::ofstream(out / "timing_accumulate.txt") << "accumulate_ms " << bench::ms_since(t0) << " steps " << steps.size() << "\n"; }
+   const std::vector<Pose> &Twc = acc.Twc;
+   const std::vector<std::string> &source = acc.source;
+ 
+diff --git i/include/slam/pipeline/bench_timing.hpp w/include/slam/pipeline/bench_timing.hpp
+new file mode 100644
+index 0000000..52fe006
+--- /dev/null
++++ w/include/slam/pipeline/bench_timing.hpp
+@@ -0,0 +1,17 @@
++// BENCHMARK INSTRUMENTATION (worktree copy only; not part of the production source).
++// Stage timers set by ExtractFeatures / MatchFrames / ProcessPair, read by the driver after each call.
++// They only record std::chrono::steady_clock durations; no algorithm input or output depends on them.
++#pragma once
++#include <chrono>
++namespace bench {
++using Clock = std::chrono::steady_clock;
++inline double ms_since(Clock::time_point t0) {
++  return std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
++}
++struct StageTimes {
++  double preprocess_ms = 0, extract_ms = 0;                   // last ExtractFeatures call
++  double match_ms = 0, depth_assoc_ms = 0;                    // last MatchFrames call
++  double essential_ms = 0, pnp_ransac_ms = 0, refine_ms = 0, gate_ms = 0;  // last ProcessPair call
++};
++inline StageTimes g;
++}  // namespace bench
+diff --git i/src/pipeline/frontend.cpp w/src/pipeline/frontend.cpp
+index aea0fbf..5fd33fd 100644
+--- i/src/pipeline/frontend.cpp
++++ w/src/pipeline/frontend.cpp
+@@ -1,3 +1,4 @@
++#include "bench_timing.hpp"
+ #include "frontend.hpp"
+ 
+ #include <cstdio>
+@@ -44,14 +45,17 @@ FrameFeatures ExtractFeatures(const PngImage &rgb,
+   const std::vector<uint8_t> bytes(rgb.samples.begin(),
+                                    rgb.samples.end()); // 8-bit samples
+   FrameFeatures f;
++  const auto t_pre = bench::Clock::now();
+   f.gray =
+       features::GrayFromRGB(bytes.data(), rgb.width, rgb.height,
+                             size_t(rgb.width) * rgb.channels, rgb.channels);
+   // per pyramid level: FAST -> orientation -> rotated BRIEF on that level's
+   // image
++  const auto pyramid = features::BuildPyramid(f.gray, params.pyramid);
++  bench::g.preprocess_ms = bench::ms_since(t_pre);
++  const auto t_ext = bench::Clock::now();
+   const features::MultiscaleFeatures m = features::ExtractMultiscale(
+-      features::BuildPyramid(f.gray, params.pyramid), params.fast,
+-      params.selection);
++      pyramid, params.fast, params.selection);
+   f.descriptors = m.descriptors;
+   f.descriptor_valid = m.valid;
+   f.per_level_count = m.per_level_count;
+@@ -66,6 +70,7 @@ FrameFeatures ExtractFeatures(const PngImage &rgb,
+     f.level_x.push_back(k.level_kp.x);
+     f.level_y.push_back(k.level_kp.y);
+   }
++  bench::g.extract_ms = bench::ms_since(t_ext);
+   return f;
+ }
+ 
+@@ -73,6 +78,7 @@ PairMatches MatchFrames(const FrameFeatures &fi, const FrameFeatures &fj,
+                         const PngImage &depth_i, const PngImage &depth_j,
+                         const Intrinsics &K, const FrontendParams &params) {
+   PairMatches pm;
++  const auto t_match = bench::Clock::now();
+   std::vector<const features::RankedMatch *> info; // ranked path: the kept match behind each filtered entry
+   if (!params.ranked_matcher) {
+     pm.raw = features::MatchBruteForce(fi.descriptors, fj.descriptors);
+@@ -99,6 +105,8 @@ PairMatches MatchFrames(const FrameFeatures &fi, const FrameFeatures &fj,
+     for (size_t k = 0; k < pm.ranked_raw.size(); ++k) raw_of_query[pm.ranked_raw[k].query] = int(k);
+     for (const features::Match &m : pm.filtered) info.push_back(&pm.ranked_raw[raw_of_query[m.query]]);
+   }
++  bench::g.match_ms = bench::ms_since(t_match);
++  const auto t_depth = bench::Clock::now();
+   for (size_t f = 0; f < pm.filtered.size(); ++f) {
+     const features::Match &m = pm.filtered[f];
+     const features::Keypoint &a = fi.keypoints[m.query],
+@@ -147,6 +155,7 @@ PairMatches MatchFrames(const FrameFeatures &fi, const FrameFeatures &fj,
+     }
+     pm.correspondences.push_back(c);
+   }
++  bench::g.depth_assoc_ms = bench::ms_since(t_depth);
+   return pm;
+ }
+ 
+diff --git i/src/pipeline/pipeline.cpp w/src/pipeline/pipeline.cpp
+index 652a125..6dfa371 100644
+--- i/src/pipeline/pipeline.cpp
++++ w/src/pipeline/pipeline.cpp
+@@ -1,3 +1,4 @@
++#include "bench_timing.hpp"
+ #include "pipeline.hpp"
+ #include "geometry/fundamental.hpp"
+ 
+@@ -74,6 +75,8 @@ PairResult ProcessPair(int i, int j, const FrameFeatures &fi,
+   r.match_counters = pm.counters;
+ 
+   // --- two-view stage: essential matrix on all filtered matches ---
++  bench::g.essential_ms = bench::g.pnp_ransac_ms = bench::g.refine_ms = bench::g.gate_ms = 0;
++  const auto t_ess = bench::Clock::now();
+   Points2 x1, x2;
+   for (const Correspondence &c : r.correspondences) {
+     x1.emplace_back((c.uv_i.x() - K.cx) / K.fx, (c.uv_i.y() - K.cy) / K.fy);
+@@ -98,7 +101,9 @@ PairResult ProcessPair(int i, int j, const FrameFeatures &fi,
+     r.essential_in_front = e.pose.in_front;
+   }
+ 
++  bench::g.essential_ms = bench::ms_since(t_ess);
+   // --- metric stage: RANSAC around the scratch linear PnP ---
++  const auto t_pnp = bench::Clock::now();
+   std::vector<Eigen::Vector3d> X;
+   std::vector<Eigen::Vector2d> uv;
+   for (size_t k = 0; k < r.correspondences.size(); ++k)
+@@ -110,10 +115,13 @@ PairResult ProcessPair(int i, int j, const FrameFeatures &fi,
+   const RansacPnPResult p = RansacPnP(X, uv, K, params.pnp_ransac);
+   r.pnp_ok = p.ok;
+   r.pnp_reason = p.reason;
++  bench::g.pnp_ransac_ms = bench::ms_since(t_pnp);
+   if (!p.ok) {
++    const auto t_gate0 = bench::Clock::now();
+     r.validity = EvaluatePose(false, p.reason, r.R, r.t, {},
+                               params.pnp_ransac.threshold_px, params.validity);
+     r.validity.pnp_inputs = int(X.size());
++    bench::g.gate_ms = bench::ms_since(t_gate0);
+     return r;
+   }
+   r.R = r.R_linear = p.R;
+@@ -126,6 +134,7 @@ PairResult ProcessPair(int i, int j, const FrameFeatures &fi,
+   r.pnp_residual_px = p.residual_px;
+   InlierStats(p.residual_px, p.inlier_mask, r.linear_reproj_inlier_mean,
+               r.linear_reproj_inlier_median, r.linear_reproj_inlier_max);
++  const auto t_ref = bench::Clock::now();
+   if (params.refine) {
+     const RefineResult f =
+         RefinePnP(X, uv, p.inlier_mask, K, p.R, p.t, params.refine_params);
+@@ -167,6 +176,7 @@ PairResult ProcessPair(int i, int j, const FrameFeatures &fi,
+       r.pnp_reason = "Insufficient refined support";
+     }
+   }
++  bench::g.refine_ms = bench::ms_since(t_ref);
+   InlierStats(r.pnp_residual_px, r.pnp_mask, r.reproj_inlier_mean,
+               r.reproj_inlier_median, r.reproj_inlier_max);
+   std::vector<double> all;
+@@ -177,6 +187,7 @@ PairResult ProcessPair(int i, int j, const FrameFeatures &fi,
+ 
+   // --- pose-validity gate (ported from main): the FINAL pose and mask (after inlier
+   // re-selection), the correspondences, nothing else ---
++  const auto t_gate = bench::Clock::now();
+   std::vector<ValidityRow> rows(r.pnp_index.size());
+   for (size_t k = 0; k < rows.size(); ++k) {
+     const Correspondence &c = r.correspondences[r.pnp_index[k]];
+@@ -189,6 +200,7 @@ PairResult ProcessPair(int i, int j, const FrameFeatures &fi,
+                             params.pnp_ransac.threshold_px, params.validity);
+   r.validity.pnp_inputs = int(rows.size());
+   r.pose_accepted = r.pnp_ok && (!params.validity.enabled || r.validity.accepted());
++  bench::g.gate_ms = bench::ms_since(t_gate);
+   return r;
+ }
+ 

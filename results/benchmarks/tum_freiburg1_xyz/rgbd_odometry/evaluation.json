@@ -1,0 +1,586 @@
+{
+ "system": "scratch_pipeline (production RGB-D visual odometry, CPU, single thread)",
+ "alignment": "rigid SE(3) (Umeyama, no scale), over frames with valid ground truth",
+ "accuracy": {
+  "frames_total": 792,
+  "frames_with_gt": 788,
+  "frames_without_gt": 4,
+  "frames_without_gt_t_rgb": [
+   1305031108.843264,
+   1305031108.876515,
+   1305031108.911364,
+   1305031108.943243
+  ],
+  "ate_se3_m": {
+   "n": 788,
+   "rmse": 0.05786479652718776,
+   "mean": 0.0539480032363691,
+   "median": 0.05324169730423291,
+   "std": 0.020927198186607543,
+   "min": 0.00402895065737539,
+   "max": 0.10696315299984718
+  },
+  "se3_alignment": {
+   "rotation_deg": 3.833971348478835,
+   "translation_m": 0.18084859789525187
+  },
+  "ate_unaligned_m": {
+   "n": 788,
+   "rmse": 0.11264667939373328,
+   "mean": 0.10353791305929445,
+   "median": 0.11955479352575456,
+   "std": 0.04437538662096946,
+   "min": 0.0,
+   "max": 0.15975393710443653
+  },
+  "ate_sim3_m_diagnostic_only": {
+   "n": 788,
+   "rmse": 0.05736338001843225,
+   "mean": 0.0534868602758445,
+   "median": 0.051845527460654156,
+   "std": 0.02072952351047558,
+   "min": 0.0012041950162580404,
+   "max": 0.11301778337513546,
+   "scale": 0.9587041311052334,
+   "note": "NOT the headline metric; shows how much a scale fit would hide"
+  },
+  "absolute_rotation_error_after_se3_deg": {
+   "n": 788,
+   "rmse": 4.891073420702401,
+   "mean": 4.784678729428551,
+   "median": 4.532198919954679,
+   "std": 1.014617495835493,
+   "min": 2.5340277955324244,
+   "max": 7.534966960460194
+  },
+  "ate_se3_m_tracked_frames_only_diagnostic": {
+   "n": 788,
+   "rmse": 0.05786479652718776,
+   "mean": 0.0539480032363691,
+   "median": 0.05324169730423291,
+   "std": 0.020927198186607543,
+   "min": 0.00402895065737539,
+   "max": 0.10696315299984718
+  },
+  "rpe_1frame_tracked_windows": {
+   "delta_frames": 1,
+   "delta_s": null,
+   "windows_total": 791,
+   "windows_used": 786,
+   "windows_excluded_failed": 0,
+   "windows_excluded_no_gt": 5,
+   "trans_m": {
+    "n": 786,
+    "rmse": 0.005373525377564254,
+    "mean": 0.004566377311452438,
+    "median": 0.003978364566910999,
+    "std": 0.0028324853455542294,
+    "min": 0.00017924989303558432,
+    "max": 0.022109682508128007
+   },
+   "rot_deg": {
+    "n": 786,
+    "rmse": 0.35558397568389016,
+    "mean": 0.30489348503005387,
+    "median": 0.2664514929640008,
+    "std": 0.18297520747191323,
+    "min": 0.030831939847682864,
+    "max": 1.2854880975294973
+   }
+  },
+  "rpe_1s_tracked_windows": {
+   "delta_frames": null,
+   "delta_s": 1.0,
+   "windows_total": 764,
+   "windows_used": 756,
+   "windows_excluded_failed": 0,
+   "windows_excluded_no_gt": 8,
+   "trans_m": {
+    "n": 756,
+    "rmse": 0.038401131108069746,
+    "mean": 0.031024555265679144,
+    "median": 0.025779600622599045,
+    "std": 0.022630153356660715,
+    "min": 0.0015660101191253902,
+    "max": 0.1244915376778549
+   },
+   "rot_deg": {
+    "n": 756,
+    "rmse": 2.217407391860416,
+    "mean": 1.8297246028337613,
+    "median": 1.584147137292355,
+    "std": 1.2525986664778332,
+    "min": 0.041007681383666846,
+    "max": 6.907785881541545
+   }
+  },
+  "rpe_1frame_all_windows": {
+   "delta_frames": 1,
+   "delta_s": null,
+   "windows_total": 791,
+   "windows_used": 786,
+   "windows_excluded_failed": 0,
+   "windows_excluded_no_gt": 5,
+   "trans_m": {
+    "n": 786,
+    "rmse": 0.005373525377564254,
+    "mean": 0.004566377311452438,
+    "median": 0.003978364566910999,
+    "std": 0.0028324853455542294,
+    "min": 0.00017924989303558432,
+    "max": 0.022109682508128007
+   },
+   "rot_deg": {
+    "n": 786,
+    "rmse": 0.35558397568389016,
+    "mean": 0.30489348503005387,
+    "median": 0.2664514929640008,
+    "std": 0.18297520747191323,
+    "min": 0.030831939847682864,
+    "max": 1.2854880975294973
+   }
+  },
+  "rpe_1s_all_windows": {
+   "delta_frames": null,
+   "delta_s": 1.0,
+   "windows_total": 764,
+   "windows_used": 756,
+   "windows_excluded_failed": 0,
+   "windows_excluded_no_gt": 8,
+   "trans_m": {
+    "n": 756,
+    "rmse": 0.038401131108069746,
+    "mean": 0.031024555265679144,
+    "median": 0.025779600622599045,
+    "std": 0.022630153356660715,
+    "min": 0.0015660101191253902,
+    "max": 0.1244915376778549
+   },
+   "rot_deg": {
+    "n": 756,
+    "rmse": 2.217407391860416,
+    "mean": 1.8297246028337613,
+    "median": 1.584147137292355,
+    "std": 1.2525986664778332,
+    "min": 0.041007681383666846,
+    "max": 6.907785881541545
+   }
+  },
+  "final_frame_error": {
+   "position_m": 0.15389820428633416,
+   "rotation_deg": 4.423336427947267,
+   "note": "unaligned"
+  }
+ },
+ "tracking": {
+  "frames_processed": 792,
+  "pairs_attempted": 791,
+  "pairs_tracked": 791,
+  "pairs_failed": 0,
+  "tracking_success_rate": 1.0,
+  "frames_with_estimated_pose": 792,
+  "frames_with_held_pose": 0,
+  "pnp_returned_but_rejected": 0,
+  "resets_or_relocalisation": "not implemented in the production pipeline (a failed pair holds the previous pose; the next pair is tracked against the new frame)",
+  "keypoints_per_frame": {
+   "n": 792,
+   "mean": 1400.0,
+   "median": 1400.0,
+   "p95": 1400.0,
+   "min": 1400.0,
+   "max": 1400.0,
+   "std": 0.0
+  },
+  "raw_matches": {
+   "n": 791,
+   "mean": 1400.0,
+   "median": 1400.0,
+   "p95": 1400.0,
+   "min": 1400.0,
+   "max": 1400.0,
+   "std": 0.0
+  },
+  "filtered_matches": {
+   "n": 791,
+   "mean": 758.7838179519596,
+   "median": 791.0,
+   "p95": 922.0,
+   "min": 348.0,
+   "max": 1052.0,
+   "std": 131.30046815081909
+  },
+  "correspondences_3d2d": {
+   "n": 791,
+   "mean": 462.4386852085967,
+   "median": 484.0,
+   "p95": 595.0,
+   "min": 145.0,
+   "max": 685.0,
+   "std": 101.19151571342356
+  },
+  "pnp_inliers_all_pairs": {
+   "n": 791,
+   "mean": 445.16561314791403,
+   "median": 468.0,
+   "p95": 583.0,
+   "min": 116.0,
+   "max": 675.0,
+   "std": 107.30185516673059
+  },
+  "pnp_inliers_tracked_pairs": {
+   "n": 791,
+   "mean": 445.16561314791403,
+   "median": 468.0,
+   "p95": 583.0,
+   "min": 116.0,
+   "max": 675.0,
+   "std": 107.30185516673059
+  },
+  "inlier_ratio_all_pairs": {
+   "n": 791,
+   "mean": 0.9564840185332526,
+   "median": 0.9729241877256317,
+   "p95": 0.9884123744562007,
+   "min": 0.7008547008547008,
+   "max": 0.9980769230769231,
+   "std": 0.04212574152441768
+  },
+  "inlier_ratio_tracked_pairs": {
+   "n": 791,
+   "mean": 0.9564840185332526,
+   "median": 0.9729241877256317,
+   "p95": 0.9884123744562007,
+   "min": 0.7008547008547008,
+   "max": 0.9980769230769231,
+   "std": 0.04212574152441768
+  },
+  "pair_rotation_error_deg_tracked": {
+   "n": 786,
+   "mean": 0.30489324809160306,
+   "median": 0.266459,
+   "p95": 0.6637154999999999,
+   "min": 0.030866,
+   "max": 1.285487,
+   "std": 0.1829756059802313
+  },
+  "pair_translation_error_m_tracked": {
+   "n": 786,
+   "mean": 0.004565782442748092,
+   "median": 0.0039835,
+   "p95": 0.0099665,
+   "min": 0.000181,
+   "max": 0.022031,
+   "std": 0.0028295779825866386
+  },
+  "failed_pairs": []
+ },
+ "timing": {
+  "definition": {
+   "frame_time": "per frame 1..N-1: PNG decode + feature extraction + keypoint CSV export + ProcessPair (match, depth association, essential diagnostic, PnP/RANSAC, refinement, gate); std::chrono::steady_clock inside the binary",
+   "total_runtime_wall_s": "process start to exit, measured by the runner (includes start-up and output files)",
+   "end_to_end_fps": "frames / total_runtime_wall_s",
+   "frame_loop_fps": "frames / sum of all frame times"
+  },
+  "stage_ms_over_pairs_all_runs": {
+   "decode_ms": {
+    "n": 2373,
+    "mean": 14.674117277707543,
+    "median": 14.7768,
+    "p95": 15.24848,
+    "min": 12.9437,
+    "max": 22.524,
+    "std": 0.5874128627282648
+   },
+   "preprocess_ms": {
+    "n": 2373,
+    "mean": 3.8821189970501475,
+    "median": 3.8648,
+    "p95": 3.9269640000000003,
+    "min": 3.83014,
+    "max": 6.0341,
+    "std": 0.1350485415088965
+   },
+   "extract_ms": {
+    "n": 2373,
+    "mean": 62.48214075010535,
+    "median": 62.7629,
+    "p95": 70.63624,
+    "min": 46.3977,
+    "max": 95.8823,
+    "std": 5.817769232873892
+   },
+   "match_ms": {
+    "n": 2373,
+    "mean": 362.08980657395705,
+    "median": 361.763,
+    "p95": 382.644,
+    "min": 324.071,
+    "max": 418.138,
+    "std": 11.94373028169219
+   },
+   "depth_assoc_ms": {
+    "n": 2373,
+    "mean": 0.0687335575221239,
+    "median": 0.069179,
+    "p95": 0.08301000000000001,
+    "min": 0.03463,
+    "max": 0.155749,
+    "std": 0.011880076233142061
+   },
+   "essential_diag_ms": {
+    "n": 2373,
+    "mean": 21.303757648546146,
+    "median": 21.6213,
+    "p95": 22.62798,
+    "min": 17.1164,
+    "max": 34.3814,
+    "std": 1.3893699213536599
+   },
+   "pnp_ransac_ms": {
+    "n": 2373,
+    "mean": 14.987168563000424,
+    "median": 15.0042,
+    "p95": 15.45868,
+    "min": 13.8425,
+    "max": 23.6652,
+    "std": 0.5828899238075392
+   },
+   "refine_ms": {
+    "n": 2373,
+    "mean": 0.22696558912768647,
+    "median": 0.233327,
+    "p95": 0.29059500000000005,
+    "min": 0.058169,
+    "max": 0.577397,
+    "std": 0.0468394785965532
+   },
+   "gate_ms": {
+    "n": 2373,
+    "mean": 0.1367918423935946,
+    "median": 0.142878,
+    "p95": 0.1820902,
+    "min": 0.04468,
+    "max": 0.264739,
+    "std": 0.03362730965644327
+   },
+   "keypoint_io_ms": {
+    "n": 2373,
+    "mean": 1.6908992751790983,
+    "median": 1.67599,
+    "p95": 1.75203,
+    "min": 1.5972,
+    "max": 3.52194,
+    "std": 0.10508231646841049
+   },
+   "process_pair_ms": {
+    "n": 2373,
+    "mean": 398.8604433206911,
+    "median": 399.004,
+    "p95": 419.0562,
+    "min": 358.041,
+    "max": 455.831,
+    "std": 12.445312625255339
+   },
+   "frame_total_ms": {
+    "n": 2373,
+    "mean": 481.6373721028234,
+    "median": 483.648,
+    "p95": 501.94280000000003,
+    "min": 427.912,
+    "max": 565.058,
+    "std": 15.231097262281455
+   }
+  },
+  "trajectory_update": {
+   "ms_total_per_run": {
+    "run1": 0.12014,
+    "run2": 0.127307,
+    "run3": 0.122479
+   },
+   "note": "AccumulateTrajectory runs once after the frame loop; it is not a per-frame stage. Untimed residual per frame (copies, bookkeeping) ~0.05 ms."
+  },
+  "runs": [
+   {
+    "run": "run1",
+    "exit_code": 0,
+    "total_runtime_wall_s": 382.57923956000013,
+    "end_to_end_fps": 2.070159376423221,
+    "frame_loop_s": 381.85380059999994,
+    "frame_loop_fps": 2.074092227851457,
+    "frame_time_ms": {
+     "mean": 482.6274032869785,
+     "median": 484.264,
+     "p95": 503.11850000000004,
+     "max": 526.386
+    },
+    "startup_and_output_s": 0.72543896000019,
+    "trajectory_accumulation_ms_total": 0.12014,
+    "peak_rss_mb": 121.30859375,
+    "user_cpu_s": 381.317187,
+    "sys_cpu_s": 0.36406299999999997,
+    "cpu_utilisation_pct_of_one_core": 99.76528011268125,
+    "gpu_during_run": {
+     "samples": 1910,
+     "util_pct_max": 71,
+     "util_pct_mean": 11.172251308900524,
+     "mem_used_mib_max": 51,
+     "mem_used_mib_min": 51,
+     "note": "whole-GPU nvidia-smi readings (desktop + other processes); the RGB-D pipeline has no GPU code"
+    }
+   },
+   {
+    "run": "run2",
+    "exit_code": 0,
+    "total_runtime_wall_s": 381.7717670029997,
+    "end_to_end_fps": 2.074537900529918,
+    "frame_loop_s": 381.052927,
+    "frame_loop_fps": 2.078451427300019,
+    "frame_time_ms": {
+     "mean": 481.5934184576485,
+     "median": 483.326,
+     "p95": 502.251,
+     "max": 546.77
+    },
+    "startup_and_output_s": 0.7188400029996842,
+    "trajectory_accumulation_ms_total": 0.127307,
+    "peak_rss_mb": 121.2890625,
+    "user_cpu_s": 380.570382,
+    "sys_cpu_s": 0.362212,
+    "cpu_utilisation_pct_of_one_core": 99.78018987375955,
+    "gpu_during_run": {
+     "samples": 1906,
+     "util_pct_max": 60,
+     "util_pct_mean": 15.353620146904513,
+     "mem_used_mib_max": 51,
+     "mem_used_mib_min": 51,
+     "note": "whole-GPU nvidia-smi readings (desktop + other processes); the RGB-D pipeline has no GPU code"
+    }
+   },
+   {
+    "run": "run3",
+    "exit_code": 0,
+    "total_runtime_wall_s": 381.04913216600016,
+    "end_to_end_fps": 2.0784721264106523,
+    "frame_loop_s": 380.3232842,
+    "frame_loop_fps": 2.0824388958092617,
+    "frame_time_ms": {
+     "mean": 480.69129456384326,
+     "median": 483.252,
+     "p95": 499.601,
+     "max": 565.058
+    },
+    "startup_and_output_s": 0.725847966000174,
+    "trajectory_accumulation_ms_total": 0.122479,
+    "peak_rss_mb": 120.7890625,
+    "user_cpu_s": 380.050511,
+    "sys_cpu_s": 0.315318,
+    "cpu_utilisation_pct_of_one_core": 99.82067846156318,
+    "gpu_during_run": {
+     "samples": 1903,
+     "util_pct_max": 59,
+     "util_pct_mean": 3.719915922228061,
+     "mem_used_mib_max": 51,
+     "mem_used_mib_min": 51,
+     "note": "whole-GPU nvidia-smi readings (desktop + other processes); the RGB-D pipeline has no GPU code"
+    }
+   }
+  ],
+  "aggregate_over_runs": {
+   "total_runtime_wall_s": {
+    "n": 3,
+    "mean": 381.800046243,
+    "median": 381.7717670029997,
+    "p95": 382.4984923043001,
+    "min": 381.04913216600016,
+    "max": 382.57923956000013,
+    "std": 0.6249837042433404
+   },
+   "end_to_end_fps": {
+    "n": 3,
+    "mean": 2.0743898011212636,
+    "median": 2.074537900529918,
+    "p95": 2.078078703822579,
+    "min": 2.070159376423221,
+    "max": 2.0784721264106523,
+    "std": 0.0033952813496103545
+   },
+   "frame_loop_fps": {
+    "n": 3,
+    "mean": 2.078327516986912,
+    "median": 2.078451427300019,
+    "p95": 2.0820401489583373,
+    "min": 2.074092227851457,
+    "max": 2.0824388958092617,
+    "std": 0.0034086392029401874
+   },
+   "peak_rss_mb": {
+    "n": 3,
+    "mean": 121.12890625,
+    "median": 121.2890625,
+    "p95": 121.306640625,
+    "min": 120.7890625,
+    "max": 121.30859375,
+    "std": 0.24043806997809575
+   },
+   "cpu_utilisation_pct_of_one_core": {
+    "n": 3,
+    "mean": 99.78871614933466,
+    "median": 99.78018987375955,
+    "p95": 99.81662960278281,
+    "min": 99.76528011268125,
+    "max": 99.82067846156318,
+    "std": 0.023406086047547733
+   },
+   "frame_time_ms_mean": {
+    "n": 3,
+    "mean": 481.63737210282346,
+    "median": 481.5934184576485,
+    "p95": 482.5240048040455,
+    "min": 480.69129456384326,
+    "max": 482.6274032869785,
+    "std": 0.7910238888694501
+   },
+   "frame_time_ms_median": {
+    "n": 3,
+    "mean": 483.61400000000003,
+    "median": 483.326,
+    "p95": 484.1702,
+    "min": 483.252,
+    "max": 484.264,
+    "std": 0.46061118816922425
+   },
+   "frame_time_ms_p95": {
+    "n": 3,
+    "mean": 501.6568333333333,
+    "median": 502.251,
+    "p95": 503.03175000000005,
+    "min": 499.601,
+    "max": 503.11850000000004,
+    "std": 1.496212347525885
+   },
+   "frame_time_ms_max": {
+    "n": 3,
+    "mean": 546.0713333333333,
+    "median": 546.77,
+    "p95": 563.2292,
+    "min": 526.386,
+    "max": 565.058,
+    "std": 15.795505633635871
+   }
+  },
+  "warmup": {
+   "exit_code": 0,
+   "wall_s": 382.0569577259994,
+   "peak_rss_mb": 121.19140625
+  }
+ },
+ "determinism": {
+  "all_runs_identical_trajectory_and_pairs": true,
+  "runs_compared": [
+   "warmup",
+   "run1",
+   "run2",
+   "run3"
+  ]
+ }
+}

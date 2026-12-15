@@ -1,0 +1,466 @@
+{
+ "generated_by": "results/benchmarks/reconstruction/scripts/eval_colmap_project.py",
+ "note": "Independent evaluation added by the 2026-12-12 audit. The colmap_benchmark_historical model (tum_freiburg1_xyz/colmap/sparse/0) was built with a MISCONFIGURED camera: OPENCV model without the fr1 k3 = 1.1633 term and with all intrinsic refinement disabled (tum_freiburg1_xyz/scripts/colmap_baseline.py:33,83-84,91-92). Its results are retained as historical but are INVALID for a fair COLMAP comparison. colmap_project is the user's independently configured COLMAP 4.2.0 project (per-image SIMPLE_RADIAL, focal and radial refined), built outside this benchmark.",
+ "frame_set": {
+  "source": "tum_freiburg1_xyz/dataset/frames.csv",
+  "frames_with_gt": 788,
+  "common_to_all_methods": 788,
+  "frame_758_included": true
+ },
+ "models": {
+  "colmap_project": {
+   "path": "/home/mehirizz/colmap_projects/tum",
+   "files": {
+    "cameras.bin": {
+     "bytes": 44696,
+     "mtime_utc": "2026-12-12T06:33:33.055176+00:00",
+     "sha256": "c2fa7b8cbfa3d0ab4b7a1267ceda893d2c9861f1cffa51545576a1dd2e752632"
+    },
+    "frames.bin": {
+     "bytes": 67040,
+     "mtime_utc": "2026-12-12T06:33:33.055457+00:00",
+     "sha256": "13ef420d7c9631d63b4bb1965d4346c7e5ff7081af5d643ff7e5b63576b6940d"
+    },
+    "images.bin": {
+     "bytes": 39151076,
+     "mtime_utc": "2026-12-12T06:33:33.104950+00:00",
+     "sha256": "c75b8347547dfe5ba225f2de7c1111379db879fa5a573d017315aea24a581ab8"
+    },
+    "points3D.bin": {
+     "bytes": 13427333,
+     "mtime_utc": "2026-12-12T06:33:33.140949+00:00",
+     "sha256": "c243a04031f5ac4ecbd1b83d3b65252730f1d34821f53f8efca382c560e529b0"
+    },
+    "project.ini": {
+     "bytes": 11169,
+     "mtime_utc": "2026-12-12T06:33:33.142200+00:00",
+     "sha256": "a9ee1577e219eebf176aa403e674fa8010f12d5be24fc9a6720d51f46624c484"
+    },
+    "rigs.bin": {
+     "bytes": 12776,
+     "mtime_utc": "2026-12-12T06:33:33.054963+00:00",
+     "sha256": "706f2f47a82a3684d3334bfe6858bd411f5fbf141dd4865e5814b932b4f550b0"
+    }
+   },
+   "registered_images": 798,
+   "points3D": 31679,
+   "cameras": 798,
+   "camera_models": [
+    "SIMPLE_RADIAL"
+   ],
+   "focal_px": {
+    "min": 525.3937352158147,
+    "median": 550.2118099784802,
+    "max": 582.2697321208921
+   },
+   "first_camera_params": [
+    540.716043817912,
+    320.0,
+    240.0,
+    0.017533496257373604
+   ],
+   "obs_with_3D_per_image": {
+    "min": 595,
+    "median": 1882.5,
+    "max": 2833
+   },
+   "project_ini_selected": {
+    "database_path": [
+     "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz/colmap.db"
+    ],
+    "image_path": [
+     "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz/rgb"
+    ],
+    "single_camera": [
+     "false"
+    ],
+    "camera_model": [
+     "SIMPLE_RADIAL"
+    ],
+    "camera_params": [
+     ""
+    ],
+    "refine_focal_length": [
+     "true"
+    ],
+    "refine_principal_point": [
+     "false"
+    ],
+    "refine_extra_params": [
+     "true"
+    ],
+    "ba_refine_focal_length": [
+     "true"
+    ],
+    "ba_refine_principal_point": [
+     "false"
+    ],
+    "ba_refine_extra_params": [
+     "true"
+    ]
+   }
+  },
+  "colmap_benchmark_historical": {
+   "path": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/sparse/0",
+   "files": {
+    "cameras.bin": {
+     "bytes": 96,
+     "mtime_utc": "2026-12-11T22:09:31.096374+00:00",
+     "sha256": "fb54b3d2449c7d64aeac2b52862d2bf78936097276c8a64987be467fc5ffa8fc"
+    },
+    "frames.bin": {
+     "bytes": 66536,
+     "mtime_utc": "2026-12-11T22:09:31.096642+00:00",
+     "sha256": "0efe7229438cfb77af24184fb1bcc515efc933cf38039e74ae69839a83c60c11"
+    },
+    "images.bin": {
+     "bytes": 38837888,
+     "mtime_utc": "2026-12-11T22:09:31.153254+00:00",
+     "sha256": "b36985e37771c59b83e7f74d667a65b04ae9a11f9bea998c3caaae4ceecdbc9f"
+    },
+    "points3D.bin": {
+     "bytes": 9233457,
+     "mtime_utc": "2026-12-11T22:09:31.180955+00:00",
+     "sha256": "885c612ebd5df74c2ea2d5c7a6eda1b0e77d40c7f952001c9a6e60c3d5677bbe"
+    },
+    "project.ini": {
+     "bytes": 2394,
+     "mtime_utc": "2026-12-11T22:09:31.183371+00:00",
+     "sha256": "69020353d3362b8fe2de6ff3b2cb1d53605033fe310a0f20cb07b9d24eab0b26"
+    },
+    "rigs.bin": {
+     "bytes": 24,
+     "mtime_utc": "2026-12-11T22:09:31.096374+00:00",
+     "sha256": "73e4d5f0da0a84a5711b46ae716a149f1532832f95bb09b4b01e73cf2c5afbe9"
+    }
+   },
+   "registered_images": 792,
+   "points3D": 38043,
+   "cameras": 1,
+   "camera_models": [
+    "OPENCV"
+   ],
+   "focal_px": {
+    "min": 517.3,
+    "median": 517.3,
+    "max": 517.3
+   },
+   "first_camera_params": [
+    517.3,
+    516.5,
+    318.6,
+    255.3,
+    0.2624,
+    -0.9531,
+    -0.0054,
+    0.0026
+   ],
+   "obs_with_3D_per_image": {
+    "min": 133,
+    "median": 1110.0,
+    "max": 2042
+   },
+   "project_ini_selected": {
+    "database_path": [
+     "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/database.db"
+    ],
+    "image_path": [
+     "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_images"
+    ],
+    "ba_refine_focal_length": [
+     "false"
+    ],
+    "ba_refine_principal_point": [
+     "false"
+    ],
+    "ba_refine_extra_params": [
+     "false"
+    ]
+   }
+  }
+ },
+ "inputs": {
+  "slam_trajectory": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz_slam/runs/tum_fr1_xyz/slam_default/trajectory.txt",
+  "slam_trajectory_sha256": "703c92c3428648909329d340cba8485f717a9c3b43d93cb8fa6e2e9ce1f5a39a",
+  "odometry_trajectory": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/rgbd_odometry/trajectory.txt",
+  "odometry_trajectory_sha256": "460038b38baab168c476158d1079332f8e9577dc72339dd67b18d8b3df760da6",
+  "frames_csv_sha256": "15759caab053a496957208edb0cc3ea937ea202c2a0408fef09f656860278b17"
+ },
+ "ate": {
+  "colmap_project__sim3": {
+   "stats_m": {
+    "n": 788,
+    "rmse": 0.01866787692524406,
+    "mean": 0.01571929181491448,
+    "median": 0.012938371378794484,
+    "std": 0.010069433635196278,
+    "min": 0.001147230493771928,
+    "max": 0.06319086538374685
+   },
+   "scale": 0.046269443197028644,
+   "R": [
+    [
+     0.07340929934242955,
+     0.6764219357774451,
+     -0.7328468049798317
+    ],
+    [
+     0.9970020671733888,
+     -0.031757578182505755,
+     0.07055731202343328
+    ],
+    [
+     0.024453073877197386,
+     -0.735829342325431,
+     -0.676725369814728
+    ]
+   ],
+   "t": [
+    1.2509245738960217,
+    0.6057692881215669,
+    1.549980309166634
+   ],
+   "worst_frame": 273,
+   "worst_rgb": "rgb/1305031111.479259.png",
+   "independent_umeyama_max_abs_diff": {
+    "scale": 0.0,
+    "R": 0.0,
+    "t": 0.0
+   }
+  },
+  "colmap_benchmark_historical__sim3": {
+   "stats_m": {
+    "n": 788,
+    "rmse": 0.14317322847201536,
+    "mean": 0.1076871916132972,
+    "median": 0.09715301280031295,
+    "std": 0.09435063387991052,
+    "min": 0.006354503615457459,
+    "max": 2.2084718359793047
+   },
+   "scale": 0.02210020563383225,
+   "R": [
+    [
+     -0.04691881653400899,
+     0.36227231077789707,
+     -0.9308906474439903
+    ],
+    [
+     0.9926926750189663,
+     -0.08680967317160977,
+     -0.08381726318323253
+    ],
+    [
+     -0.11117498647958966,
+     -0.9280209337549886,
+     -0.3555520621424967
+    ]
+   ],
+   "t": [
+    1.2497377546758184,
+    0.6105485068992942,
+    1.5537120844167889
+   ],
+   "worst_frame": 758,
+   "worst_rgb": "rgb/1305031127.647358.png",
+   "independent_umeyama_max_abs_diff": {
+    "scale": 0.0,
+    "R": 0.0,
+    "t": 0.0
+   }
+  },
+  "slam_default__sim3": {
+   "stats_m": {
+    "n": 788,
+    "rmse": 0.01658243355193438,
+    "mean": 0.014241424657303233,
+    "median": 0.011948586350622403,
+    "std": 0.008494641030359943,
+    "min": 0.0014452276572921403,
+    "max": 0.06728464906849047
+   },
+   "scale": 1.0275221729577932,
+   "R": [
+    [
+     0.05289454730507813,
+     0.6263709850722564,
+     -0.7777284589913128
+    ],
+    [
+     0.9975276084741255,
+     -0.06922824403240545,
+     0.012088033755828141
+    ],
+    [
+     -0.04626918193877251,
+     -0.776445000813194,
+     -0.6284841473855297
+    ]
+   ],
+   "t": [
+    1.3588753009302559,
+    0.6414327319001777,
+    1.6681055522525556
+   ],
+   "worst_frame": 645,
+   "worst_rgb": "rgb/1305031123.883786.png",
+   "independent_umeyama_max_abs_diff": {
+    "scale": 0.0,
+    "R": 0.0,
+    "t": 0.0
+   }
+  },
+  "slam_default__se3": {
+   "stats_m": {
+    "n": 788,
+    "rmse": 0.01730552700455018,
+    "mean": 0.014917253591811988,
+    "median": 0.012635896743729417,
+    "std": 0.008772503073968567,
+    "min": 0.0014187979966929594,
+    "max": 0.07276873680691895
+   },
+   "scale": 1.0,
+   "R": [
+    [
+     0.05289454730507813,
+     0.6263709850722564,
+     -0.7777284589913128
+    ],
+    [
+     0.9975276084741255,
+     -0.06922824403240545,
+     0.012088033755828141
+    ],
+    [
+     -0.04626918193877251,
+     -0.776445000813194,
+     -0.6284841473855297
+    ]
+   ],
+   "t": [
+    1.3558946642598364,
+    0.640561907190908,
+    1.6648809487354927
+   ],
+   "worst_frame": 645,
+   "worst_rgb": "rgb/1305031123.883786.png",
+   "independent_umeyama_max_abs_diff": {
+    "scale": 0.0,
+    "R": 0.0,
+    "t": 0.0
+   }
+  },
+  "odometry__sim3": {
+   "stats_m": {
+    "n": 788,
+    "rmse": 0.05736338001843225,
+    "mean": 0.0534868602758445,
+    "median": 0.051845527460654156,
+    "std": 0.02072952351047558,
+    "min": 0.0012041950162580404,
+    "max": 0.11301778337513546
+   },
+   "scale": 0.9587041311052334,
+   "R": [
+    [
+     0.9978334784588736,
+     -0.049958190299718624,
+     -0.04280804233600672
+    ],
+    [
+     0.05046672230916163,
+     0.9986664622390364,
+     0.01088150441518051
+    ],
+    [
+     0.04220733592675824,
+     -0.013018310986635404,
+     0.9990240559531195
+    ]
+   ],
+   "t": [
+    0.2216126296220955,
+    -0.006935583245593402,
+    0.05390525573027216
+   ],
+   "worst_frame": 427,
+   "worst_rgb": "rgb/1305031116.611261.png",
+   "independent_umeyama_max_abs_diff": {
+    "scale": 0.0,
+    "R": 0.0,
+    "t": 0.0
+   }
+  },
+  "odometry__se3": {
+   "stats_m": {
+    "n": 788,
+    "rmse": 0.05786479652718776,
+    "mean": 0.0539480032363691,
+    "median": 0.05324169730423291,
+    "std": 0.020927198186607543,
+    "min": 0.00402895065737539,
+    "max": 0.10696315299984718
+   },
+   "scale": 1.0,
+   "R": [
+    [
+     0.9978334784588736,
+     -0.049958190299718624,
+     -0.04280804233600672
+    ],
+    [
+     0.05046672230916163,
+     0.9986664622390364,
+     0.01088150441518051
+    ],
+    [
+     0.04220733592675824,
+     -0.013018310986635404,
+     0.9990240559531195
+    ]
+   ],
+   "t": [
+    0.17741876395050094,
+    -0.033463408266717565,
+    -0.01044020431456727
+   ],
+   "worst_frame": 427,
+   "worst_rgb": "rgb/1305031116.611261.png",
+   "independent_umeyama_max_abs_diff": {
+    "scale": 0.0,
+    "R": 0.0,
+    "t": 0.0
+   }
+  },
+  "colmap_benchmark_historical__sim3__DIAGNOSTIC_excl_frame758": {
+   "stats_m": {
+    "n": 787,
+    "rmse": 0.0943349117497588,
+    "mean": 0.07231420370256066,
+    "median": 0.05214641363931967,
+    "std": 0.060578308970285266,
+    "min": 0.008509716882011019,
+    "max": 0.3022193119848483
+   },
+   "scale": 0.04091831284995361
+  }
+ },
+ "consistency_with_stored": {
+  "colmap_benchmark_historical__sim3": {
+   "stored_rmse_m": 0.14317322847222355,
+   "recomputed_rmse_m": 0.14317322847201536,
+   "abs_diff_m": 2.0819457269283248e-13
+  },
+  "slam_default__se3": {
+   "stored_rmse_m": 0.01730552700455018,
+   "recomputed_rmse_m": 0.01730552700455018,
+   "abs_diff_m": 0.0
+  },
+  "slam_default__sim3": {
+   "stored_rmse_m": 0.01658243355193438,
+   "recomputed_rmse_m": 0.01658243355193438,
+   "abs_diff_m": 0.0
+  }
+ }
+}

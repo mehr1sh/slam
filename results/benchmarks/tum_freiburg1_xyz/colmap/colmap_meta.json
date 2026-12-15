@@ -1,0 +1,63 @@
+{
+ "colmap_binary": "/usr/bin/colmap",
+ "colmap_version": "COLMAP 4.2.0 (Commit be5e29168 on 2026-08-31 with CUDA)",
+ "input_images": 792,
+ "camera": {
+  "model": "OPENCV",
+  "params_fx_fy_cx_cy_k1_k2_p1_p2": "517.3,516.5,318.6,255.3,0.2624,-0.9531,-0.0054,0.0026",
+  "refined": false
+ },
+ "commands": {
+  "feature_extractor": "/usr/bin/colmap feature_extractor --database_path /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/database.db --image_path /home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_images --ImageReader.camera_model OPENCV --ImageReader.single_camera 1 --ImageReader.camera_params 517.3,516.5,318.6,255.3,0.2624,-0.9531,-0.0054,0.0026 --FeatureExtraction.use_gpu 1 --FeatureExtraction.gpu_index 0",
+  "sequential_matcher": "/usr/bin/colmap sequential_matcher --database_path /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/database.db --SequentialMatching.overlap 10 --SequentialMatching.quadratic_overlap 1 --SequentialMatching.loop_detection 0 --FeatureMatching.use_gpu 1 --FeatureMatching.gpu_index 0",
+  "mapper": "/usr/bin/colmap mapper --database_path /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/database.db --image_path /home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_images --output_path /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/sparse --Mapper.ba_refine_focal_length 0 --Mapper.ba_refine_principal_point 0 --Mapper.ba_refine_extra_params 0"
+ },
+ "steps": {
+  "feature_extractor": {
+   "exit_code": 0,
+   "wall_s": 6.55143491599938,
+   "gpu": {
+    "samples": 33,
+    "util_pct_max": 80,
+    "util_pct_mean": 66.9090909090909,
+    "mem_used_mib_max": 447
+   }
+  },
+  "sequential_matcher": {
+   "exit_code": 0,
+   "wall_s": 18.138288678999743,
+   "gpu": {
+    "samples": 91,
+    "util_pct_max": 77,
+    "util_pct_mean": 18.64835164835165,
+    "mem_used_mib_max": 211
+   }
+  },
+  "mapper": {
+   "exit_code": 0,
+   "wall_s": 3995.676775602,
+   "gpu": {
+    "samples": 19892,
+    "util_pct_max": 100,
+    "util_pct_mean": 12.148200281520209,
+    "mem_used_mib_max": 447
+   }
+  }
+ },
+ "total_wall_s": 4020.366499196999,
+ "models": [
+  {
+   "model": "0",
+   "registered_images": 792,
+   "points3D": 38043,
+   "observations": 911657,
+   "mean_track_length": 23.963856688484086,
+   "mean_reprojection_error_px": 1.1433186922057512,
+   "camera": [
+    "1 OPENCV 640 480 517.29999999999995 516.5 318.60000000000002 255.30000000000001 0.26240000000000002 -0.95309999999999995 -0.0054000000000000003 0.0025999999999999999"
+   ]
+  }
+ ],
+ "selected_model": "0",
+ "registered_images": 792
+}
