@@ -30,9 +30,9 @@ KD-tree search, both ICP solvers and the pose graph are written in C++ with Eige
 Open3D, no `solvePnP`, no g2o and no Python (`experiments/rgbd_icp/src/rgbd_icp.cpp:1-18`). There are two ways to build.
 
 **Root build.** The root `CMakeLists.txt` adds `experiments/rgbd_icp` only when `-DSLAM_WITH_OPENCV=ON`
-(`CMakeLists.txt:16,125-129`). That option also builds the g2o/Sophus reference library, so g2o and
+(`CMakeLists.txt`). That option also builds the g2o/Sophus reference library, so g2o and
 Sophus must be installed (pixi provides them). Executables are written to `build/`
-(`CMakeLists.txt:11`).
+(`CMakeLists.txt`).
 
 ```bash
 pixi run build            # = cmake -B build -S . -DSLAM_WITH_OPENCV=ON && cmake --build build -j (pixi.toml:11-12)
