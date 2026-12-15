@@ -1,7 +1,8 @@
 # File guide
 
 A file-by-file guide to the repository after the 2026-11-04 reorganisation, written from the code itself
-(224 entries). Line references (`path:line`) are to the code at that date; where a comment and the code
+(224 entries at that date; the SLAM, reconstruction and distortion files added in December 2026 have their
+own section). Line references (`path:line`) are to the code at that date; where a comment and the code
 disagree, the entry says so and follows the code.
 
 **How to use it.** Read `docs/architecture/LEARNING_PATH.md` for the order of study; this guide is the
@@ -30,6 +31,7 @@ standalone snapshot) are described as one entry each, as is the frozen reference
 - [Production feature extraction and matching (feature_core)](#production-feature-extraction-and-matching-feature_core)
 - [Production pipeline library (scratch_core)](#production-pipeline-library-scratch_core)
 - [Applications, evaluation harness, tests and fixtures](#applications-evaluation-harness-tests-and-fixtures)
+- [SLAM back end, reconstruction and lens distortion](#slam-back-end-reconstruction-and-lens-distortion)
 - [Reference implementation (OpenCV/g2o, not production)](#reference-implementation-opencvg2o-not-production)
 - [`reference/opencv_slambook2/`](#referenceopencv_slambook2)
 - [`reference/icp_main_variant/`](#referenceicp_main_variant)
@@ -58,7 +60,7 @@ screen).
 
 ### `cmake/feature_core.cmake`
 - **Category:** build
-- **Status:** used. It is included by the root `CMakeLists.txt:23` and by the standalone experiment build
+- **Status:** used. It is included by the root `CMakeLists.txt` and by the standalone experiment build
   `experiments/rgbd_icp/icp_cpp/CMakeLists.txt:14`. It is the only definition of `feature_core` in the
   main build. (`experiments/orb_extractor_benchmark/CMakeLists.txt:8` defines its own, separate
   `feature_core` from vendored copies. That is a historical snapshot and does not use this file.)
@@ -72,18 +74,18 @@ screen).
   - `add_library(feature_core ...)` (lines 7–14): the seven sources `types.cpp`, `fast.cpp`,
     `orientation.cpp`, `brief.cpp`, `matcher.cpp`, `pyramid.cpp`, `multiscale.cpp`.
   - `target_include_directories(feature_core PUBLIC <root>/include/slam)` (line 15).
-  - The file sets no compile options. Unlike `scratch_core` (`CMakeLists.txt:32`), `feature_core` is not built with `-Wall -Wextra`.
+  - The file sets no compile options. Unlike `scratch_core` (`CMakeLists.txt`), `feature_core` is not built with `-Wall -Wextra`.
     It also has no `target_link_libraries`: no Eigen, no OpenCV.
 - **Inputs → outputs:** CMake source list → static library target `feature_core`.
-- **Dependencies:** CMake ≥ 3.16 (root `CMakeLists.txt:1`); no packages.
-- **Used by:** `CMakeLists.txt:23` (include), `CMakeLists.txt:31` (`scratch_core PUBLIC ... feature_core`),
-  `CMakeLists.txt:84` (the six `features_*_test` executables), `experiments/rgbd_icp/CMakeLists.txt:8`
+- **Dependencies:** CMake ≥ 3.16 (root `CMakeLists.txt`); no packages.
+- **Used by:** `CMakeLists.txt` (include), `CMakeLists.txt` (`scratch_core PUBLIC ... feature_core`),
+  `CMakeLists.txt` (the six `features_*_test` executables), `experiments/rgbd_icp/CMakeLists.txt:8`
   (`rgbd_icp`, only with `-DSLAM_WITH_OPENCV=ON`), `experiments/rgbd_icp/icp_cpp/CMakeLists.txt:14,17`,
   `reference/opencv_slambook2/CMakeLists.txt:27` (`features PRIVATE feature_core`, OpenCV build only).
   Through `scratch_core`, every production and evaluation executable links it: `scratch_pipeline`,
   `scratch_baseline`, `scratch_experiments`, `feature_audit`, `depth_edge_experiment` and the
   `tests/pipeline/test_*` programs.
-- **Covered by tests:** indirectly: every test in `tests/unit/` links it (`CMakeLists.txt:81-86`).
+- **Covered by tests:** indirectly: every test in `tests/unit/` links it (`CMakeLists.txt`).
 - **Before studying it, understand:** CMake targets, PUBLIC vs PRIVATE include directories, `include()` vs
   `add_subdirectory()`.
 
@@ -526,7 +528,7 @@ screen).
   selection); `tests/pipeline/test_improvements.cpp:15-29` (`LevelQuotas`: the sum is 1400 and level 0 gets more
   than level 7; `HarrisResponse`: corner > edge). No unit test runs `ExtractMultiscale` with `harris = true`
   or `total_features > 0`. That path is exercised only end-to-end, through `scratch_pipeline`, the
-  `milestone3_scratch_pipeline` ctest (`CMakeLists.txt:98`), `feature_audit_pair_0_1` (`CMakeLists.txt:127`)
+  `milestone3_scratch_pipeline` ctest (`CMakeLists.txt`), `feature_audit_pair_0_1` (`CMakeLists.txt`)
   and the T0 configuration checks in `tests/pipeline/test_experiment.cpp:82-87`.
 - **Before studying it, understand:** `fast.hpp`, `orientation.hpp`, `brief.hpp`, `pyramid.hpp`; the Harris
   corner measure; ORB's per-level feature allocation.
@@ -612,7 +614,7 @@ screen).
 
 ### `tests/unit/feature_test_utils.hpp`
 - **Category:** test (header-only helper)
-- **Status:** used by the six `features_*_test` executables (`CMakeLists.txt:81-86`). It is found because each
+- **Status:** used by the six `features_*_test` executables (`CMakeLists.txt`). It is found because each
   test source includes it from its own directory.
 - **Purpose and why it exists:** Gives the feature unit tests a common failure-counting check macro and
   deterministic synthetic images, so the tests need no data files and no third-party code.
@@ -637,7 +639,7 @@ screen).
 
 ### `tests/unit/features_fast_test.cpp`
 - **Category:** test
-- **Status:** used; ctest `features_fast_test` (`CMakeLists.txt:81-85`, links `feature_core`).
+- **Status:** used; ctest `features_fast_test` (`CMakeLists.txt`, links `feature_core`).
 - **Purpose and why it exists:** A self-checking test of `features/fast` (exit 0 = pass). It locks the
   detector's exact behaviour: segment test, score, NMS, border, cap, order, determinism and the per-cell fallback.
 - **Responsibility in the architecture:** Unit-level regression guard for detection.
@@ -660,7 +662,7 @@ screen).
 
 ### `tests/unit/features_orientation_test.cpp`
 - **Category:** test
-- **Status:** used; ctest `features_orientation_test` (`CMakeLists.txt:81-85`).
+- **Status:** used; ctest `features_orientation_test` (`CMakeLists.txt`).
 - **Purpose and why it exists:** A self-checking test of the intensity-centroid angle and its sign convention.
 - **Responsibility in the architecture:** Unit guard for orientation, on which steered BRIEF depends.
 - **Key types and functions:**
@@ -678,7 +680,7 @@ screen).
 
 ### `tests/unit/features_brief_test.cpp`
 - **Category:** test
-- **Status:** used; ctest `features_brief_test` (`CMakeLists.txt:81-85`).
+- **Status:** used; ctest `features_brief_test` (`CMakeLists.txt`).
 - **Purpose and why it exists:** A self-checking test of the BRIEF pattern, the smoothing, the descriptor
   validity and rotation behaviour, and the Hamming distance. The pattern fingerprint check (line 35) makes any
   change to the pattern, seed or sampling visible.
@@ -692,7 +694,7 @@ screen).
 
 ### `tests/unit/features_matcher_test.cpp`
 - **Category:** test
-- **Status:** used; ctest `features_matcher_test` (`CMakeLists.txt:81-85`).
+- **Status:** used; ctest `features_matcher_test` (`CMakeLists.txt`).
 - **Purpose and why it exists:** A self-checking test of the original matcher (`MatchBruteForce`,
   `FilterMatchesByDistance`) and of the whole single-scale chain on an image and its shifted copy.
 - **Responsibility in the architecture:** Unit guard for the legacy / M0 matcher. It does not test `MatchMutualRatio`.
@@ -709,7 +711,7 @@ screen).
 
 ### `tests/unit/features_pyramid_test.cpp`
 - **Category:** test
-- **Status:** used; ctest `features_pyramid_test` (`CMakeLists.txt:81-85`).
+- **Status:** used; ctest `features_pyramid_test` (`CMakeLists.txt`).
 - **Purpose and why it exists:** A self-checking test of `features/pyramid` and of `ExtractMultiscale` with the
   default `SelectionParams`.
 - **Responsibility in the architecture:** Unit guard for the scale structure and the level → original coordinate mapping.
@@ -726,7 +728,7 @@ screen).
 
 ### `tests/unit/features_matcher_ranked_test.cpp`
 - **Category:** test
-- **Status:** used; ctest `features_matcher_ranked_test` (`CMakeLists.txt:81-85`).
+- **Status:** used; ctest `features_matcher_ranked_test` (`CMakeLists.txt`).
 - **Purpose and why it exists:** A self-checking test of `MatchRanked` (Stage 3, ported from main). Above all, it
   shows that with every option off `MatchRanked` is identical to `FilterMatchesByDistance(MatchBruteForce(...))`.
   It then checks each option separately.
@@ -808,9 +810,9 @@ between consecutive frames, and there is no map or landmark association.
 ## Production pipeline library (scratch_core)
 
 `scratch_core` is the production per-frame-pair visual odometry library. It is defined in the root
-`CMakeLists.txt:27-32` from the nine sources in `src/pipeline/`, with public include directory
+`CMakeLists.txt` from the nine sources in `src/pipeline/`, with public include directory
 `include/slam/pipeline` (so code writes `#include "pipeline.hpp"`), and it links `Eigen3::Eigen` and
-`feature_core` publicly (`CMakeLists.txt:31`). There is no OpenCV dependency. Two headers in the directory
+`feature_core` publicly (`CMakeLists.txt`). There is no OpenCV dependency. Two headers in the directory
 (`common.hpp`, `accumulate.hpp`) are header-only and have no `.cpp`.
 
 What the library does: two consecutive RGB-D frames → project-owned features → matches → 3D→2D
@@ -819,7 +821,8 @@ correspondences (frame-i depth) → RANSAC around a linear (DLT) PnP → Levenbe
 scale-free two-view estimate (RANSAC 8-point essential matrix) is computed alongside it for comparison only.
 
 What it does NOT do (verified by reading every file): no map, no keyframes, no local or global bundle
-adjustment, no loop closure, no relocalisation, no motion model or pose prior between pairs. Each pair
+adjustment, no loop closure, no relocalisation, no motion model or pose prior between pairs. (Those are in the
+separate `scratch_slam` library, which builds on this one; see the SLAM section of this guide.) Each pair
 `i → i+1` is solved independently; the trajectory is a plain chain of relative poses (`accumulate.hpp`). Ground
 truth is never an input to estimation; the only ground-truth value the production application feeds into the
 trajectory is the anchor `T_wc[0]` (`apps/pipeline_main.cpp:335`), which fixes the world frame for evaluation.
@@ -834,9 +837,9 @@ Configurations referred to below:
   (`src/pipeline/pipeline.cpp:50-54`); the gate is still off unless `--pose-gate` is also given.
 
 Tests named below live in `tests/pipeline/` and are built and registered with ctest by
-`CMakeLists.txt:87-93` (`test_png test_frontend test_essential test_ransac test_pipeline_0_1
-test_multiscale_0_1 test_refine test_validity test_ranked_frontend`), `CMakeLists.txt:120-122`
-(`test_improvements`), `CMakeLists.txt:100-107` (`test_baseline`, `test_experiment`, through the evaluation
+`CMakeLists.txt` (`test_png test_frontend test_essential test_ransac test_pipeline_0_1
+test_multiscale_0_1 test_refine test_validity test_ranked_frontend`), `CMakeLists.txt`
+(`test_improvements`), `CMakeLists.txt` (`test_baseline`, `test_experiment`, through the evaluation
 libraries). The checks
 use the `CHECK` macro of `tests/pipeline/check.hpp:18-25`.
 
@@ -913,7 +916,7 @@ use the `CHECK` macro of `tests/pipeline/check.hpp:18-25`.
 
 ### `src/pipeline/png.cpp`
 - **Category:** production source
-- **Status:** used — compiled into `scratch_core` (`CMakeLists.txt:27`).
+- **Status:** used — compiled into `scratch_core` (`CMakeLists.txt`).
 - **Purpose and why it exists:** Implements the decoder declared in `png.hpp`, written from the specifications
   (`png.cpp:1-3`). It is the reason the production pipeline can read the Bunny and TUM PNG files with only the
   C++ standard library.
@@ -953,13 +956,14 @@ use the `CHECK` macro of `tests/pipeline/check.hpp:18-25`.
 ### `include/slam/pipeline/projection.hpp`
 - **Category:** public header
 - **Status:** used — part of `scratch_core`; also compiled (with `projection.cpp`) directly into
-  `pnp_from_scratch` and `pnp_full_sequence` (`CMakeLists.txt:35, 41`).
+  `pnp_from_scratch` and `pnp_full_sequence` (`CMakeLists.txt`).
 - **Purpose and why it exists:** Defines the pinhole intrinsics struct and the single projection function
   used everywhere in the library, so that every residual (RANSAC, LM, validity statistics, evaluation) uses the
-  same model. No lens distortion (`projection.hpp:5`).
+  same model. Optional lens distortion is handled by undistorting keypoints once (`UndistortPixel`, `lens_distortion.hpp`); `projectPoint` itself is the plain pinhole.
 - **Responsibility in the architecture:** Camera model (lowest geometric layer).
 - **Key types and functions:**
-  - `struct Intrinsics { fx, fy, cx, cy }` (`projection.hpp:6-8`), in pixels. Note: declared in the global
+  - `struct Intrinsics { fx, fy, cx, cy; k1, k2, p1, p2, k3 }` (distortion coefficients default to zero;
+    `HasDistortion()`), in pixels. Note: declared in the global
     namespace, not in `scratch`.
   - `projectPoint(X, R, t, K, depth*)` (`projection.hpp:15-16`): convention **`X_camera = R * X + t`**
     (`projection.hpp:10-12`), `u = fx·Xc/Zc + cx`, `v = fy·Yc/Zc + cy`; optional output `Zc` (point in front iff
@@ -1040,7 +1044,7 @@ use the `CHECK` macro of `tests/pipeline/check.hpp:18-25`.
 - **Covered by tests:** `test_pipeline_0_1` ("RANSAC improves on the plain linear PnP of the same matches",
   line 53); `test_ransac` (plain DLT on outlier-contaminated data is wrong by > 5°, line 69; oracle DLT on true
   inliers, line 83); `test_refine` (linear start for the LM comparisons); milestone ctests
-  `milestone1_pnp_from_scratch`, `milestone2_pnp_full_sequence` (`CMakeLists.txt:95-96`).
+  `milestone1_pnp_from_scratch`, `milestone2_pnp_full_sequence` (`CMakeLists.txt`).
 - **Before studying it, understand:** DLT for camera resection, Hartley normalisation, orthogonal Procrustes
   (nearest rotation via SVD), cheirality.
 
@@ -1440,7 +1444,7 @@ use the `CHECK` macro of `tests/pipeline/check.hpp:18-25`.
   without `ranked_matcher`). `test_validity` (with `ApplyStage2Frontend` + gate). `test_experiment` checks that
   `ApplyIntegrationConfig("T0")` equals `ApplyImprovedDefaults` field by field (`test_experiment.cpp:81-88`)
   and M0 (`89-93`). End-to-end T0 is only run by the ctest `milestone3_scratch_pipeline`
-  (`CMakeLists.txt:98-99`), whose exit status is non-zero only if every pair failed
+  (`CMakeLists.txt`), whose exit status is non-zero only if every pair failed
   (`apps/pipeline_main.cpp:664`); no built test checks T0 pose accuracy on a pair.
 - **Before studying it, understand:** all the stage files above.
 
@@ -1587,8 +1591,9 @@ loops or runs bundle adjustment.
 
 ### `apps/pipeline_main.cpp`
 - **Category:** production application
-- **Status:** used — built as `scratch_pipeline` (`CMakeLists.txt:47-49`, links `scratch_core`); registered as
-  CTest `milestone3_scratch_pipeline` (`CMakeLists.txt:98-99`), which runs it with the default (T0)
+- **Status:** used — built as `scratch_pipeline` (`CMakeLists.txt`, links `scratch_core` and `scratch_slam`;
+  `--mode slam` runs `RunSlamMain` → `RunSlam`, see the SLAM section below); registered as
+  CTest `milestone3_scratch_pipeline` (`CMakeLists.txt`), which runs it with the default (T0)
   configuration and `--out <build>/milestone3_pipeline`.
 - **Purpose and why it exists:** The complete, self-contained pipeline: RGB-D PNG frames in, a per-frame
   trajectory out. It is the only program that turns the per-pair estimator (`ProcessPair`) into a trajectory
@@ -1717,7 +1722,7 @@ loops or runs bundle adjustment.
   intrinsics. Outputs as listed above.
 - **Dependencies:** `scratch_core` (`pipeline.hpp`, `common.hpp`, `accumulate.hpp`), which pulls in
   `feature_core` and Eigen.
-- **Used by:** `CMakeLists.txt:98` (CTest); `tools/pipeline_analysis/run_baseline.sh:112,171` (byte-identity
+- **Used by:** `CMakeLists.txt` (CTest); `tools/pipeline_analysis/run_baseline.sh:112,171` (byte-identity
   checks with `--stage2-frontend [--pose-gate]` and TUM re-runs); `visualization/rebuild_blender.sh:10`
   (`./build-scratch/scratch_pipeline --repo … --out results/runs/pipeline`); the analysis tools read its default output
   `results/runs/pipeline/` (`tools/pipeline_analysis/check_trajectory.py:94`, `trajectory_figures.py`,
@@ -1735,8 +1740,8 @@ loops or runs bundle adjustment.
 
 ### `apps/baseline_main.cpp`
 - **Category:** evaluation harness
-- **Status:** used — built as `scratch_baseline` (`CMakeLists.txt:67-69`); registered as CTest
-  `scratch_baseline_lock` (`CMakeLists.txt:110-112`, `--out <build>/scratch_baseline_report`,
+- **Status:** used — built as `scratch_baseline` (`CMakeLists.txt`); registered as CTest
+  `scratch_baseline_lock` (`CMakeLists.txt`, `--out <build>/scratch_baseline_report`,
   `SKIP_RETURN_CODE 77`).
 - **Purpose and why it exists:** Stage-1/2 regression harness: runs the unchanged pipeline stages on fixed
   frame pairs, measures every stage, scores against ground truth, and compares with the locked values in
@@ -1778,7 +1783,7 @@ loops or runs bundle adjustment.
   `{rot_returned,trans_returned,rot_accepted,trans_accepted,seconds}_{n,median,p95,max,std}`) and
   `seed_summary.json` (`:147-215`). `--ate` prints only.
 - **Dependencies:** `scratch_baseline_lib`, `scratch_experiment_lib` (`baseline.hpp`, `experiment.hpp`).
-- **Used by:** `CMakeLists.txt:110` (CTest); `tools/pipeline_analysis/run_baseline.sh:130,142`;
+- **Used by:** `CMakeLists.txt` (CTest); `tools/pipeline_analysis/run_baseline.sh:130,142`;
   `docs/DATA_AND_ARCHIVE.md`.
 - **Covered by tests:** its library by `test_baseline`; the program itself by `scratch_baseline_lock`.
 - **Before studying it, understand:** `include/slam/evaluation/baseline.hpp`, the fixture CSV format, the
@@ -1786,7 +1791,7 @@ loops or runs bundle adjustment.
 
 ### `apps/experiments_main.cpp`
 - **Category:** evaluation harness
-- **Status:** used (offline) — built as `scratch_experiments` (`CMakeLists.txt:71-73`, links Threads); no CTest.
+- **Status:** used (offline) — built as `scratch_experiments` (`CMakeLists.txt`, links Threads); no CTest.
 - **Purpose and why it exists:** Runs the Stage-3C matcher experiments and the integration configurations
   (M0…T0CG) over fixture pairs or a whole TUM sequence, for several RANSAC seeds, and writes per-run gate
   diagnostics, RANSAC traces and (sequence mode) trajectory metrics. It is how configurations were compared.
@@ -1834,8 +1839,8 @@ loops or runs bundle adjustment.
 
 ### `apps/feature_audit.cpp`
 - **Category:** production application (diagnostic tool built from the production feature code)
-- **Status:** used — built as `feature_audit` (`CMakeLists.txt:125-126`); registered as CTest
-  `feature_audit_pair_0_1` (`CMakeLists.txt:127`, `feature_audit --repo <source dir>`).
+- **Status:** used — built as `feature_audit` (`CMakeLists.txt`); registered as CTest
+  `feature_audit_pair_0_1` (`CMakeLists.txt`, `feature_audit --repo <source dir>`).
 - **Purpose and why it exists:** A controlled audit of the T0 front end on one Bunny pair: it isolates what
   Harris ranking and the 1400-feature quota change, and re-derives every mutual-ratio matching decision
   independently, failing if it disagrees with `features::MatchMutualRatio`.
@@ -1855,7 +1860,7 @@ loops or runs bundle adjustment.
   (`query,train,query_id,train_id,u_i,v_i,u_j,v_j,d1,d2,ratio_forward,reverse_d1,reverse_d2,ratio_reverse,
   mutual_best,accepted`), `config.txt`. Exit 1 on any divergence or error.
 - **Dependencies:** `scratch_core` (`frontend.hpp`), `feature_core` headers.
-- **Used by:** `CMakeLists.txt:127`; `tools/figures/visualize_frontend.sh:9-10`; `visualization/rebuild_blender.sh:14`.
+- **Used by:** `CMakeLists.txt`; `tools/figures/visualize_frontend.sh:9-10`; `visualization/rebuild_blender.sh:14`.
 - **Covered by tests:** it is itself the check (`AUDIT PASS` / "Audit diverged from actual matcher", `:51`).
   Note the CTest writes into the source tree (`results/reports/figures/frontend/pair_0_1/`, which is not
   git-ignored).
@@ -1865,7 +1870,7 @@ loops or runs bundle adjustment.
 ### `apps/milestones/main.cpp`
 - **Category:** test (self-checking milestone program)
 - **Status:** used — built as `pnp_from_scratch` from `main.cpp + src/pipeline/pnp.cpp + projection.cpp`
-  (`CMakeLists.txt:35-38`, Eigen only); registered as CTest `milestone1_pnp_from_scratch` (`CMakeLists.txt:95`).
+  (`CMakeLists.txt`, Eigen only); registered as CTest `milestone1_pnp_from_scratch` (`CMakeLists.txt`).
 - **Purpose and why it exists:** Milestone 1: the from-scratch linear PnP (DLT) on the frozen reference
   correspondences of Bunny pair 0→1, compared with ground truth and with the reference (OpenCV) pipeline's
   own PnP result.
@@ -1882,15 +1887,15 @@ loops or runs bundle adjustment.
   `results/runs/milestones/frame_0_1_reprojection.csv` and `frame_0_1_pose.txt` (`:255-280`). Exit 0 iff
   every counted check passes; the "all correspondences" run is informational and not counted (`:251`).
 - **Dependencies:** `common.hpp`, `pnp.hpp`, `projection.hpp`, Eigen.
-- **Used by:** `CMakeLists.txt:95`; `docs/components/pipeline.md`.
+- **Used by:** `CMakeLists.txt`; `docs/components/pipeline.md`.
 - **Covered by tests:** self-checking.
 - **Before studying it, understand:** `include/slam/pipeline/pnp.hpp` (DLT and its diagnostics), the
   relative ground truth `T_{1<-0} = T_wc[1]^-1 T_wc[0]` (`:166-170`).
 
 ### `apps/milestones/sequence_main.cpp`
 - **Category:** test (milestone program)
-- **Status:** used — built as `pnp_full_sequence` (`CMakeLists.txt:41-44`); registered as CTest
-  `milestone2_pnp_full_sequence` (`CMakeLists.txt:96`).
+- **Status:** used — built as `pnp_full_sequence` (`CMakeLists.txt`); registered as CTest
+  `milestone2_pnp_full_sequence` (`CMakeLists.txt`).
 - **Purpose and why it exists:** Milestone 2: the same linear PnP on all raw 3D→2D correspondences of every
   Bunny pair (no RANSAC), accumulated into a trajectory — to show what linear PnP without outlier rejection
   does.
@@ -1905,11 +1910,11 @@ loops or runs bundle adjustment.
   num_correspondences,num_positive_depth,success,cheirality_ok,pose_source`), `scratch_pnp_trajectory.txt`,
   `scratch_pnp_full_sequence_summary.txt` (`:195-301`).
 - **Dependencies:** `common.hpp`, `pnp.hpp`, `projection.hpp`, Eigen.
-- **Used by:** `CMakeLists.txt:96`; its trajectory is read by `visualization/check_blender_consistency.py:42`,
+- **Used by:** `CMakeLists.txt`; its trajectory is read by `visualization/check_blender_consistency.py:42`,
   `visualization/scripts/build_scene.py` (optional 4th trajectory) and
   `tools/pipeline_analysis/check_trajectory.py:94`.
 - **Covered by tests:** registered as a test, but the program has no pass/fail checks: it returns 0 whenever
-  the inputs exist and are consistent (`:302`), even if pairs fail. (CMake's comment at `CMakeLists.txt:94`
+  the inputs exist and are consistent (`:302`), even if pairs fail. (CMake's comment at `CMakeLists.txt`
   calls it self-checking.) Its header comment refers to `src/pnp.cpp`; the file is `src/pipeline/pnp.cpp`.
 - **Before studying it, understand:** `apps/milestones/main.cpp`, `pnp.hpp`, `accumulate.hpp` (same rule).
 
@@ -1918,7 +1923,7 @@ loops or runs bundle adjustment.
 ### `include/slam/evaluation/baseline.hpp`
 - **Category:** evaluation harness
 - **Status:** used — header of `scratch_baseline_lib` (include dir `include/slam/evaluation`,
-  `CMakeLists.txt:59-62`).
+  `CMakeLists.txt`).
 - **Purpose and why it exists:** Declares the Stage-1 measurement / regression API: fixtures, ground-truth
   isolation, per-stage counts, lock files, export cross-check, multi-seed sweeps, raw ATE.
 - **Responsibility in the architecture:** Evaluation layer above `scratch_core`; ground truth is held in a
@@ -1943,7 +1948,7 @@ loops or runs bundle adjustment.
 
 ### `src/evaluation/baseline.cpp`
 - **Category:** evaluation harness
-- **Status:** used — `scratch_baseline_lib` (`CMakeLists.txt:59`).
+- **Status:** used — `scratch_baseline_lib` (`CMakeLists.txt`).
 - **Purpose and why it exists:** Implements `baseline.hpp`.
 - **Responsibility in the architecture:** Measures a `PairResult` without ground truth, scores it afterwards,
   and implements the lock comparison.
@@ -1978,7 +1983,7 @@ loops or runs bundle adjustment.
 
 ### `include/slam/evaluation/experiment.hpp`
 - **Category:** evaluation harness
-- **Status:** used — header of `scratch_experiment_lib` (`CMakeLists.txt:63-66`).
+- **Status:** used — header of `scratch_experiment_lib` (`CMakeLists.txt`).
 - **Purpose and why it exists:** Stage-3C experiment support and the integration configurations; explicitly
   not used by `scratch_pipeline`'s estimate (`:3`).
 - **Responsibility in the architecture:** Names every configuration compared on this branch; provides a
@@ -1998,7 +2003,7 @@ loops or runs bundle adjustment.
 
 ### `src/evaluation/experiment.cpp`
 - **Category:** evaluation harness
-- **Status:** used — `scratch_experiment_lib` (`CMakeLists.txt:63`).
+- **Status:** used — `scratch_experiment_lib` (`CMakeLists.txt`).
 - **Purpose and why it exists:** Implements the configurations, the RANSAC trace and the diagnostics. Features
   must be extracted **per configuration** (the integration configurations differ in their front-end settings); a
   first version shared one extraction across configurations, which was valid when only the matcher varied but not
@@ -2077,7 +2082,7 @@ loops or runs bundle adjustment.
 ### `tests/pipeline/check.hpp`
 - **Category:** test
 - **Status:** used — header included by every `tests/pipeline` test except `test_improvements`
-  (include dir `tests/pipeline`, `CMakeLists.txt:90,103,107`).
+  (include dir `tests/pipeline`, `CMakeLists.txt`).
 - **Purpose and why it exists:** Minimal self-checking test helpers without a test framework.
 - **Responsibility in the architecture:** `CHECK(cond, fmt, ...)` prints `[PASS]`/`[FAIL]` and counts failures;
   `Finish(name)` prints the verdict and returns 0/1; `Repo()` finds the repository root from the cwd and
@@ -2091,7 +2096,7 @@ loops or runs bundle adjustment.
 
 ### `tests/pipeline/test_png.cpp`
 - **Category:** test
-- **Status:** used — target and CTest `test_png` (`CMakeLists.txt:87-93`, run from the repo root).
+- **Status:** used — target and CTest `test_png` (`CMakeLists.txt`, run from the repo root).
 - **Purpose and why it exists:** Verifies the from-scratch PNG decoder (no image library is used).
 - **Responsibility in the architecture:** Covers `png.hpp`: CRC-32 and Adler-32 check values, stored /
   fixed-Huffman / back-reference zlib streams (reference streams from Python's zlib), corruption rejection,
@@ -2237,7 +2242,7 @@ loops or runs bundle adjustment.
 
 ### `tests/pipeline/test_improvements.cpp`
 - **Category:** test
-- **Status:** used — target `test_improvements`, CTest **`scratch_improvements`** (`CMakeLists.txt:120-122`;
+- **Status:** used — target `test_improvements`, CTest **`scratch_improvements`** (`CMakeLists.txt`;
   no `WORKING_DIRECTORY`, does not need the repository).
 - **Purpose and why it exists:** Unit checks of the teammate's T0 components.
 - **Responsibility in the architecture:** `LevelQuotas(1400, 8, 1.2)` sums to 1400 and decreases with level;
@@ -2255,7 +2260,7 @@ loops or runs bundle adjustment.
 
 ### `tests/pipeline/test_baseline.cpp`
 - **Category:** test
-- **Status:** used — target and CTest `test_baseline` (`CMakeLists.txt:100-103`, links `scratch_baseline_lib`).
+- **Status:** used — target and CTest `test_baseline` (`CMakeLists.txt`, links `scratch_baseline_lib`).
 - **Purpose and why it exists:** Tests the measurement harness itself.
 - **Responsibility in the architecture:** Fixture loading (three fixtures in order, intrinsics, Bunny ground
   truth equal to `groundtruth.txt`, rejection of duplicates/missing columns/empty/missing files), counting
@@ -2273,7 +2278,7 @@ loops or runs bundle adjustment.
 
 ### `tests/pipeline/test_experiment.cpp`
 - **Category:** test
-- **Status:** used — target and CTest `test_experiment` (`CMakeLists.txt:104-107`).
+- **Status:** used — target and CTest `test_experiment` (`CMakeLists.txt`).
 - **Purpose and why it exists:** Tests the Stage-3C / integration support library.
 - **Responsibility in the architecture:** The nine matcher presets; that T0 equals `ApplyImprovedDefaults`
   with gate off and no cell fallback, M0 equals main's Stage-2 configuration, L0 equals `PipelineParams{}`
@@ -2502,7 +2507,7 @@ loops or runs bundle adjustment.
 
 ### `experiments/depth_edge/depth_edge_experiment.cpp`
 - **Category:** experiment
-- **Status:** built as `depth_edge_experiment` (`CMakeLists.txt:53-55`); no CTest; run by hand.
+- **Status:** built as `depth_edge_experiment` (`CMakeLists.txt`); no CTest; run by hand.
 - **Purpose and why it exists:** Read-only experiment: runs RANSAC PnP + LM twice per Bunny pair — on all
   3D→2D correspondences and on those whose depth sample is not at a depth edge — to measure the effect of
   depth-edge correspondences. Precedes the production `depth_edge_m` option.
@@ -2573,6 +2578,148 @@ loops or runs bundle adjustment.
 - **Covered by tests:** n/a.
 - **Before studying it, understand:** `cmake/feature_core.cmake`.
 
+## SLAM back end, reconstruction and lens distortion
+
+Added after the 2026-11-04 reorganisation (December 2026). Design, parameters and conventions:
+`docs/architecture/ARCHITECTURE.md` §5, §7, §8 and `COORDINATE_CONVENTIONS.md` §13. Entries here are shorter than the
+ones above; each file's header comment states its conventions in full.
+
+### `include/slam/pipeline/lens_distortion.hpp`
+- **Category:** public header (production, `scratch_core`)
+- **Status:** used — included by `projection.cpp`, `frontend.cpp`, the SLAM tracking and the reconstruction code.
+- **Purpose:** Brown-Conrady 5-parameter lens model (k1, k2, k3 radial; p1, p2 tangential), standard library only.
+- **Key types and functions:** `DistortionCoefficients`, `distortNormalized`, `undistortNormalized` (damped Newton), `distortionJacobian`, `distortPixel`, `undistortPixel`, `undistortImage`.
+- **Used by:** `src/pipeline/projection.cpp` (`UndistortPixel`, `DistortPixel` wrappers on `Intrinsics`).
+- **Covered by tests:** `tests/slam/test_distortion.cpp` (round trips, Jacobian, zero-coefficient identity, `MatchFrames` distortion path).
+
+### `src/pipeline/lens_distortion.cpp`
+- **Category:** production source
+- **Status:** used — `scratch_core`, `pnp_from_scratch`, `pnp_full_sequence`.
+- **Purpose:** Implementation of the header above.
+- **Key types and functions:** see the header.
+- **Used by:** see the header.
+- **Covered by tests:** see the header.
+
+### `include/slam/slam/se3.hpp, src/slam/se3.cpp`
+- **Category:** production (`scratch_slam`)
+- **Status:** used.
+- **Purpose:** SO(3)/SE(3) helpers for the SLAM back end; tangent vectors are (rho, phi), translation first.
+- **Key types and functions:** `ExpSE3`, `LogSE3`, `LogSO3`, `LeftUpdate` (the left retraction used by BA and `RefinePnP`), `Skew` (declared here, defined once in `src/pipeline/essential.cpp`), `ExpSO3` reused from `refine.hpp`.
+- **Used by:** every other `src/slam/` file.
+- **Covered by tests:** `tests/slam/test_se3.cpp`.
+
+### `include/slam/slam/map.hpp, src/slam/map.cpp`
+- **Category:** production (`scratch_slam`)
+- **Status:** used.
+- **Purpose:** The SLAM map: keyframes (Twc, undistorted keypoints, descriptors, depths, landmark bindings), landmarks (world points with observations and a reference keyframe), per-frame records (`ref_kf`, `T_ref_c`), odometry and loop edges.
+- **Key types and functions:** `Keyframe`, `Landmark`, `FrameRecord`, `Map::AddObservation` (a keypoint binds to at most one landmark), `FrameTwc`, `ApplyKeyframeCorrections`, `CovisibleKeyframes`.
+- **Used by:** tracking, BA, loop closure, output, `RunSlam`.
+- **Covered by tests:** `tests/slam/test_map.cpp`.
+
+### `include/slam/slam/tracking.hpp, src/slam/tracking.cpp`
+- **Category:** production (`scratch_slam`)
+- **Status:** used.
+- **Purpose:** SLAM parameters (`SlamParams`: keyframe policy, tracking thresholds, BA/loop options) and per-frame tracking against the reference keyframe: correspondences from map landmarks where available, otherwise keyframe depth; then RANSAC PnP + LM exactly as `ProcessPair`.
+- **Key types and functions:** `SlamParams`, `SlamFrame`, `PrepareSlamFrame`, `TrackingResult`, `TrackAgainstKeyframe`.
+- **Used by:** `slam_system.cpp`, `loop_closure.cpp` (relocalisation).
+- **Covered by tests:** `test_slam_system`, `test_loop_closure`, `test_recon_sparse_export`.
+
+### `include/slam/slam/bundle_adjustment.hpp, src/slam/bundle_adjustment.cpp`
+- **Category:** production (`scratch_slam`)
+- **Status:** used — after each keyframe, after each accepted loop, and once at the end (`--no-ba`, `--no-final-ba` disable it).
+- **Purpose:** Local bundle adjustment over a keyframe window: Tcw (left update) and landmark positions; whitened reprojection and depth residuals with Huber IRLS; point blocks eliminated by the Schur complement; Levenberg-Marquardt with a cost check; gauge and fixed rim keyframes; outlier observation removal.
+- **Key types and functions:** `BundleAdjustmentOptions` (window 8, 15 iterations, Huber 2, sigma 1 px, depth sigma 0.0012 z²), `BundleAdjustmentReport`, `LocalBundleAdjustment`.
+- **Used by:** `slam_system.cpp`, `loop_closure.cpp`.
+- **Covered by tests:** `tests/slam/test_bundle_adjustment.cpp` (synthetic scenes with known truth). Known issue: depth noise too optimistic on real data (`ARCHITECTURE.md` §11).
+
+### `include/slam/slam/pose_graph.hpp, src/slam/pose_graph.cpp`
+- **Category:** production (`scratch_slam`)
+- **Status:** used — after each accepted loop.
+- **Purpose:** SE(3) pose-graph optimisation over keyframe Twc: residual Log(T_ij⁻¹ Twc_i⁻¹ Twc_j), odometry edges L2, loop edges Huber; sparse normal equations (SimplicialLDLT, dense fallback); per-component gauge.
+- **Key types and functions:** `PoseGraphEdge`, `PoseGraphOptions`, `PoseGraphReport`, `OptimizePoseGraph`.
+- **Used by:** `loop_closure.cpp`.
+- **Covered by tests:** `tests/slam/test_pose_graph.cpp` (synthetic; Jacobians against finite differences).
+
+### `include/slam/slam/place_recognition.hpp, src/slam/place_recognition.cpp`
+- **Category:** production (`scratch_slam`)
+- **Status:** used — every keyframe is added; queried for loop candidates and relocalisation.
+- **Purpose:** Data-independent bag of binary words: 4 tables × 12 fixed random bits of the 256-bit descriptor (seed 2024); tf-idf with smoothed idf log(1 + N/n_w); score = Σ min (equal to 1 − ½‖a−b‖₁).
+- **Key types and functions:** `PlaceRecognitionOptions`, `PlaceRecognition::Vectorise`, `Add`, `Query`.
+- **Used by:** `slam_system.cpp`, `loop_closure.cpp`.
+- **Covered by tests:** `tests/slam/test_place_recognition.cpp` (real Bunny images).
+
+### `include/slam/slam/loop_closure.hpp, src/slam/loop_closure.cpp`
+- **Category:** production (`scratch_slam`)
+- **Status:** used — unless `--no-loop-closure`.
+- **Purpose:** Loop candidate retrieval with temporal and covisibility exclusion, geometric verification (PnP thresholds, 3D-3D median check, reverse PnP), loop edge, pose graph, keyframe/landmark correction, landmark fusion, local BA. Rewrite of an earlier implementation (commit 7576fae).
+- **Key types and functions:** `LoopClosureOptions`, `LoopCandidateLog`, `VerifiedLoop`, `PnPEstimate`, `FusionReport`, `FuseLoopLandmarks`, `LoopCloser`.
+- **Used by:** `slam_system.cpp`.
+- **Covered by tests:** `tests/slam/test_loop_closure.cpp` (real Bunny images; map from a SLAM run, never ground truth).
+
+### `include/slam/slam/slam_system.hpp, src/slam/slam_system.cpp`
+- **Category:** production (`scratch_slam`)
+- **Status:** used — `scratch_pipeline --mode slam` (`RunSlamMain` in `apps/pipeline_main.cpp`).
+- **Purpose:** The SLAM driver: per frame, tracking, keyframe decision (with retroactive promotion), landmark creation, local BA, place recognition, loop closure, relocalisation; final BA. Keyframe 0 is the identity; `SlamInputFrame` has no ground-truth field.
+- **Key types and functions:** `SlamInputFrame`, `SlamStats`, `SlamResult`, `RunSlam`.
+- **Used by:** `apps/pipeline_main.cpp`, `tests/slam/test_loop_closure.cpp`, `test_slam_system.cpp`.
+- **Covered by tests:** `tests/slam/test_slam_system.cpp` (sanity, determinism, ground-truth independence of the CLI, zero-distortion bypass, ablation flags).
+
+### `include/slam/slam/slam_output.hpp, src/slam/slam_output.cpp`
+- **Category:** production (`scratch_slam`)
+- **Status:** used.
+- **Purpose:** Writes the SLAM result files with fixed precision (identical results give identical bytes): `trajectory.txt`, `trajectory_states.csv`, `keyframes.txt`, `landmarks.ply`, `loops.csv`, `ba_log.csv`, `pose_graph_log.csv`, `slam_summary.json`, and the sparse reconstruction export (`sparse_landmarks.ply`, `observations.csv`, `cameras.csv`, `cameras.ply`).
+- **Key types and functions:** `WriteSlamOutputs`, `WriteSparseReconstruction`.
+- **Used by:** `apps/pipeline_main.cpp`.
+- **Covered by tests:** `tests/recon/test_recon_sparse_export.cpp`; byte identity checked indirectly by `test_slam_system` (determinism).
+
+### `include/slam/recon/dense_fusion.hpp, src/recon/dense_fusion.cpp`
+- **Category:** production tool (`scratch_recon`)
+- **Status:** used — `scratch_reconstruct`.
+- **Purpose:** Dense RGB-D voxel point fusion from images and already-estimated poses (never fed back into estimation): raw-pixel depth lookup, undistorted ray, depth-edge rejection, per-voxel averaging with a minimum frame support; deterministic binary PLY.
+- **Key types and functions:** `FusionOptions`, `FusionInputFrame`, `FuseSequence`, `WriteDensePly`, `BackProjectPixel`.
+- **Used by:** `apps/reconstruct_main.cpp`.
+- **Covered by tests:** `tests/recon/test_recon_fusion.cpp`.
+
+### `include/slam/recon/cloud_compare.hpp, src/recon/cloud_compare.cpp`
+- **Category:** evaluation only (`scratch_cloud_eval`; linked by no production library)
+- **Status:** used — `scratch_cloud_compare`, `results/benchmarks/reconstruction/scripts/evaluate_clouds.py`.
+- **Purpose:** Exact nearest-neighbour cloud comparison (uniform grid with certified shell search): accuracy, completeness, Chamfer (sum and half-sum of means; distances truncated at `max_dist`, i.e. a capped Chamfer), precision/recall/F at thresholds, voxel IoU; PLY reading, rigid/Sim(3) transforms, deterministic mesh sampling.
+- **Key types and functions:** see the header (metric definitions at the top).
+- **Used by:** `apps/cloud_compare_main.cpp`.
+- **Covered by tests:** `tests/recon/test_cloud_compare.cpp` (against brute force).
+
+### `apps/reconstruct_main.cpp`
+- **Category:** production tool application (`scratch_reconstruct`)
+- **Status:** built by default.
+- **Purpose:** CLI over `scratch_recon`: `--poses TRAJ.txt --pose-source slam|odometry|gt` plus a TUM sequence or a Bunny-format directory; timestamp association (≤ 1e-4 s); refuses to write into the benchmark directories. `gt` poses produce a clearly named evaluation reference.
+- **Key types and functions:** `main`; the full option list is in the header comment.
+- **Used by:** `results/benchmarks/reconstruction/scripts/run_dense.sh`.
+- **Covered by tests:** library tests only.
+
+### `apps/cloud_compare_main.cpp`
+- **Category:** evaluation application (`scratch_cloud_compare`)
+- **Status:** built by default.
+- **Purpose:** CLI over `scratch_cloud_eval`: cloud vs cloud or cloud vs mesh, optional transforms and crop, JSON output, optional raw distance dumps.
+- **Key types and functions:** `main`; the full option list is in the header comment.
+- **Used by:** `results/benchmarks/reconstruction/scripts/evaluate_clouds.py`.
+- **Covered by tests:** library tests only.
+
+### `tests/slam/*.cpp, tests/recon/*.cpp`
+- **Category:** test
+- **Status:** registered with CTest (11 tests: `test_distortion`, `test_se3`, `test_map`, `test_bundle_adjustment`, `test_pose_graph`, `test_place_recognition`, `test_loop_closure`, `test_slam_system`, `test_recon_fusion`, `test_recon_sparse_export`, `test_cloud_compare`).
+- **Purpose:** Unit and end-to-end tests of the modules above; each file's first comment says what it covers. They use `tests/pipeline/check.hpp`.
+- **Key types and functions:** —
+- **Used by:** `CMakeLists.txt` (`slam_test`, `slam_test_lib`, the reconstruction loop).
+- **Covered by tests:** —
+
+### `CMakePresets.json`
+- **Category:** build
+- **Status:** optional (CMake ≥ 3.21).
+- **Purpose:** Configure/build/test presets: `release` (production, Eigen only, `build/`), `debug` (`build-debug/`), `opencv` (`SLAM_WITH_OPENCV=ON`, `build/`).
+- **Key types and functions:** —
+- **Used by:** `README.md`, `COMMANDS.md` §1.
+- **Covered by tests:** —
+
 ## Reference implementation (OpenCV/g2o, not production)
 
 Everything in this section lives under `reference/`. None of it is part of the production pipeline
@@ -2582,9 +2729,9 @@ OpenCV + g2o + Sophus implementation. It is kept for comparison, for the synthet
 evaluator `tum_trajectory_eval`. Files mark copied book code with `// Book code starts` / `// Book code ends`.
 
 **How it is built.** The root `CMakeLists.txt` only adds this directory when it is configured with
-`-DSLAM_WITH_OPENCV=ON` (option `SLAM_WITH_OPENCV`, default OFF, `CMakeLists.txt:16`;
-`add_subdirectory(reference/opencv_slambook2)`, `CMakeLists.txt:130-132`). All executables are written directly
-into `build/` (`CMAKE_RUNTIME_OUTPUT_DIRECTORY`, `CMakeLists.txt:11`). Most demos use paths such as
+`-DSLAM_WITH_OPENCV=ON` (option `SLAM_WITH_OPENCV`, default OFF, `CMakeLists.txt`;
+`add_subdirectory(reference/opencv_slambook2)`, `CMakeLists.txt`). All executables are written directly
+into `build/` (`CMAKE_RUNTIME_OUTPUT_DIRECTORY`, `CMakeLists.txt`). Most demos use paths such as
 `../data/...` and `../results/runs/...`, so they assume the working directory is `build/`. `results/runs/` is
 ignored by git.
 
@@ -2692,11 +2839,11 @@ Run them on the same copy, after `slam_trajectory_test`.
 
 ### `reference/opencv_slambook2/CMakeLists.txt`
 - **Category:** build
-- **Status:** Added by the root `CMakeLists.txt:132` only with `-DSLAM_WITH_OPENCV=ON`. Defines the libraries in the table above and 22 executables: `render_bunny_test`, `synthetic_pose_eval_test`, 11 `add_test_exe` programs, 7 unit programs (`orb_from_scratch_test`, `gauss_newton_curve_fit_test`, `g2o_curve_fit_test`, `essential_matrix_test`, `fast_test`, `brief_test`, `vo_pipeline_test`), `tum_dataset_test`, `tum_orb_correspondences`. The main-ICP subdirectory adds 4 more.
+- **Status:** Added by the root `CMakeLists.txt` only with `-DSLAM_WITH_OPENCV=ON`. Defines the libraries in the table above and 22 executables: `render_bunny_test`, `synthetic_pose_eval_test`, 11 `add_test_exe` programs, 7 unit programs (`orb_from_scratch_test`, `gauss_newton_curve_fit_test`, `g2o_curve_fit_test`, `essential_matrix_test`, `fast_test`, `brief_test`, `vo_pipeline_test`), `tum_dataset_test`, `tum_orb_correspondences`. The main-ICP subdirectory adds 4 more.
 - **Purpose and why it exists:** The former root build of the OpenCV reference code, moved here in the reorganisation with "targets, sources and flags ... unchanged" (`:1-5`).
 - **Key types and functions:** `add_test_exe(name folder)` builds `tests/<folder>/<name>.cpp` and links `camera features geometry tracking` (`:87-90`). `-msse4` for `tracking` and `orb_from_scratch_test` (`_mm_popcnt_u32`, `:56`, `:111`). `BUILD_MAIN_ICP_VARIANT` (`:147-150`). Sets `OpenGL_GL_PREFERENCE GLVND` to silence a g2o CMake warning (`:6`).
 - **Inputs → outputs:** CMake configuration → targets in `build/`.
-- **Dependencies:** `find_package(OpenCV, Eigen3, g2o CONFIG, Sophus)` (`:8-11`). It also uses `feature_core` (root `cmake/feature_core.cmake`) and `rgbd_icp` (`experiments/rgbd_icp/`, which the root adds first, `CMakeLists.txt:131`).
+- **Dependencies:** `find_package(OpenCV, Eigen3, g2o CONFIG, Sophus)` (`:8-11`). It also uses `feature_core` (root `cmake/feature_core.cmake`) and `rgbd_icp` (`experiments/rgbd_icp/`, which the root adds first, `CMakeLists.txt`).
 - **Used by:** root `CMakeLists.txt`.
 - **Covered by tests:** n/a (no `add_test` here).
 - **Before studying it, understand:** CMake PUBLIC/PRIVATE/INTERFACE linkage; how include directories propagate.
@@ -2736,7 +2883,7 @@ Run them on the same copy, after `slam_trajectory_test`.
 
 ### `reference/opencv_slambook2/src/features/features.cpp`
 - **Category:** reference implementation
-- **Status:** Library `features` (links `feature_core` PRIVATE, `CMakeLists.txt:27`).
+- **Status:** Library `features` (links `feature_core` PRIVATE, `CMakeLists.txt`).
 - **Purpose and why it exists:** **An OpenCV-facing wrapper around the production `feature_core`.** No OpenCV detector or descriptor is used. Images are converted into `features::GrayImage`, the project-owned modules run, and the results are converted back into `cv::KeyPoint`/`cv::DMatch` so the reference callers stay unchanged. The comment at `:19-22` describes this library boundary.
 - **Key types and functions:**
   - `ToGray` rejects non-8-bit images (`:27-30`).
@@ -3027,7 +3174,7 @@ Run them on the same copy, after `slam_trajectory_test`.
 
 ### `reference/opencv_slambook2/include/dataset/tum.hpp`
 - **Category:** reference implementation
-- **Status:** Library `dataset` (Eigen + std only), "ported verbatim from main (P4)" (`CMakeLists.txt:138-140`).
+- **Status:** Library `dataset` (Eigen + std only), "ported verbatim from main (P4)" (`CMakeLists.txt`).
 - **Purpose and why it exists:** TUM RGB-D adapter: file lists, associate.py-style association, ground-truth interpolation, official intrinsics, depth conversion.
 - **Key types and functions:**
   - The header comment gives the conventions (`:3-23`): `groundtruth.txt` is T_wc with X_world = R X_cam + t, and depth is raw/5000.
@@ -3230,7 +3377,7 @@ Run them on the same copy, after `slam_trajectory_test`.
 
 ### `reference/opencv_slambook2/tests/synthetic/synthetic_pose_eval_test.cpp`
 - **Category:** reference test/demo
-- **Status:** `synthetic_pose_eval_test` (OpenCV, Eigen, Sophus only, `CMakeLists.txt:79-81`). `run_reference_suite.sh:69`.
+- **Status:** `synthetic_pose_eval_test` (OpenCV, Eigen, Sophus only, `CMakeLists.txt`). `run_reference_suite.sh:69`.
 - **Purpose and why it exists:** Prints the ground-truth relative pose between two frames in both conventions: T_ji = T_wc[j]⁻¹T_wc[i] (PnP, x_j = R x_i + t) and T_ij = T_ji⁻¹ (ICP native) (`:66-74`).
 - **Key types and functions:** `ReadGroundtruth` (skips `#`), `PrintPose` (angle, ‖t‖).
 - **Inputs → outputs:** `<groundtruth.txt> <i> <j>` → stdout; exit 1 on bad indices.
@@ -3323,7 +3470,7 @@ Run them on the same copy, after `slam_trajectory_test`.
 
 ### `reference/opencv_slambook2/tests/tum/tum_orb_correspondences.cpp`
 - **Category:** reference test/demo (diagnostic)
-- **Status:** `tum_orb_correspondences` (OpenCV + Eigen only, `CMakeLists.txt:147-148`). The dashboard (`tools/evaluation/dashboard_app/methods.py:348-379`, `data.py`) reads its output; the programme itself is run manually.
+- **Status:** `tum_orb_correspondences` (OpenCV + Eigen only, `CMakeLists.txt`). The dashboard (`tools/evaluation/dashboard_app/methods.py:348-379`, `data.py`) reads its output; the programme itself is run manually.
 - **Purpose and why it exists:** Genuine OpenCV ORB correspondences on the pairs of an existing `tum_trajectory_eval` run, used to compare against the project features. It is separate from every trajectory (`:1-22`).
 - **Key types and functions:**
   - `ReadFrames` reads the evaluator's `frames.csv`; the frame column must be 0, 1, 2, ... (`:54-93`). `ParsePairs` (`:95-116`).
@@ -3541,14 +3688,14 @@ the production T0 frontend. The RANSAC here, however, is 3D–3D with a metric t
 
 ### `experiments/rgbd_icp/CMakeLists.txt`
 - **Category:** build/config (experiment)
-- **Status:** used. Added by the root `CMakeLists.txt:130-131` only when `SLAM_WITH_OPENCV=ON` (`pixi run build`).
+- **Status:** used. Added by the root `CMakeLists.txt` only when `SLAM_WITH_OPENCV=ON` (`pixi run build`).
 - **Purpose and why it exists:**
   - Defines the library `rgbd_icp` (`src/rgbd_icp.cpp`; public include dir `include` + OpenCV), the executables
     `icp_sequence` and `rgbd_icp_test`, and the CTest `rgbd_icp_geometry`.
   - Links OpenCV, `Eigen3::Eigen` and `feature_core` (`:6-13`).
   - The header comment (`:1-3`) says the target definitions are unchanged from the former root CMakeLists.txt.
 - **Key functions / CLI:** none.
-- **Inputs → outputs:** none (binaries in `build/`, because the root sets `CMAKE_RUNTIME_OUTPUT_DIRECTORY`, `CMakeLists.txt:11`).
+- **Inputs → outputs:** none (binaries in `build/`, because the root sets `CMAKE_RUNTIME_OUTPUT_DIRECTORY`, `CMakeLists.txt`).
 - **Dependencies:** OpenCV (found here), Eigen, and `feature_core` from `cmake/feature_core.cmake` via the root.
 - **Used by:**
   - `cmake/orb_benchmark.cmake`, because `orb_benchmark` links `rgbd_icp`.
@@ -4788,7 +4935,7 @@ No Python test here is registered with CTest.
 
 ### `cmake/orb_benchmark.cmake`
 - **Category:** build/config
-- **Status:** included by the root `CMakeLists.txt:133` (inside `if(SLAM_WITH_OPENCV)`) and by
+- **Status:** included by the root `CMakeLists.txt` (inside `if(SLAM_WITH_OPENCV)`) and by
   `experiments/rgbd_icp/icp_cpp/CMakeLists.txt:33`.
 - **Purpose and why it exists:** a single definition of the `orb_benchmark` executable, shared by both builds.
 - **Key functions / CLI:**
