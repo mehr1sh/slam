@@ -1,0 +1,94 @@
+[
+ {
+  "run": "warmup",
+  "exit_code": 0,
+  "wall_s": 382.0569577259994,
+  "peak_rss_mb": 121.19140625,
+  "user_cpu_s": 380.971211,
+  "sys_cpu_s": 0.324331,
+  "command": [
+   "/tmp/claude-1000/s/065377488463/scratchpad/bench_wt/build/scratch_pipeline",
+   "--repo",
+   "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+   "--tum-frames",
+   "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv",
+   "--tum-sequence",
+   "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+   "--intrinsics",
+   "517.3,516.5,318.6,255.3",
+   "--seed",
+   "12345",
+   "--out",
+   "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/rgbd_runs/warmup"
+  ]
+ },
+ {
+  "run": "run1",
+  "exit_code": 0,
+  "wall_s": 382.57923956000013,
+  "peak_rss_mb": 121.30859375,
+  "user_cpu_s": 381.317187,
+  "sys_cpu_s": 0.36406299999999997,
+  "command": [
+   "/tmp/claude-1000/s/065377488463/scratchpad/bench_wt/build/scratch_pipeline",
+   "--repo",
+   "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+   "--tum-frames",
+   "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv",
+   "--tum-sequence",
+   "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+   "--intrinsics",
+   "517.3,516.5,318.6,255.3",
+   "--seed",
+   "12345",
+   "--out",
+   "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/rgbd_runs/run1"
+  ]
+ },
+ {
+  "run": "run2",
+  "exit_code": 0,
+  "wall_s": 381.7717670029997,
+  "peak_rss_mb": 121.2890625,
+  "user_cpu_s": 380.570382,
+  "sys_cpu_s": 0.362212,
+  "command": [
+   "/tmp/claude-1000/s/065377488463/scratchpad/bench_wt/build/scratch_pipeline",
+   "--repo",
+   "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+   "--tum-frames",
+   "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv",
+   "--tum-sequence",
+   "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+   "--intrinsics",
+   "517.3,516.5,318.6,255.3",
+   "--seed",
+   "12345",
+   "--out",
+   "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/rgbd_runs/run2"
+  ]
+ },
+ {
+  "run": "run3",
+  "exit_code": 0,
+  "wall_s": 381.04913216600016,
+  "peak_rss_mb": 120.7890625,
+  "user_cpu_s": 380.050511,
+  "sys_cpu_s": 0.315318,
+  "command": [
+   "/tmp/claude-1000/s/065377488463/scratchpad/bench_wt/build/scratch_pipeline",
+   "--repo",
+   "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+   "--tum-frames",
+   "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv",
+   "--tum-sequence",
+   "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+   "--intrinsics",
+   "517.3,516.5,318.6,255.3",
+   "--seed",
+   "12345",
+   "--out",
+   "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/rgbd_runs/run3"
+  ]
+ }
+]

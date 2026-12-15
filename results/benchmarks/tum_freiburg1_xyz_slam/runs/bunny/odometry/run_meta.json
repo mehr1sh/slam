@@ -1,0 +1,17 @@
+{
+ "name": "odometry",
+ "command": [
+  "/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin",
+  "--repo",
+  "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+  "--out",
+  "/home/mehirizz/slam_benchmarks/bunny_slam/runs/odometry"
+ ],
+ "exit_code": 0,
+ "wall_s": 9.61515917500219,
+ "user_cpu_s": 9.581066,
+ "sys_cpu_s": 0.017957,
+ "cpu_pct_of_one_core": 99.83217984529945,
+ "peak_rss_mb": 16.359375,
+ "started_unix": 1797033985.0619824
+}

@@ -1,0 +1,7 @@
+run                         ATE rmse   median      max  RPE1f t  RPE1s t  RPE1s r   kf     lm loops a/c lost  wall s  RSS MB
+odometry                     15.36mm  11.28mm   26.8mm   4.95mm    4.9mm    0.56d    -      -       -/-    -     nan     nan
+slam_default                  3.42mm   2.70mm    6.1mm   2.62mm    2.6mm    0.34d   31   3424      1/66    0    22.9      45
+slam_repeat                   3.42mm   2.70mm    6.1mm   2.62mm    2.6mm    0.34d   31   3424      1/66    0    24.5      45
+slam_no_ba                    9.87mm   9.28mm   19.1mm   6.01mm    6.0mm    0.67d   30   3215      1/63    0    24.4      44
+slam_no_loop                  6.78mm   4.24mm   18.4mm   2.21mm    2.2mm    0.29d   32   3547       0/0    0    14.3      45
+slam_no_ba_no_loop           11.50mm   9.25mm   20.3mm   5.98mm    6.0mm    0.67d   30   3243       0/0    0    13.1      45

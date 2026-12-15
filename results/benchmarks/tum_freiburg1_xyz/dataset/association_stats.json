@@ -1,0 +1,37 @@
+{
+ "sequence": "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+ "max_dt_s": 0.02,
+ "max_gt_gap_s": 0.05,
+ "rgb_frames": 798,
+ "depth_frames": 798,
+ "groundtruth_poses": 3000,
+ "associated_pairs": 792,
+ "unmatched_rgb": 6,
+ "unmatched_depth": 6,
+ "pairs_without_valid_gt": 4,
+ "pairs_without_valid_gt_t_rgb": [
+  1305031108.843264,
+  1305031108.876515,
+  1305031108.911364,
+  1305031108.943243
+ ],
+ "frames_out": 792,
+ "frames_with_valid_gt": 788,
+ "abs_dt_ms": {
+  "mean": 6.300594168479996,
+  "median": 7.320046424865723,
+  "max": 17.23003387451172
+ },
+ "signed_dt_ms_mean": -3.435604801081648,
+ "gt_bracket_gap_ms": {
+  "mean": 9.993020350557899,
+  "max": 11.100053787231445
+ },
+ "all_referenced_images_exist": true,
+ "first_t_rgb": 1305031102.175304,
+ "last_t_rgb": 1305031128.747363,
+ "gt_time_range": [
+  1305031098.6659,
+  1305031128.7555
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "script": "results/benchmarks/reconstruction/scripts/colmap_dense.py",
+ "args": {
+  "max_image_size": 640,
+  "max_hours": 3.0,
+  "workspace": "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_dense_run2",
+  "caveat": "Attempt 2 (attempt 1 stopped at view 22 when its agent exited; logs in logs_attempt1_stopped_at_view22). Machine otherwise idle apart from light monitoring and evaluation scripts."
+ },
+ "commands": {
+  "image_undistorter": [
+   "/usr/bin/colmap",
+   "image_undistorter",
+   "--image_path",
+   "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_images",
+   "--input_path",
+   "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/sparse/0",
+   "--output_path",
+   "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_dense_run2",
+   "--output_type",
+   "COLMAP"
+  ],
+  "patch_match_stereo": [
+   "/usr/bin/colmap",
+   "patch_match_stereo",
+   "--workspace_path",
+   "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_dense_run2",
+   "--workspace_format",
+   "COLMAP",
+   "--PatchMatchStereo.geom_consistency",
+   "true",
+   "--PatchMatchStereo.gpu_index",
+   "0",
+   "--PatchMatchStereo.max_image_size",
+   "640"
+  ],
+  "stereo_fusion": [
+   "/usr/bin/colmap",
+   "stereo_fusion",
+   "--workspace_path",
+   "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_dense_run2",
+   "--workspace_format",
+   "COLMAP",
+   "--input_type",
+   "geometric",
+   "--output_path",
+   "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_dense_run2/fused.ply"
+  ]
+ }
+}
