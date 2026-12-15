@@ -1,8 +1,10 @@
-#include "scratch/lens_distortion.hpp"
+#include "slam/pipeline/lens_distortion.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
+#include <cstdint>
 #include <stdexcept>
 
 namespace scratch {
@@ -83,33 +85,55 @@ UndistortionResult undistortNormalized(
     if (maxIterations < 0 || !std::isfinite(tolerance) || tolerance <= 0.0)
         throw std::invalid_argument("Invalid undistortion solver settings");
 
-    Vec2 estimate = distorted;
-    UndistortionResult result{estimate, false, 0, 0.0};
-    for (int iteration = 0; iteration <= maxIterations; ++iteration) {
-        const Vec2 predicted = distortNormalized(estimate, coefficients);
-        const Vec2 error{predicted.x - distorted.x,
-                         predicted.y - distorted.y};
-        const double residual = std::hypot(error.x, error.y);
-        result = {estimate, residual <= tolerance, iteration, residual};
-        if (result.converged || iteration == maxIterations) return result;
+    // Residual of a candidate (infinite when non-finite).
+    auto residualOf = [&](Vec2 p, Vec2* error) {
+        const Vec2 predicted = distortNormalized(p, coefficients);
+        const Vec2 e{predicted.x - distorted.x, predicted.y - distorted.y};
+        if (error) *error = e;
+        const double r = std::hypot(e.x, e.y);
+        return std::isfinite(r) ? r : std::numeric_limits<double>::infinity();
+    };
 
+    // Damped (backtracking) Newton: a step is accepted only if it lowers the
+    // residual; otherwise it is halved, up to kMaxHalvings times. The estimate
+    // therefore never gets worse and always stays finite.
+    constexpr int kMaxHalvings = 30;
+    Vec2 estimate = distorted;
+    Vec2 error{};
+    double residual = residualOf(estimate, &error);
+    int iteration = 0;
+    while (residual > tolerance && iteration < maxIterations) {
         const DistortionJacobian jacobian =
             distortionJacobian(estimate, coefficients);
         const double determinant = jacobian.dxdx * jacobian.dydy -
                                    jacobian.dxdy * jacobian.dydx;
         if (!std::isfinite(determinant) || std::abs(determinant) < 1e-15)
-            return result;
-
+            break;
         const double stepX = (jacobian.dydy * error.x -
                               jacobian.dxdy * error.y) / determinant;
         const double stepY = (-jacobian.dydx * error.x +
                               jacobian.dxdx * error.y) / determinant;
-        estimate.x -= stepX;
-        estimate.y -= stepY;
-        if (!std::isfinite(estimate.x) || !std::isfinite(estimate.y))
-            return result;
+        double scale = 1.0;
+        bool improved = false;
+        for (int h = 0; h <= kMaxHalvings; ++h, scale *= 0.5) {
+            const Vec2 candidate{estimate.x - scale * stepX,
+                                 estimate.y - scale * stepY};
+            if (!std::isfinite(candidate.x) || !std::isfinite(candidate.y))
+                continue;
+            Vec2 candidateError{};
+            const double r = residualOf(candidate, &candidateError);
+            if (r < residual) {
+                estimate = candidate;
+                error = candidateError;
+                residual = r;
+                improved = true;
+                break;
+            }
+        }
+        if (!improved) break;  // no step lowers the residual: stalled
+        ++iteration;
     }
-    return result;
+    return {estimate, residual <= tolerance, iteration, residual};
 }
 
 Vec2 distortPixel(Vec2 undistortedPixel, const Calibration& calibration,
