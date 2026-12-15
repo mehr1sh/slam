@@ -135,10 +135,24 @@ PairMatches MatchFrames(const FrameFeatures &fi, const FrameFeatures &fj,
           }
       c.has_3d = c.has_3d && hi - lo < params.depth_edge_m;
     }
-    if (c.has_3d) {
-      const double Z = c.depth_raw_i / params.depth_scale;
-      c.X_i =
-          Eigen::Vector3d((a.x - K.cx) / K.fx * Z, (a.y - K.cy) / K.fy * Z, Z);
+    if (!K.HasDistortion()) {
+      if (c.has_3d) {
+        const double Z = c.depth_raw_i / params.depth_scale;
+        c.X_i =
+            Eigen::Vector3d((a.x - K.cx) / K.fx * Z, (a.y - K.cy) / K.fy * Z, Z);
+      }
+    } else {
+      // Lens distortion: geometry runs in undistorted pixel space. The depth
+      // lookups above stay at the RAW truncated pixel (TUM depth is registered
+      // 1:1 to the raw RGB pixel grid); uv and the back-projection use the
+      // undistorted coordinates.
+      c.uv_i = UndistortPixel(c.uv_i, K);
+      c.uv_j = UndistortPixel(c.uv_j, K);
+      if (c.has_3d) {
+        const double Z = c.depth_raw_i / params.depth_scale;
+        c.X_i = Eigen::Vector3d((c.uv_i.x() - K.cx) / K.fx * Z,
+                                (c.uv_i.y() - K.cy) / K.fy * Z, Z);
+      }
     }
     if (!info.empty()) {
       const features::RankedMatch &r = *info[f];

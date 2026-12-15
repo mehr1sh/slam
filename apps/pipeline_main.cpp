@@ -39,10 +39,34 @@
 //                       features::MatchRanked (Stage 3, ported from main; replaces the matcher, incl. mutual_ratio);
 //                       writes matcher.csv, optionally matches/pair_<i>_<j>.csv, and four trailing correspondence
 //                       columns (second_distance, ratio, mutual, rank)
+//   --distortion k1,k2,p1,p2,k3   lens distortion (OpenCV/ROS order; default none). TUM fr1 RGB (interpretation
+//                       of the dataset page's d0..d4): 0.2624,-0.9531,-0.0054,0.0026,1.1633
 //   --tum-frames CSV --tum-sequence DIR --intrinsics fx,fy,cx,cy   (all three together)
 //                       a TUM RGB-D sequence instead of the Bunny: frames, RGB / depth files and ground truth
 //                       T_wc from a frames.csv written by tum_trajectory_eval (paths relative to DIR); depth =
 //                       raw / 5000; the CSV is copied to <out>/frames.csv and the command line to command.txt
+//
+// SLAM mode (keyframe RGB-D SLAM: scratch_slam library; default mode is odometry, whose outputs are unchanged):
+//   --mode odometry|slam  (default odometry)
+//   --dataset-dir DIR     Bunny-format directory (NNNNNN.png / NNNNNN_depth.png / intrinsics.txt; default
+//                         <repo>/data/synthetic_bunny); slam mode reads ONLY the images and intrinsics.txt (frames
+//                         are counted from the image files; timestamp = frame index) -- never groundtruth.txt
+//   with --tum-frames/--tum-sequence/--intrinsics, slam mode reads only the frame, t_rgb (if present), rgb and depth
+//   columns of frames.csv (gt_* columns are never parsed) and does not copy the CSV.
+//   --out DIR (slam default results/runs/slam; results/benchmarks is refused) -- trajectory.txt, keyframes.txt,
+//   trajectory_states.csv, landmarks.ply, loops.csv, ba_log.csv, pose_graph_log.csv, slam_summary.json, command.txt
+//   --distortion applies in both modes; the front end / PnP flags above set SlamParams::pipeline.
+//   --no-ba --no-final-ba --no-loop-closure --no-relocalise
+//   --slam-ba-window N --slam-ba-iterations N --slam-ba-huber-px PX --slam-ba-no-depth --slam-ba-no-depth-gradient-noise
+//   --slam-ba-depth-sigma C (sigma_z = C z^2) --slam-ba-sigma-px PX
+//   --slam-kf-max-translation M --slam-kf-max-rotation DEG --slam-kf-min-inliers N --slam-kf-min-inlier-ratio R
+//   --slam-kf-min-tracked-fraction F --slam-kf-max-frames N --slam-track-min-inliers N
+//   --slam-track-min-inlier-ratio R --slam-odom-sigma-t M --slam-odom-sigma-r-deg DEG
+//   --slam-loop-min-keyframes N --slam-loop-temporal-kf N --slam-loop-temporal-s S --slam-loop-max-candidates N
+//   --slam-loop-min-score S --slam-loop-min-score-ratio R --slam-loop-min-matches N --slam-loop-min-inliers N
+//   --slam-loop-min-inlier-ratio R --slam-loop-max-rms-px PX --slam-loop-max-3d-median M
+//   --slam-loop-max-reverse-rot-deg DEG --slam-loop-max-reverse-trans M --slam-loop-consistency N
+//   --slam-loop-sigma-t M --slam-loop-sigma-r-deg DEG --slam-pg-iterations N --slam-pg-huber H
 
 #include <cmath>
 #include <cstdio>
@@ -52,9 +76,13 @@
 #include <string>
 #include <vector>
 
+#include <functional>
+
 #include "accumulate.hpp"
 #include "common.hpp"
 #include "pipeline.hpp"
+#include "slam/slam/slam_output.hpp"
+#include "slam/slam/slam_system.hpp"
 
 using namespace scratch;
 
@@ -92,6 +120,185 @@ Stat Stats(std::vector<double> v) {
   return s;
 }
 
+// --slam-* / --no-ba / ... flags (slam mode). Returns false if s is not one of them.
+bool ParseSlamFlag(const std::string &s, const std::function<std::string()> &next, SlamParams &sp) {
+  auto I = [&] { return std::stoi(next()); };
+  auto D = [&] { return std::stod(next()); };
+  if (s == "--no-ba") sp.enable_ba = false;
+  else if (s == "--no-final-ba") sp.final_ba = false;
+  else if (s == "--no-loop-closure") sp.enable_loop_closure = false, sp.loop.enabled = false;
+  else if (s == "--no-relocalise") sp.relocalise = false;
+  else if (s == "--slam-ba-window") sp.ba_window = I();
+  else if (s == "--slam-ba-iterations") sp.ba.max_iterations = I();
+  else if (s == "--slam-ba-huber-px") sp.ba.huber_px = D();
+  else if (s == "--slam-ba-no-depth") sp.ba.use_depth = false;
+  else if (s == "--slam-ba-no-depth-gradient-noise") sp.ba.depth_gradient_noise = false;
+  else if (s == "--slam-ba-depth-sigma") sp.ba.depth_sigma_coeff = D();
+  else if (s == "--slam-ba-sigma-px") sp.ba.sigma_px = D();
+  else if (s == "--slam-kf-max-translation") sp.kf_max_translation_m = D();
+  else if (s == "--slam-kf-max-rotation") sp.kf_max_rotation_deg = D();
+  else if (s == "--slam-kf-min-inliers") sp.kf_min_inliers = I();
+  else if (s == "--slam-kf-min-inlier-ratio") sp.kf_min_inlier_ratio = D();
+  else if (s == "--slam-kf-min-tracked-fraction") sp.kf_min_tracked_fraction = D();
+  else if (s == "--slam-kf-max-frames") sp.kf_max_frames = I();
+  else if (s == "--slam-track-min-inliers") sp.track_min_inliers = I();
+  else if (s == "--slam-track-min-inlier-ratio") sp.track_min_inlier_ratio = D();
+  else if (s == "--slam-odom-sigma-t") sp.odom_sigma_t_m = D();
+  else if (s == "--slam-odom-sigma-r-deg") sp.odom_sigma_r_deg = D();
+  else if (s == "--slam-loop-min-keyframes") sp.loop.min_keyframes = I();
+  else if (s == "--slam-loop-temporal-kf") sp.loop.temporal_exclusion_kf = I();
+  else if (s == "--slam-loop-temporal-s") sp.loop.temporal_exclusion_s = D();
+  else if (s == "--slam-loop-max-candidates") sp.loop.max_candidates = I();
+  else if (s == "--slam-loop-min-score") sp.loop.min_score = D();
+  else if (s == "--slam-loop-min-score-ratio") sp.loop.min_score_ratio = D();
+  else if (s == "--slam-loop-min-matches") sp.loop.min_matches = I();
+  else if (s == "--slam-loop-min-inliers") sp.loop.min_inliers = I();
+  else if (s == "--slam-loop-min-inlier-ratio") sp.loop.min_inlier_ratio = D();
+  else if (s == "--slam-loop-max-rms-px") sp.loop.max_rms_px = D();
+  else if (s == "--slam-loop-max-3d-median") sp.loop.max_3d_median_m = D();
+  else if (s == "--slam-loop-max-reverse-rot-deg") sp.loop.max_reverse_rot_deg = D();
+  else if (s == "--slam-loop-max-reverse-trans") sp.loop.max_reverse_trans_m = D();
+  else if (s == "--slam-loop-consistency") sp.loop.min_consistent_detections = I();
+  else if (s == "--slam-loop-sigma-t") sp.loop.loop_sigma_t_m = D();
+  else if (s == "--slam-loop-sigma-r-deg") sp.loop.loop_sigma_r_deg = D();
+  else if (s == "--slam-pg-iterations") sp.pose_graph.max_iterations = I();
+  else if (s == "--slam-pg-huber") sp.pose_graph.huber_loop = D();
+  else return false;
+  return true;
+}
+
+// Splits one CSV line (no quoting, as written by tum_trajectory_eval).
+std::vector<std::string> SplitCsv(const std::string &line) {
+  std::vector<std::string> r;
+  std::stringstream ss(line);
+  std::string cell;
+  while (std::getline(ss, cell, ',')) r.push_back(cell);
+  if (!line.empty() && line.back() == ',') r.push_back("");
+  return r;
+}
+
+bool ParseDistortionArg(const std::string &arg, Intrinsics &K) {
+  double d[5];
+  char tail = 0;
+  if (std::sscanf(arg.c_str(), "%lf,%lf,%lf,%lf,%lf%c", &d[0], &d[1], &d[2], &d[3], &d[4], &tail) != 5)
+    return false;
+  for (double v : d)
+    if (!std::isfinite(v)) return false;
+  K.k1 = d[0], K.k2 = d[1], K.p1 = d[2], K.p2 = d[3], K.k3 = d[4];
+  return true;
+}
+
+// --mode slam. Reads only images, intrinsics and (TUM) the frame/t_rgb/rgb/depth columns: no ground truth.
+int RunSlamMain(int argc, char **argv, const fs::path &repo, const fs::path &dataset_dir_arg, fs::path tum_frames,
+                fs::path tum_sequence, const std::string &intrinsics_arg, const std::string &distortion_arg,
+                const fs::path &out_arg, int max_frames, SlamParams sp) {
+  Intrinsics K{0, 0, 0, 0};
+  std::vector<SlamInputFrame> frames;
+  const bool tum = !tum_frames.empty() || !tum_sequence.empty() || !intrinsics_arg.empty();
+  if (!tum) {
+    fs::path ds = dataset_dir_arg.empty() ? repo / "data" / "synthetic_bunny" : dataset_dir_arg;
+    if (ds.is_relative()) ds = fs::absolute(ds);
+    std::ifstream f(ds / "intrinsics.txt");
+    double w, h;
+    if (!(f >> w >> h >> K.fx >> K.fy >> K.cx >> K.cy)) {
+      std::cerr << "cannot read " << (ds / "intrinsics.txt") << "\n";
+      return 2;
+    }
+    for (int k = 0;; ++k) {  // same naming as LoadRgbdFrame: NNNNNN.png / NNNNNN_depth.png
+      char name[32];
+      std::snprintf(name, sizeof(name), "%06d", k);
+      const fs::path rgb = ds / (std::string(name) + ".png"), depth = ds / (std::string(name) + "_depth.png");
+      if (!fs::exists(rgb) || !fs::exists(depth)) break;
+      frames.push_back({k, double(k), rgb.string(), depth.string()});
+    }
+  } else {
+    if (tum_frames.empty() || tum_sequence.empty() || intrinsics_arg.empty()) {
+      std::cerr << "--tum-frames, --tum-sequence and --intrinsics go together\n";
+      return 2;
+    }
+    if (std::sscanf(intrinsics_arg.c_str(), "%lf,%lf,%lf,%lf", &K.fx, &K.fy, &K.cx, &K.cy) != 4) {
+      std::cerr << "--intrinsics: expected fx,fy,cx,cy\n";
+      return 2;
+    }
+    if (tum_frames.is_relative()) tum_frames = repo / tum_frames;
+    if (tum_sequence.is_relative()) tum_sequence = repo / tum_sequence;
+    std::ifstream f(tum_frames);
+    std::string line;
+    if (!f || !std::getline(f, line)) {
+      std::cerr << "cannot read " << tum_frames << "\n";
+      return 2;
+    }
+    const std::vector<std::string> head = SplitCsv(line);
+    int c_frame = -1, c_t = -1, c_rgb = -1, c_depth = -1;
+    for (int c = 0; c < int(head.size()); ++c) {
+      if (head[c] == "frame") c_frame = c;
+      else if (head[c] == "t_rgb") c_t = c;
+      else if (head[c] == "rgb") c_rgb = c;
+      else if (head[c] == "depth") c_depth = c;
+    }
+    if (c_frame < 0 || c_rgb < 0 || c_depth < 0) {
+      std::cerr << tum_frames << ": needs frame, rgb and depth columns\n";
+      return 2;
+    }
+    try {
+      while (std::getline(f, line)) {
+        if (line.empty()) continue;
+        const std::vector<std::string> r = SplitCsv(line);
+        SlamInputFrame in;
+        in.index = std::stoi(r.at(size_t(c_frame)));
+        if (in.index != int(frames.size())) throw std::runtime_error("frame column is not 0, 1, 2, ...");
+        in.timestamp = c_t >= 0 ? std::stod(r.at(size_t(c_t))) : double(in.index);
+        in.rgb_path = (tum_sequence / r.at(size_t(c_rgb))).string();
+        in.depth_path = (tum_sequence / r.at(size_t(c_depth))).string();
+        frames.push_back(in);
+      }
+    } catch (const std::exception &e) {
+      std::cerr << tum_frames << ": " << e.what() << "\n";
+      return 2;
+    }
+  }
+  if (!distortion_arg.empty() && !ParseDistortionArg(distortion_arg, K)) {
+    std::cerr << "--distortion: expected 5 finite numbers k1,k2,p1,p2,k3\n";
+    return 2;
+  }
+  if (max_frames > 0 && int(frames.size()) > max_frames) frames.resize(size_t(max_frames));  // --frames 1 -> error below
+  if (frames.size() < 2) {
+    std::cerr << "slam: fewer than 2 frames\n";
+    return 2;
+  }
+  const fs::path out = out_arg.empty() ? repo / "results" / "runs" / "slam"
+                                       : (out_arg.is_absolute() ? out_arg : repo / out_arg);
+  const fs::path bench = fs::weakly_canonical(repo / "results" / "benchmarks");
+  const fs::path outc = fs::weakly_canonical(out);
+  if (std::mismatch(bench.begin(), bench.end(), outc.begin(), outc.end()).first == bench.end()) {
+    std::cerr << "slam: refusing to write inside results/benchmarks (" << out << ")\n";
+    return 2;
+  }
+  std::cout << "scratch pipeline (slam): " << frames.size() << " frames, BA " << (sp.enable_ba ? "on" : "off")
+            << " (window " << sp.ba_window << "), loop closure " << (sp.enable_loop_closure ? "on" : "off")
+            << (K.HasDistortion() ? ", distortion on" : "") << "\n";
+  SlamResult res;
+  try {
+    res = RunSlam(frames, K, sp, &std::cout);
+  } catch (const std::exception &e) {
+    std::cerr << "slam: " << e.what() << "\n";
+    return 1;
+  }
+  WriteSlamOutputs(res, out);
+  {
+    std::ofstream cmd(out / "command.txt");
+    for (int a = 0; a < argc; ++a) cmd << (a ? " " : "") << argv[a];
+    cmd << "\n";
+  }
+  const SlamStats &st = res.stats;
+  std::cout << "slam: frames " << st.frames << ", keyframes " << st.keyframes << ", landmarks " << st.landmarks
+            << ", tracked " << st.tracked << ", lost " << st.lost << ", relocalised " << st.relocalised
+            << ", BA runs " << st.ba_runs << ", loop candidates " << st.loop_candidates << ", loops accepted "
+            << st.loops_accepted << ", fused " << st.landmarks_fused << ", " << st.seconds_total << " s\n"
+            << "outputs: " << out << "\n";
+  return 0;
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -103,9 +310,17 @@ int main(int argc, char **argv) {
   int max_frames = 0;
   fs::path tum_frames, tum_sequence;
   std::string intrinsics_arg;
+  std::string distortion_arg; // --distortion k1,k2,p1,p2,k3 (empty = no distortion)
   bool export_match_details = false;
+  std::string mode = "odometry";
+  fs::path dataset_dir;
+  SlamParams slam_params;
+  bool slam_only_flag = false, odometry_only_flag = false;
+  std::string current_flag;
+  try {
   for (int a = 1; a < argc; ++a) {
     const std::string s = argv[a];
+    current_flag = s;
     auto next = [&] {
       return a + 1 < argc ? std::string(argv[++a]) : std::string();
     };
@@ -179,10 +394,23 @@ int main(int argc, char **argv) {
       tum_sequence = next();
     else if (s == "--intrinsics")
       intrinsics_arg = next();
+    else if (s == "--distortion")
+      distortion_arg = next();
+    else if (s == "--mode")
+      mode = next();
+    else if (s == "--dataset-dir")
+      dataset_dir = next();
+    else if (ParseSlamFlag(s, next, slam_params))
+      slam_only_flag = true;
     else {
       std::cerr << "unknown option " << s << "\n";
       return 2;
     }
+    if (s == "--export-match-details" || s == "--pose-gate") odometry_only_flag = true;
+  }
+  } catch (const std::exception &e) {  // std::stoi / std::stod on a bad or missing value
+    std::cerr << "bad or missing value for " << current_flag << " (" << e.what() << ")\n";
+    return 2;
   }
   if (repo.empty())
     repo = FindRepo(fs::current_path());
@@ -192,7 +420,20 @@ int main(int argc, char **argv) {
     std::cerr << "cannot find the repository root; pass --repo DIR\n";
     return 2;
   }
-  const fs::path ds = repo / "data" / "synthetic_bunny";
+  if (mode == "slam" && odometry_only_flag)
+    std::cerr << "warning: --export-match-details / --pose-gate apply to odometry mode only (ignored)\n";
+  if (mode == "odometry" && slam_only_flag)
+    std::cerr << "warning: --slam-* / --no-ba / --no-loop-closure / ... apply to --mode slam only (ignored)\n";
+  if (mode == "slam") {
+    slam_params.pipeline = params;  // the same front end / RANSAC / refinement flags as odometry
+    return RunSlamMain(argc, argv, repo, dataset_dir, tum_frames, tum_sequence, intrinsics_arg, distortion_arg,
+                       out_arg, max_frames, slam_params);
+  }
+  if (mode != "odometry") {
+    std::cerr << "--mode: expected odometry or slam\n";
+    return 2;
+  }
+  const fs::path ds = dataset_dir.empty() ? repo / "data" / "synthetic_bunny" : fs::absolute(dataset_dir);
   const bool tum = !tum_frames.empty() || !tum_sequence.empty() || !intrinsics_arg.empty();
   Intrinsics K;
   std::vector<Pose> Twc_gt;
@@ -236,6 +477,25 @@ int main(int argc, char **argv) {
       std::cerr << tum_frames << ": fewer than 2 frames\n";
       return 2;
     }
+  }
+  // --distortion k1,k2,p1,p2,k3: Brown-Conrady coefficients in OpenCV / ROS plumb_bob order, stored into K
+  // after the intrinsics are read (geometry then runs in undistorted pixel space; depth is still read at the
+  // raw pixel). For TUM freiburg1 the dataset page (cvg.cit.tum.de/data/datasets/rgbd-dataset/file_formats)
+  // lists RGB d0..d4 = 0.2624 -0.9531 -0.0054 0.0026 1.1633 (fx 517.3 fy 516.5 cx 318.6 cy 255.3) WITHOUT
+  // stating their order; we INTERPRET d0..d4 as k1 k2 p1 p2 k3 (the ROS/OpenCV order -- the calibration came
+  // from a ROS bag). The depth images are pre-registered to the raw RGB pixel grid and the depth correction
+  // factor 1.035 is already applied to the published data (not applied again here).
+  if (!distortion_arg.empty()) {
+    double d[5];
+    char tail = 0;
+    if (std::sscanf(distortion_arg.c_str(), "%lf,%lf,%lf,%lf,%lf%c", &d[0], &d[1], &d[2], &d[3], &d[4], &tail) !=
+            5 ||
+        !std::isfinite(d[0]) || !std::isfinite(d[1]) || !std::isfinite(d[2]) || !std::isfinite(d[3]) ||
+        !std::isfinite(d[4])) {
+      std::cerr << "--distortion: expected 5 finite numbers k1,k2,p1,p2,k3\n";
+      return 2;
+    }
+    K.k1 = d[0], K.k2 = d[1], K.p1 = d[2], K.p2 = d[3], K.k3 = d[4];
   }
   auto load_frame = [&](int k, RgbdFrame &frame, std::string *e) {
     return tum ? LoadRgbdFiles(tum_files[k].first, tum_files[k].second, frame, e)
