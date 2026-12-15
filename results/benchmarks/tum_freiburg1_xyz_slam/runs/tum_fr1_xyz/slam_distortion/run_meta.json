@@ -1,0 +1,27 @@
+{
+ "name": "slam_distortion",
+ "command": [
+  "/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin",
+  "--repo",
+  "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+  "--mode",
+  "slam",
+  "--tum-frames",
+  "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv",
+  "--tum-sequence",
+  "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+  "--intrinsics",
+  "517.3,516.5,318.6,255.3",
+  "--distortion",
+  "0.2624,-0.9531,-0.0054,0.0026,1.1633",
+  "--out",
+  "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz_slam/runs/slam_distortion"
+ ],
+ "exit_code": 0,
+ "wall_s": 679.7706358870018,
+ "user_cpu_s": 541.982808,
+ "sys_cpu_s": 1.726826,
+ "cpu_pct_of_one_core": 79.98427782784967,
+ "peak_rss_mb": 104.11328125,
+ "started_unix": 1797034111.4894097
+}

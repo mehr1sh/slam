@@ -1,0 +1,14 @@
+{
+ "colmap_binary": "/usr/bin/colmap",
+ "colmap_version": "COLMAP 4.2.0 (Commit be5e29168 on 2026-08-31 with CUDA)",
+ "camera": {
+  "model": "OPENCV",
+  "params_fx_fy_cx_cy_k1_k2_p1_p2": "517.3,516.5,318.6,255.3,0.2624,-0.9531,-0.0054,0.0026",
+  "refined": false
+ },
+ "commands": {
+  "feature_extractor": "/usr/bin/colmap feature_extractor --database_path /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/database.db --image_path /home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_images --ImageReader.camera_model OPENCV --ImageReader.single_camera 1 --ImageReader.camera_params 517.3,516.5,318.6,255.3,0.2624,-0.9531,-0.0054,0.0026 --FeatureExtraction.use_gpu 1 --FeatureExtraction.gpu_index 0",
+  "sequential_matcher": "/usr/bin/colmap sequential_matcher --database_path /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/database.db --SequentialMatching.overlap 10 --SequentialMatching.quadratic_overlap 1 --SequentialMatching.loop_detection 0 --FeatureMatching.use_gpu 1 --FeatureMatching.gpu_index 0",
+  "mapper": "/usr/bin/colmap mapper --database_path /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/database.db --image_path /home/mehirizz/slam_benchmarks/tum_freiburg1_xyz/colmap_images --output_path /home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/colmap/sparse --Mapper.ba_refine_focal_length 0 --Mapper.ba_refine_principal_point 0 --Mapper.ba_refine_extra_params 0"
+ }
+}

@@ -1,35 +1,71 @@
 {
- "note": "Assembled from existing result files only. Odometry and COLMAP are historical baselines, unchanged. SLAM = scratch_pipeline --mode slam (runs in tum_freiburg1_xyz_slam/runs/tum_fr1_xyz). Dense/sparse metrics vs the GT-pose RGB-D pseudo-reference (dense_tum_gt_reference_eval_only.ply). COLMAP aligned by trajectory Sim(3) (all frames); the excl-758 rows are diagnostic only.",
+ "note": "Assembled from existing result files only; nothing re-run. Revised after the 2026-12-12 audit (report.md section 10). Odometry and the benchmark COLMAP model are historical baselines, unchanged. SLAM = scratch_pipeline --mode slam (tum_freiburg1_xyz_slam/runs/tum_fr1_xyz/slam_default). colmap_project = the user's independently configured COLMAP 4.2.0 project (/home/mehirizz/colmap_projects/tum), trajectory only (no dense reconstruction exists for it). Use Sim(3) rows to compare across methods (COLMAP is scale-free). Dense/sparse metrics are vs the GT-pose RGB-D pseudo-reference. Pre-audit outputs are kept in evaluation/three_way/historical_pre_audit_2026-12-12/.",
+ "chamfer_definition": "'Chamfer' here = mean(min(d(a->B), 1 m)) + mean(min(d(b->A), 1 m)): the SUM of the two directional means, each distance capped at max_dist = 1 m (src/recon/cloud_compare.cpp:315,331). It is not the half-sum used by some papers (that is chamfer_half_sum_of_means), and the 1 m cap makes it saturate for grossly misaligned clouds (47% of reference points are capped for the historical COLMAP dense cloud), so large values are lower bounds.",
  "trajectory": {
   "odometry (SE3)": {
    "rmse_m": 0.05786479652718776,
    "median_m": 0.05324169730423291,
    "max_m": 0.10696315299984718,
-   "n": 788
+   "n": 788,
+   "valid_for_fair_comparison": true
+  },
+  "odometry (Sim3)": {
+   "rmse_m": 0.05736338001843225,
+   "median_m": 0.051845527460654156,
+   "max_m": 0.11301778337513546,
+   "n": 788,
+   "scale": 0.9587041311052334,
+   "source": "evaluation/colmap_project/evaluation.json",
+   "valid_for_fair_comparison": true
   },
   "slam_default (SE3)": {
    "rmse_m": 0.01730552700455018,
    "median_m": 0.012635896743729417,
    "max_m": 0.07276873680691895,
-   "n": 788
+   "n": 788,
+   "valid_for_fair_comparison": true
+  },
+  "slam_default (Sim3)": {
+   "rmse_m": 0.01658243355193438,
+   "median_m": 0.011948586350622403,
+   "max_m": 0.06728464906849047,
+   "n": 788,
+   "scale": 1.0275221729577932,
+   "source": "evaluation/colmap_project/evaluation.json",
+   "valid_for_fair_comparison": true
   },
   "slam_distortion (SE3)": {
    "rmse_m": 0.016130786486318185,
    "median_m": 0.011200674615304874,
    "max_m": 0.047613809004349646,
-   "n": 788
+   "n": 788,
+   "valid_for_fair_comparison": true
   },
-  "colmap (Sim3, all frames)": {
+  "colmap_project (Sim3, all frames)": {
+   "rmse_m": 0.01866787692524406,
+   "median_m": 0.012938371378794484,
+   "max_m": 0.06319086538374685,
+   "n": 788,
+   "scale": 0.046269443197028644,
+   "source": "evaluation/colmap_project/evaluation.json",
+   "valid_for_fair_comparison": true,
+   "validity_note": "User's independently configured COLMAP project: per-image SIMPLE_RADIAL, focal + radial refined."
+  },
+  "colmap_benchmark_historical (Sim3, all frames)": {
    "rmse_m": 0.14317322847222355,
    "median_m": 0.09715301279246963,
    "max_m": 2.208471835976301,
-   "n": 788
+   "n": 788,
+   "valid_for_fair_comparison": false,
+   "validity_note": "INVALID for a fair COLMAP comparison: benchmark COLMAP model built with a misconfigured camera (OPENCV without fr1 k3 = 1.1633, intrinsic refinement disabled; tum_freiburg1_xyz/scripts/colmap_baseline.py:33,83-84,91-92). Kept as historical."
   },
-  "colmap (Sim3, excl. frame 758, diagnostic)": {
+  "colmap_benchmark_historical (Sim3, excl. frame 758, diagnostic)": {
    "rmse_m": 0.09433491175017432,
    "median_m": 0.05214641363619564,
    "max_m": 0.30221931199058016,
-   "n": 787
+   "n": 787,
+   "valid_for_fair_comparison": false,
+   "validity_note": "INVALID for a fair COLMAP comparison: benchmark COLMAP model built with a misconfigured camera (OPENCV without fr1 k3 = 1.1633, intrinsic refinement disabled; tum_freiburg1_xyz/scripts/colmap_baseline.py:33,83-84,91-92). Kept as historical."
   }
  },
  "slam_runs": {
@@ -246,7 +282,8 @@
    "precision_5cm": 0.660935663,
    "recall_5cm": 0.78093873,
    "fscore_5cm": 0.715943441,
-   "ref_voxels_covered": 0.310367066
+   "ref_voxels_covered": 0.310367066,
+   "valid_for_fair_comparison": true
   },
   "slam_default": {
    "source": "evaluation/compare/tum_dense_slam__vs_gtref.json",
@@ -257,9 +294,10 @@
    "precision_5cm": 0.889547929,
    "recall_5cm": 0.850468267,
    "fscore_5cm": 0.869569245,
-   "ref_voxels_covered": 0.309801886
+   "ref_voxels_covered": 0.309801886,
+   "valid_for_fair_comparison": true
   },
-  "colmap (Sim3, all frames)": {
+  "colmap_benchmark_historical dense (Sim3, all frames)": {
    "source": "evaluation/compare/tum_dense_colmap_sim3_all__vs_gtref.json",
    "n_points": 673450,
    "accuracy_median_m": 0.324490865,
@@ -268,9 +306,11 @@
    "precision_5cm": 0.00465958869,
    "recall_5cm": 0.00777964006,
    "fscore_5cm": 0.00582832321,
-   "ref_voxels_covered": 8.32710277e-05
+   "ref_voxels_covered": 8.32710277e-05,
+   "valid_for_fair_comparison": false,
+   "validity_note": "INVALID for a fair COLMAP comparison: benchmark COLMAP model built with a misconfigured camera (OPENCV without fr1 k3 = 1.1633, intrinsic refinement disabled; tum_freiburg1_xyz/scripts/colmap_baseline.py:33,83-84,91-92). Kept as historical."
   },
-  "colmap (Sim3, excl. 758, diagnostic)": {
+  "colmap_benchmark_historical dense (Sim3, excl. 758, diagnostic)": {
    "source": "evaluation/compare/tum_dense_colmap_sim3_excl758_diagnostic__vs_gtref.json",
    "n_points": 673450,
    "accuracy_median_m": 0.10830581,
@@ -279,7 +319,9 @@
    "precision_5cm": 0.247863984,
    "recall_5cm": 0.0846512007,
    "fscore_5cm": 0.126201658,
-   "ref_voxels_covered": 0.00977814472
+   "ref_voxels_covered": 0.00977814472,
+   "valid_for_fair_comparison": false,
+   "validity_note": "INVALID for a fair COLMAP comparison: benchmark COLMAP model built with a misconfigured camera (OPENCV without fr1 k3 = 1.1633, intrinsic refinement disabled; tum_freiburg1_xyz/scripts/colmap_baseline.py:33,83-84,91-92). Kept as historical."
   }
  },
  "sparse": {
@@ -292,9 +334,10 @@
    "precision_5cm": 0.998981555,
    "recall_5cm": 0.150608942,
    "fscore_5cm": 0.261755042,
-   "ref_voxels_covered": 0.00473581824
+   "ref_voxels_covered": 0.00473581824,
+   "valid_for_fair_comparison": true
   },
-  "colmap (Sim3, all frames)": {
+  "colmap_benchmark_historical sparse (Sim3, all frames)": {
    "source": "evaluation/compare/tum_sparse_colmap_sim3_all__vs_gtref.json",
    "n_points": 38043,
    "accuracy_median_m": 0.321062922,
@@ -303,9 +346,11 @@
    "precision_5cm": 0.0206608312,
    "recall_5cm": 0.0575296498,
    "fscore_5cm": 0.0304029433,
-   "ref_voxels_covered": 0.000299421355
+   "ref_voxels_covered": 0.000299421355,
+   "valid_for_fair_comparison": false,
+   "validity_note": "INVALID for a fair COLMAP comparison: benchmark COLMAP model built with a misconfigured camera (OPENCV without fr1 k3 = 1.1633, intrinsic refinement disabled; tum_freiburg1_xyz/scripts/colmap_baseline.py:33,83-84,91-92). Kept as historical."
   },
-  "colmap (Sim3, excl. 758, diagnostic)": {
+  "colmap_benchmark_historical sparse (Sim3, excl. 758, diagnostic)": {
    "source": "evaluation/compare/tum_sparse_colmap_sim3_excl758_diagnostic__vs_gtref.json",
    "n_points": 38043,
    "accuracy_median_m": 0.126054365,
@@ -314,7 +359,12 @@
    "precision_5cm": 0.252687748,
    "recall_5cm": 0.185568599,
    "fscore_5cm": 0.21398851,
-   "ref_voxels_covered": 0.00430706103
+   "ref_voxels_covered": 0.00430706103,
+   "valid_for_fair_comparison": false,
+   "validity_note": "INVALID for a fair COLMAP comparison: benchmark COLMAP model built with a misconfigured camera (OPENCV without fr1 k3 = 1.1633, intrinsic refinement disabled; tum_freiburg1_xyz/scripts/colmap_baseline.py:33,83-84,91-92). Kept as historical."
   }
- }
+ },
+ "not_available": [
+  "Dense and sparse cloud metrics for colmap_project: it has no dense reconstruction, and its sparse cloud has not been evaluated (needs an approved rerun/evaluation)."
+ ]
 }

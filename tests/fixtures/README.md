@@ -10,8 +10,10 @@ are copies of archived runs, and every data directory is checked against its SHA
 | file | what it is | read by |
 |---|---|---|
 | `baseline_pairs.csv` | the three locked frame pairs (Bunny 0→1, TUM fr1/xyz stride-4 46→47 and 73→74): image paths, intrinsics, ground truth, the export each is cross-checked against | `scratch_baseline` (CTest `scratch_baseline_lock`), `test_baseline` |
-| `baseline_expected.csv` | Stage-1 numeric lock of those pairs (the earlier M0 / Stage-2 front end, 17 significant digits) | `scratch_baseline_lock` |
-| `baseline_expected_gate.csv` | Stage-2 lock of the pose-validity gate on the same pairs | `scratch_baseline_lock` |
+| `baseline_expected.csv` | Stage-1 numeric lock of those pairs (the earlier M0 / Stage-2 front end, 17 significant digits). **Historical: before the RansacPnP refit guard** (kept unchanged) | — (history) |
+| `baseline_expected_gate.csv` | Stage-2 lock of the pose-validity gate on the same pairs. **Historical: before the refit guard** | — (history) |
+| `baseline_expected_refit_guard.csv` | Same lock after the RansacPnP refit guard (a DLT refit that loses RANSAC support is rejected). Identical to `baseline_expected.csv` except `tum_xyz_stride4_46_47` (13 -> 52 inliers, 22.2 deg -> 1.47 deg) | `scratch_baseline_lock` |
+| `baseline_expected_gate_refit_guard.csv` | Gate lock after the refit guard; only `tum_xyz_stride4_46_47` changed (rejected -> accepted) | `scratch_baseline_lock` |
 | `baseline_trajectories.csv`, `baseline_trajectories_gate.csv` | raw-ATE locks of 7 + 6 frozen runs (tolerance 1e-6 m) | `tools/pipeline_analysis/run_baseline.sh` step 4 |
 | `stage3_pairs.csv` | pair list of the matcher and integration experiments | `scratch_experiments --fixtures` |
 

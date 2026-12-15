@@ -1,5 +1,7 @@
 # TUM RGB-D freiburg1_xyz: production RGB-D odometry benchmark, with COLMAP as an RGB-only baseline
 
+> **Correction (2026-12 audits).** The COLMAP results in this report (Sim(3) ATE 14.32 cm and everything derived from it) come from a misconfigured run: an OPENCV camera model without the TUM fr1 k3 term, with intrinsics refinement disabled (`colmap/colmap_config.json`, `scripts/colmap_baseline.py`). They are kept unchanged as a historical record but are **not a valid COLMAP result**. A correctly configured COLMAP model on the same frames reaches 1.87 cm Sim(3) ATE (`../reconstruction/report.md` section 10). The RGB-D odometry results in this report are unaffected; they were independently reproduced (`docs/BENCHMARKS.md`).
+
 Every number here comes from files in this directory. Labels used throughout:
 
 - **RGB-D** marks the production odometry pipeline, aligned with rigid **SE(3)** (no scale).

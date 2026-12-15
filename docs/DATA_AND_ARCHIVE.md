@@ -40,8 +40,12 @@ accept any path, e.g. `--tum-sequence "$SLAM_TUM_ROOT/rgbd_dataset_freiburg1_xyz
 No test or lock reads the TUM images otherwise: the tracked fixtures hold the frozen exports.
 
 Frame lists for the production pipeline (`--tum-frames`) are the `frames.csv` files of evaluator runs. The
-stride-4 list is tracked with the frozen TUM export: `tests/fixtures/stage1_tum_exports/rgbd_dataset_freiburg1_xyz/n100_stride4/frames.csv`; others are in the archived runs
+stride-4 list is tracked with the frozen TUM export: `tests/fixtures/stage1_tum_exports/rgbd_dataset_freiburg1_xyz/n100_stride4/frames.csv`.
+The full fr1_xyz association used by every December 2026 benchmark (792 frames, written by
+`results/benchmarks/tum_freiburg1_xyz/scripts/associate.py`) is tracked as
+`results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv`; older lists are in the archived runs
 (e.g. `archive/2026-11-04_main/output/scratch/rgbd_dataset_freiburg1_xyz/full/frames.csv`).
+SLAM mode reads only the `frame`, `t_rgb`, `rgb` and `depth` columns; the `gt_*` columns are for evaluation.
 Intrinsics for freiburg1: `--intrinsics 517.3,516.5,318.6,255.3`.
 
 **Do not run the reference `slam_trajectory_test` on `data/synthetic_bunny` directly**: it writes its
@@ -56,6 +60,9 @@ does), or use `slam_trajectory_test_main_icp --out-dir DIR` (main's version).
 | `results/archive/integration_2026-11/` | the final integration analysis behind the production defaults, its timing file and raw CSVs (see its README; the interpretation is in `docs/components/pipeline.md`, "Production defaults (T0) and why") |
 | `results/reports/figures/`, `results/blender/`, `results/benchmarks/rgbd_icp/` | the teammate's figures, the Blender scene (Blender 5.2; needs Blender 5.x) and the ICP benchmark output |
 | `results/reports/diagnostics/` | reference-pipeline diagnostic reports |
+| `results/benchmarks/tum_freiburg1_xyz/`, `tum_freiburg1_xyz_slam/`, `reconstruction/` | the December 2026 benchmarks (odometry runtime and accuracy; SLAM ablations; sparse and dense reconstruction). Index, reproduction and caveats: `docs/BENCHMARKS.md`. Their raw run directories are kept outside the repository in `~/slam_benchmarks/`; the COLMAP feature database `tum_freiburg1_xyz/colmap/database.db` (296 MB) is excluded from Git and rebuilt by `scripts/colmap_baseline.py` |
+| `experiments/baselines/` | report, scripts and figures of the November 2026 external baselines (ORB-SLAM3, COLMAP, TSDF fusion); the multi-GB working outputs stay outside Git (its `.gitignore`) |
+| `docs/report/` | the research progress report: LaTeX source, bibliography, figure, and the compiled `main.pdf` (LaTeX build products are ignored) |
 
 ## Archive (outside Git)
 

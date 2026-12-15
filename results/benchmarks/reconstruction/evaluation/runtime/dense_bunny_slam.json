@@ -1,0 +1,25 @@
+{
+ "command": [
+  "/tmp/claude-1000/s/065377488463/scratchpad/build_recon/scratch_reconstruct",
+  "--poses",
+  "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz_slam/runs/bunny/slam_default/trajectory.txt",
+  "--pose-source",
+  "slam",
+  "--dataset-dir",
+  "/home/mehirizz/IIITH/RRC/slam/integration-teammate/data/synthetic_bunny",
+  "--voxel-size",
+  "0.002",
+  "--depth-min",
+  "0.3",
+  "--depth-max",
+  "3.0",
+  "--out",
+  "/home/mehirizz/slam_benchmarks/reconstruction/dense/dense_bunny_slam"
+ ],
+ "exit_code": 0,
+ "wall_s": 0.268,
+ "user_cpu_s": 0.264,
+ "sys_cpu_s": 0.003,
+ "peak_rss_mb": 16.9,
+ "started_unix": 1797036951.1
+}

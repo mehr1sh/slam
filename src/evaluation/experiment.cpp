@@ -184,13 +184,27 @@ RansacTrace TraceRansacPnP(const std::vector<Eigen::Vector3d> &X, const std::vec
   for (int k = 0; k < n; ++k)
     if (best_mask[k]) in.push_back(k);
   const PnPResult refit = solvePnPDLT(Select(X, in), Select(uv, in), K);
-  tr.refit_ok = refit.ok;
-  tr.R_refit = refit.ok ? refit.R : tr.R_sample;
-  tr.t_refit = refit.ok ? refit.t : tr.t_sample;
-  const std::vector<double> res = Residuals(X, uv, tr.R_refit, tr.t_refit, K);
-  tr.refit_mask.assign(n, false);
-  for (int k = 0; k < n; ++k)
-    if (res[k] < params.threshold_px) tr.refit_mask[k] = true, ++tr.refit_inliers;
+  tr.refit_ok = refit.ok && refit.R.allFinite() && refit.t.allFinite();
+  tr.R_refit = tr.refit_ok ? refit.R : tr.R_sample;
+  tr.t_refit = tr.refit_ok ? refit.t : tr.t_sample;
+  double refit_sum = 0;
+  {
+    const std::vector<double> res = Residuals(X, uv, tr.R_refit, tr.t_refit, K);
+    tr.refit_mask.assign(n, false);
+    for (int k = 0; k < n; ++k)
+      if (res[k] < params.threshold_px) tr.refit_mask[k] = true, ++tr.refit_inliers, refit_sum += res[k];
+  }
+  // acceptance rule of RansacPnP: the refit replaces the sample model unless the sample model scores better
+  // (more inliers, or as many with a smaller residual sum)
+  const bool sample_better = best_inl > tr.refit_inliers || (best_inl == tr.refit_inliers && best_sum < refit_sum);
+  tr.refit_accepted = tr.refit_ok && !sample_better;
+  tr.R_final = tr.refit_accepted ? tr.R_refit : tr.R_sample;
+  tr.t_final = tr.refit_accepted ? tr.t_refit : tr.t_sample;
+  if (tr.refit_accepted) {
+    tr.final_mask = tr.refit_mask, tr.final_inliers = tr.refit_inliers;
+  } else {
+    tr.final_mask = best_mask, tr.final_inliers = best_inl;
+  }
   return tr;
 }
 
@@ -202,8 +216,8 @@ bool TraceMatches(const RansacTrace &t, const PairResult &r) {
   if (!t.ok) return true;
   int ransac_inliers = 0;
   for (bool b : r.ransac_mask) ransac_inliers += b;
-  return t.R_refit == r.R_linear && t.t_refit == r.t_linear && t.refit_mask == r.ransac_mask &&
-         t.refit_inliers == ransac_inliers && t.sample_inliers == r.pnp_best_sample_inliers;
+  return t.R_final == r.R_linear && t.t_final == r.t_linear && t.final_mask == r.ransac_mask &&
+         t.final_inliers == ransac_inliers && t.sample_inliers == r.pnp_best_sample_inliers;
 }
 
 // ---------------------------------------------------------------- diagnostics

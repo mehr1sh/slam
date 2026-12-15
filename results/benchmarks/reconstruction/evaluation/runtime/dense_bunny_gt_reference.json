@@ -1,0 +1,25 @@
+{
+ "command": [
+  "/tmp/claude-1000/s/065377488463/scratchpad/build_recon/scratch_reconstruct",
+  "--poses",
+  "/home/mehirizz/IIITH/RRC/slam/integration-teammate/data/synthetic_bunny/groundtruth.txt",
+  "--pose-source",
+  "gt",
+  "--dataset-dir",
+  "/home/mehirizz/IIITH/RRC/slam/integration-teammate/data/synthetic_bunny",
+  "--voxel-size",
+  "0.002",
+  "--depth-min",
+  "0.3",
+  "--depth-max",
+  "3.0",
+  "--out",
+  "/home/mehirizz/slam_benchmarks/reconstruction/dense/dense_bunny_gt_reference"
+ ],
+ "exit_code": 0,
+ "wall_s": 0.263,
+ "user_cpu_s": 0.258,
+ "sys_cpu_s": 0.004,
+ "peak_rss_mb": 16.3,
+ "started_unix": 1797036951.7
+}

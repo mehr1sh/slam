@@ -25,10 +25,14 @@
 //   --ranked-matcher, --match-mutual, --match-ratio R, --match-max-level-diff N, --match-rank,
 //   --match-same-location-radius PX, --match-mutual-location-aware, --matcher-config ID
 //                         matcher options as in scratch_pipeline (all off by default)
+//   --export-informational NAME   (repeatable) the fixture's comparison with its frozen historical export is
+//                         still run and printed but does not count as a mismatch -- for exports produced before an
+//                         intentional algorithm change (e.g. the RansacPnP refit guard changed tum_xyz_stride4_46_47)
 // Exit status: 0 all fixtures match; 1 a mismatch or error; 77 the comparison passed for every
 // fixture whose data exists, but some fixture's images are missing (e.g. the TUM sequence is
 // not downloaded) -- ctest reports that as skipped.
 
+#include <algorithm>
 #include <cstdio>
 #include <iostream>
 
@@ -41,6 +45,7 @@ using namespace scratch::baseline;
 int main(int argc, char **argv) {
   fs::path repo, fixtures_csv, expected_csv, out_arg, write_expected, expected_gate_csv, write_expected_gate;
   std::string only;
+  std::vector<std::string> export_informational;
   std::vector<fs::path> ate_runs;
   double ate_expected = NAN;
   std::vector<uint32_t> seeds;
@@ -58,6 +63,7 @@ int main(int argc, char **argv) {
     else if (s == "--expected") expected_csv = next();
     else if (s == "--out") out_arg = next();
     else if (s == "--only") only = next();
+    else if (s == "--export-informational") export_informational.push_back(next());
     else if (s == "--write-expected") write_expected = next();
     else if (s == "--expected-gate") expected_gate_csv = next();
     else if (s == "--write-expected-gate") write_expected_gate = next();
@@ -300,9 +306,12 @@ int main(int argc, char **argv) {
                     d.tolerance);
     }
     const ExportCheck ec = CheckAgainstExport(m, fx, repo);
+    const bool export_info_only =
+        std::find(export_informational.begin(), export_informational.end(), fx.name) != export_informational.end();
     if (ec.available) {
-      std::printf("  existing export %s pair %d: %s (%zu fields compared)\n", fx.export_dir.c_str(), fx.export_pair,
-                  ec.problems.empty() ? "reproduced" : "NOT reproduced", ec.compared.size());
+      std::printf("  existing export %s pair %d: %s (%zu fields compared)%s\n", fx.export_dir.c_str(), fx.export_pair,
+                  ec.problems.empty() ? "reproduced" : "NOT reproduced", ec.compared.size(),
+                  export_info_only ? " [informational: historical export predates an intentional change]" : "");
       for (const auto &p : ec.problems) std::printf("    %s\n", p.c_str());
     } else if (!fx.export_dir.empty()) {
       std::printf("  existing export %s: not available (skipped)\n", fx.export_dir.c_str());
@@ -326,7 +335,7 @@ int main(int argc, char **argv) {
     for (size_t p = 0; p < ec.problems.size(); ++p) j << (p ? ", " : "") << "\"" << ec.problems[p] << "\"";
     j << "]}\n    }";
     json_entries.push_back(j.str());
-    mismatches += ec.available && !ec.problems.empty();
+    mismatches += ec.available && !ec.problems.empty() && !export_info_only;
     measured.push_back(m);
   }
 

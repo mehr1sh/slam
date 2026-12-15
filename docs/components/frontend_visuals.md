@@ -69,7 +69,7 @@ be followed across stages. It is local to one frame and is not a physical track 
 order is level-first (level 0, then level 1, and so on), so indices are not a global Harris ranking
 across scales.
 
-**CTest.** `feature_audit_pair_0_1` runs `feature_audit --repo <source dir>` (`CMakeLists.txt:124-127`).
+**CTest.** `feature_audit_pair_0_1` runs `feature_audit --repo <source dir>` (`CMakeLists.txt`).
 It therefore rewrites the tracked CSVs and `config.txt` in
 `results/reports/figures/frontend/pair_0_1/` whenever `ctest` runs.
 

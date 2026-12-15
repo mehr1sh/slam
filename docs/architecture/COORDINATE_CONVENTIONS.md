@@ -10,7 +10,7 @@ root. Section 12 lists every place where two components differ.
 | Symbol | Meaning | Where defined |
 |---|---|---|
 | (u, v) | pixel coordinates: u = column (x, right), v = row (y, down), origin at the top-left pixel | `include/slam/features/types.hpp:13-23, 35` |
-| K = (fx, fy, cx, cy) | pinhole intrinsics, no skew, no distortion | `include/slam/pipeline/projection.hpp:5-8` |
+| K = (fx, fy, cx, cy) | pinhole intrinsics, no skew; optional Brown-Conrady coefficients k1, k2, p1, p2, k3 (default zero) | `include/slam/pipeline/projection.hpp:5-8` |
 | Z | depth in metres = raw 16-bit value / 5000 | `include/slam/pipeline/frontend.hpp:41`, `src/pipeline/frontend.cpp:139` |
 | X_i | 3D point in the camera frame of image i (metres) | `include/slam/pipeline/frontend.hpp:90-91` |
 | `Pose {R, t}` | rigid transform with X_b = R X_a + t | `include/slam/pipeline/common.hpp:27-30` |
@@ -70,7 +70,11 @@ Stored as four doubles (`include/slam/pipeline/projection.hpp:6-8`); never as a 
 K^-1 is applied component-wise (`src/pipeline/pnp.cpp:21`, `src/pipeline/pipeline.cpp:78-81`).
 Source: Bunny `data/synthetic_bunny/intrinsics.txt` read as `width height fx fy cx cy`
 (`apps/pipeline_main.cpp:201-203`); TUM `--intrinsics fx,fy,cx,cy` (`apps/pipeline_main.cpp:210`).
-No distortion model exists (`include/slam/pipeline/projection.hpp:5`).
+Lens distortion is optional (`--distortion k1,k2,p1,p2,k3`, OpenCV/ROS order; `include/slam/pipeline/lens_distortion.hpp`).
+When it is set, every keypoint is undistorted once, immediately after detection; matching geometry, PnP, RANSAC,
+LM refinement and SLAM bundle adjustment then work in undistorted pinhole pixels, while depth is still read at the
+raw (distorted) pixel because TUM depth is registered to the distorted RGB raster. With zero coefficients the
+undistortion is an exact identity.
 
 ## 5. Depth and back-projection
 
@@ -264,8 +268,31 @@ Their native output direction is the **opposite** of the production PnP.
 | 9 | Quaternion order | files and production helpers (x, y, z, w) (`include/slam/pipeline/common.hpp:32, 51`) | Eigen and Blender constructors (w, x, y, z) | handled correctly at each call site checked (Section 8) |
 | 10 | Quaternion sign | production forces w >= 0 (`include/slam/pipeline/common.hpp:69`) | `icp_sequence` writes Eigen's quaternion unchanged (`experiments/rgbd_icp/apps/icp_sequence.cpp:191-193`) | same rotation, possibly opposite sign in files |
 | 11 | Timestamp column | `trajectory.txt` writes the frame index (`apps/pipeline_main.cpp:485`), also in TUM mode | TUM tools expect real timestamps equal to `t_rgb` (`tools/evaluation/tum_metrics.py:117`) | `trajectory.txt` of a TUM run is not directly usable by TUM timestamp-based tools; `frames.csv` (copied to the output) holds the timestamps |
-| 12 | Lens distortion | production: none (`include/slam/pipeline/projection.hpp:5`) | TUM freiburg1 has non-zero distortion (`reference/opencv_slambook2/src/dataset/tum.cpp:127`) | ignored on TUM freiburg1 data |
+| 12 | Lens distortion | production: opt-in `--distortion` (default off) | TUM freiburg1 has non-zero distortion (`reference/opencv_slambook2/src/dataset/tum.cpp:127`) | ignored on TUM freiburg1 data unless `--distortion` is given (measured effect on fr1_xyz: about 0.04 px median reprojection error) |
 | 13 | Per-pair translation error | production: ||t(T_{j<-i},gt) - t(T_{j<-i},est)|| (`apps/pipeline_main.cpp:349`) | RPE: ||t((Q^-1 Q')^-1 (P^-1 P'))|| (`tools/evaluation/tum_metrics.py:200-206`, `experiments/rgbd_icp/apps/icp_sequence.cpp:197-200`) | different quantities; numbers are not interchangeable |
 | 14 | Rotation-error formula | acos of trace (`include/slam/pipeline/common.hpp:45-48`) | log-map norm (`experiments/rgbd_icp/src/rgbd_icp.cpp:43`); quaternion difference in Blender (`visualization/scripts/build_scene.py:276-277`) | same geodesic angle, numerically different near 0 and 180 degrees |
 | 15 | Name "R_cw" | renderer names the camera-to-world rotation `R_cw` (`reference/opencv_slambook2/src/render/trajectory.cpp:38-45`) | everywhere else T_cw is world-to-camera (`results/reports/diagnostics/transform_convention.md`, production `T_wc`) | naming only; the stored pose is T_wc |
 | 16 | Bunny RGB channel order | `data/synthetic_bunny/README.md` says "BGR as written by OpenCV" | the PNG files are standard RGB (colour type 2) and production reads them as R, G, B (`src/pipeline/frontend.cpp:47-49`); `rgbd_icp` reads through `cv::imread` (BGR) and uses the BGR converter (`experiments/rgbd_icp/src/rgbd_icp.cpp:504-505, 513-514`) | both paths compute the same grey values; only the README wording is misleading |
+
+## 13. SLAM back end (`--mode slam`, `include/slam/slam/`)
+
+| Quantity | Meaning | Code |
+|---|---|---|
+| `Pose{R, t}` | maps frame a to frame b: X_b = R X_a + t | `include/slam/slam/se3.hpp` |
+| `Keyframe::Twc` | camera -> world; keyframe 0 is the identity (no ground truth is read) | `src/slam/slam_system.cpp` (`RunSlam`) |
+| `Tcw` | `Inverse(Twc)`; used to move world landmarks into a camera | `src/slam/tracking.cpp` (`TrackAgainstKeyframe`) |
+| `FrameRecord::T_ref_c` | current camera -> reference keyframe; `FrameTwc = Twc_ref * T_ref_c` | `src/slam/map.cpp` (`Map::FrameTwc`) |
+| PnP result in tracking | T_{cur<-ref} (X in the reference camera, uv in the current image) | `src/slam/tracking.cpp` |
+| New keyframe pose | `Twc_ref * Inverse(T_{cur<-ref})` | `src/slam/slam_system.cpp` |
+| `Landmark::Xw` | world point; created as `Twc_kf * X_kf` | `src/slam/map.cpp`, `src/slam/slam_system.cpp` |
+| Loop measurement | `T_cand_query = Inverse(T_{query<-cand})` from the forward PnP | `src/slam/loop_closure.cpp` (`VerifyCandidate`) |
+| Pose-graph edge (i, j) | `T_ij = Inverse(Twc_i) * Twc_j`; loop edges have i = candidate, j = query | `src/slam/loop_closure.cpp`, `src/slam/slam_system.cpp` |
+| Pose-graph residual | `Log(Inverse(T_ij) * Inverse(Twc_i) * Twc_j)`, right perturbation `Twc * Exp(d)` | `src/slam/pose_graph.cpp` |
+| BA pose variable | `Tcw` with left update `Exp(d) * Tcw` (`LeftUpdate`, first order in translation); Twc written back | `src/slam/bundle_adjustment.cpp`, `src/slam/se3.cpp` |
+| Correction after a loop | each keyframe gets its new Twc; each landmark moves rigidly with its reference keyframe; non-keyframes follow through `T_ref_c` | `src/slam/map.cpp` (`ApplyKeyframeCorrections`) |
+| `trajectory.txt` (SLAM) | `t_rgb tx ty tz qx qy qz qw` of Twc for every frame (real TUM timestamps; Bunny: frame index) | `src/slam/slam_output.cpp` (`TumLine`) |
+
+These conventions were checked numerically in the 2026-12 audit (composition, inverse, Exp/Log round trips,
+quaternion order, PnP direction, pose-graph Jacobians), with agreement to about 1e-15 (1e-9 for the finite-difference
+Jacobians). Note the difference from odometry (Section 7): the SLAM world frame is the first camera, not the first
+ground-truth pose, so unaligned errors of the two modes are not comparable; aligned ATE is.

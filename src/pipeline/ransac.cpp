@@ -105,12 +105,25 @@ RansacPnPResult RansacPnP(const std::vector<Eigen::Vector3d> &X, const std::vect
     return out;
   }
   out.best_sample_inliers = best.inliers;
-  // refit the scratch DLT on all inliers of the best model
+  // Refit the scratch DLT on all inliers of the best model, then score the refit with exactly the rule that
+  // selected the sample model (Score: more inliers; ties -> smaller residual sum). The refit replaces the
+  // sample model only if it is not worse by that rule. A refit that loses support (on TUM fr1_xyz 46->47,
+  // seed 12345: a 52-inlier sample collapsed to 13 inliers and a 22 deg pose) or that is degenerate /
+  // non-finite is rejected, and the best sample model is returned. Same idea as RansacEssential's guard.
   const std::vector<int> in = MaskIndices(best_mask);
   const PnPResult refit = solvePnPDLT(Select(X, in), Select(uv, in), K);
-  out.refit_used = refit.ok;
-  out.R = refit.ok ? refit.R : bestR;
-  out.t = refit.ok ? refit.t : bestt;
+  out.R = bestR;
+  out.t = bestt;
+  if (refit.ok && refit.R.allFinite() && refit.t.allFinite()) {
+    const Score refit_score = Evaluate(ReprojectionResiduals(X, uv, refit.R, refit.t, K), params.threshold_px);
+    out.refit_inliers = refit_score.inliers;
+    if (!best.better_than(refit_score)) {
+      out.R = refit.R;
+      out.t = refit.t;
+      out.refit_used = true;
+    }
+  }
+  // the returned pose, residuals and mask always belong to the same model
   out.residual_px = ReprojectionResiduals(X, uv, out.R, out.t, K);
   out.num_inliers = Evaluate(out.residual_px, params.threshold_px, &out.inlier_mask).inliers;
   out.ok = true;

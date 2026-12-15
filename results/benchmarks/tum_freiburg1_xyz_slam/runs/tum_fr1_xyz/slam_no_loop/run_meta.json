@@ -1,0 +1,26 @@
+{
+ "name": "slam_no_loop",
+ "command": [
+  "/tmp/claude-1000/s/065377488463/scratchpad/slam_bench_bin",
+  "--repo",
+  "/home/mehirizz/IIITH/RRC/slam/integration-teammate",
+  "--mode",
+  "slam",
+  "--tum-frames",
+  "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/benchmarks/tum_freiburg1_xyz/dataset/frames.csv",
+  "--tum-sequence",
+  "/home/mehirizz/datasets/tum/rgbd_dataset_freiburg1_xyz",
+  "--intrinsics",
+  "517.3,516.5,318.6,255.3",
+  "--no-loop-closure",
+  "--out",
+  "/home/mehirizz/slam_benchmarks/tum_freiburg1_xyz_slam/runs/slam_no_loop"
+ ],
+ "exit_code": 0,
+ "wall_s": 600.0440260460018,
+ "user_cpu_s": 471.377943,
+ "sys_cpu_s": 1.5419749999999999,
+ "cpu_pct_of_one_core": 78.81420320377359,
+ "peak_rss_mb": 100.953125,
+ "started_unix": 1797034111.5680077
+}

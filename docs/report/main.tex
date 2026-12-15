@@ -1,0 +1,505 @@
+\documentclass[conference,10pt]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+
+\sisetup{detect-all}
+\newcommand{\SE}{\mathrm{SE}(3)}
+\newcommand{\SO}{\mathrm{SO}(3)}
+\newcommand{\Sim}{\mathrm{Sim}(3)}
+\newcommand{\T}[2]{\mathbf{T}_{#1#2}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+% Switch to true once COLMAP results are added to colmap_results.tex.
+\newif\ifcolmapresultsavailable
+\colmapresultsavailablefalse
+
+\begin{document}
+
+\title{From-Scratch RGB-D Visual Odometry and SLAM:\\
+Pipeline Design, Validation and Ablation on Synthetic and TUM Data}
+
+\author{\IEEEauthorblockN{Mehrish Khan}
+\IEEEauthorblockA{Progress report, December 2026}}
+
+\maketitle
+
+\begin{abstract}
+We report the current state of a visual SLAM system written from first
+principles in C++17, whose production code depends only on Eigen and the C++
+standard library. The long-term aim is lightweight visual SLAM for
+resource-constrained edge devices; the immediate aim is a pipeline in which
+every stage is derived, tested and diagnosed rather than borrowed. We describe
+(i) a frame-to-frame RGB-D odometry front end (pyramidal FAST, Harris ranking,
+rotated BRIEF, mutual-ratio matching, DLT-PnP in RANSAC and robust
+Levenberg--Marquardt refinement) selected through controlled experiments;
+(ii) an optional SLAM back end with keyframes, a landmark map, local bundle
+adjustment with a depth residual, appearance-based loop closure with geometric
+verification and an $\SE$ pose graph; and (iii) a dense RGB-D fusion and point-cloud
+evaluation module. On TUM RGB-D fr1\_xyz the odometry reaches
+\SI{5.79}{cm} ATE and the SLAM mode \SI{1.73}{cm} ($\SE$ alignment).
+Ablations attribute this gain to keyframe tracking (\SI{3.19}{cm} alone) and loop closure together; bundle adjustment improves the
+synthetic Bunny sequence (\SI{9.87}{} to \SI{3.42}{mm}) but not the real
+sequence. All results come from a single real sequence and single runs per
+configuration; a COLMAP baseline comparison is pending.
+\end{abstract}
+
+% ---------------------------------------------------------------------
+\section{Introduction and Motivation}
+Visual simultaneous localisation and mapping (SLAM) estimates camera motion
+and scene structure from images. Mature systems such as
+ORB-SLAM~\cite{murartal2015orbslam,campos2021orbslam3} reach high accuracy, but
+they rely on large dependency stacks and are difficult to audit, profile or
+port to small embedded targets. This project builds an RGB-D SLAM system
+\emph{from scratch} with three stated purposes: \emph{understanding} (every
+step has a derivation and a test, and failures are diagnosed rather than tuned
+around), \emph{control over cost} (the production binaries link only the C++
+runtime), and \emph{portability} (only Eigen~\cite{eigenweb} and the standard
+library, simplifying a future ARM build). The work began as a study of the
+\emph{14 Lectures on Visual SLAM}~\cite{gao2019slambook}; that book's
+OpenCV/g2o code is kept only as a reference and is not used in production.
+
+The contributions to date are: an OpenCV-free RGB-D odometry pipeline whose
+configuration was chosen and attributed by controlled multi-seed experiments
+(Sec.~\ref{sec:frontend}); an optional SLAM mode with bundle adjustment, loop
+closure and lens distortion (Sec.~\ref{sec:slam}); a dense fusion and
+cloud-evaluation module (Sec.~\ref{sec:recon}); and a reproducible evaluation
+on a synthetic sequence with exact ground truth and on TUM
+fr1\_xyz~\cite{sturm2012benchmark}, including ablations and negative results
+(Sec.~\ref{sec:results}).
+
+% ---------------------------------------------------------------------
+\section{Background and Related Work}
+\textbf{Features.} The front end follows the ORB design~\cite{rublee2011orb}:
+FAST corners~\cite{rosten2006fast} on an image pyramid, ranked by the Harris
+response~\cite{harris1988combined}, with an intensity-centroid orientation
+and a rotated BRIEF binary descriptor~\cite{calonder2010brief} matched by
+Hamming distance.
+\textbf{Pose estimation.} Depth back-projection yields 3D--2D correspondences;
+the pose is obtained by a normalised linear (DLT)
+PnP~\cite{hartley2004multiple,hartley1997defense} inside
+RANSAC~\cite{fischler1981ransac} and refined by
+Levenberg--Marquardt (LM)~\cite{levenberg1944method,marquardt1963algorithm}
+with a Huber loss~\cite{huber1964robust}.
+\textbf{Back end.} Bundle adjustment (BA) jointly refines poses and points;
+the Schur complement on point blocks is the standard way to exploit its
+sparsity~\cite{triggs2000bundle}. Place recognition with bags of binary
+words~\cite{galvezlopez2012bags} enables loop detection; our variant
+replaces the trained vocabulary with locality-sensitive
+hashing~\cite{indyk1998approximate} and tf-idf
+weighting~\cite{sparckjones1972statistical}. Pose graphs are commonly solved
+with frameworks such as g2o~\cite{kummerle2011g2o}; we implement our own
+solver. Lens distortion follows the Brown--Conrady
+model~\cite{brown1966decentering,conrady1919decentred}.
+\textbf{Reconstruction and evaluation.} Volumetric TSDF
+fusion~\cite{curless1996volumetric} is the usual dense representation; we
+deliberately use a simpler weighted voxel point fusion. Trajectories are
+evaluated with the TUM ATE/RPE protocol~\cite{sturm2012benchmark} after
+Umeyama alignment~\cite{umeyama1991least}. COLMAP~\cite{schonberger2016sfm}
+serves as an RGB-only offline baseline (Sec.~\ref{sec:colmap}).
+
+% ---------------------------------------------------------------------
+\section{Methodology and Implementation}
+\subsection{Conventions and data}
+A pose $\mathbf{T}=(\mathbf{R},\mathbf{t})$ maps $\mathbf{X}_b=\mathbf{R}\mathbf{X}_a+\mathbf{t}$;
+$\T{w}{c}$ is camera-to-world, quaternions are Hamilton, camera axes follow the
+OpenCV convention ($x$ right, $y$ down, $z$ forward), and depth is
+$Z=d/5000$\,m for a raw 16-bit value $d$. Tangent vectors are
+$\boldsymbol{\xi}=(\boldsymbol{\rho},\boldsymbol{\phi})$ with a left update
+$\mathbf{R}\leftarrow\mathrm{Exp}(\boldsymbol{\phi})\mathbf{R}$,
+$\mathbf{t}\leftarrow\mathrm{Exp}(\boldsymbol{\phi})\mathbf{t}+\boldsymbol{\rho}$.
+
+\textbf{Synthetic Bunny.} A CPU rasteriser renders the Stanford
+Bunny~\cite{turk1994zippered} from a camera orbiting at fixed height: 36 RGB-D
+frames ($640{\times}480$, $f_x{=}520.9$, $f_y{=}521.0$, $c_x{=}325.1$,
+$c_y{=}249.7$), every pair moving exactly \SI{10}{\degree} and \SI{0.0872}{m};
+the renderer reproduces the data byte-for-byte. The sequence is noise-free and
+silhouette-dominated, and closes a loop.
+
+\textbf{TUM fr1\_xyz.} 798 RGB and 798 depth images are associated greedily
+($|\Delta t|\le\SI{20}{ms}$; mean \SI{6.30}{ms}) into 792 pairs. Ground truth is
+interpolated at each RGB time (linear position, SLERP rotation, only between
+samples $\le\SI{50}{ms}$ apart), giving 788 evaluable frames. Intrinsics are
+$(517.3, 516.5, 318.6, 255.3)$; the published depth already includes the
+1.035 correction factor.
+
+\subsection{Odometry front end (``T0'')}\label{sec:frontend}
+Each frame pair is processed by the stages in Fig.~\ref{fig:pipeline} with the
+production (``T0'') settings of Table~\ref{tab:params}. A correspondence is
+kept only if its $3{\times}3$ depth neighbourhood is valid and spans less than
+\SI{12}{mm} (depth-edge rejection). The pose $\T{j}{i}$ minimises
+\begin{equation}
+E(\T{j}{i})=\textstyle\sum_k \rho_{\delta}\!\left(\left\|\mathbf{u}_k-\pi\!\left(\mathbf{K}\,\T{j}{i}\mathbf{X}_k\right)\right\|\right),
+\end{equation}
+with Huber $\rho_\delta$ ($\delta{=}2$\,px), after which inliers are
+re-selected ($<\!3$\,px) and the pose is refined again. Poses are chained as
+$\T{w}{c_{k+1}}=\T{w}{c_k}\,\T{k+1}{k}^{-1}$; a failed pair holds the previous
+pose, and frame~0 is anchored to its ground-truth pose (the only use of
+ground truth). An essential-matrix RANSAC runs as a diagnostic only. The
+legacy ``M0'' configuration used FAST threshold 20 with a per-cell fallback,
+500 features per level, nearest-neighbour matching with a distance filter,
+RANSAC (300 it, 8\,px), LM without Huber loss or inlier re-selection, and an
+enabled validity gate.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[node distance=2mm and 2.5mm, font=\scriptsize,
+  box/.style={draw, rounded corners=1pt, align=center, minimum height=5.5mm, inner sep=1.5pt, fill=gray!8},
+  sl/.style={box, fill=blue!7}, arr/.style={-{Stealth[length=1.6mm]}}]
+\node[box] (in) {RGB-D\\pair};
+\node[box, right=of in] (feat) {Pyramid FAST\\Harris, BRIEF};
+\node[box, right=of feat] (match) {Mutual\\ratio match};
+\node[box, right=of match] (pnp) {Depth 3D--2D\\RANSAC PnP};
+\node[box, right=of pnp] (lm) {LM SE(3)\\+Huber};
+\node[sl, below=4mm of pnp] (kf) {Keyframe\\tracking};
+\node[sl, left=of kf] (ba) {Local BA\\(reproj.+depth)};
+\node[sl, left=of ba] (lc) {Loop closure\\pose graph};
+\node[sl, left=of lc] (out) {Map, poses,\\dense fusion};
+\node[box, below=4mm of lm] (odo) {Odometry\\$\mathbf{T}_{wc}$};
+\draw[arr] (in)--(feat); \draw[arr] (feat)--(match); \draw[arr] (match)--(pnp); \draw[arr] (pnp)--(lm);
+\draw[arr] (lm)--(odo); \draw[arr] (lm.south west)--(kf.north east);
+\draw[arr] (kf)--(ba); \draw[arr] (ba)--(lc); \draw[arr] (lc)--(out);
+\end{tikzpicture}}
+\caption{Pipeline. Top: odometry front end shared by both modes. Bottom (blue):
+SLAM back end enabled by \code{--mode slam}.}
+\label{fig:pipeline}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Production configurations (defaults in code).}
+\label{tab:params}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Stage & Setting \\
+\midrule
+Pyramid / FAST-9 & 8 levels $\times1.2$; threshold 10; $3{\times}3$ NMS \\
+Selection & Harris ranking, 1400 features with per-level quotas \\
+Descriptor & rotated BRIEF, 256 bits, fixed Gaussian pattern \\
+Matching & brute-force Hamming, mutual + ratio 0.87 \\
+PnP & DLT (6-pt), RANSAC 650 it, 3\,px, seed 12345 \\
+Refinement & LM on $\SE$, Huber 2\,px, $\le$50 it, re-selection \\
+\midrule
+Keyframe & quality ($\ge$60 inl., ratio $\ge$0.5) \textsc{and} (motion $>$\SI{0.1}{m}/\SI{10}{\degree} \\
+ & \textsc{or} inliers $<0.6\times$ref.\ \textsc{or} 30 frames) \\
+Tracking & $\ge$20 inliers, ratio $\ge$0.3; else LOST $\to$ relocalise \\
+Local BA & window 8 KFs, $\le$15 LM it, Huber 2\,px / 2$\sigma$, $\chi^2$ 5.991 \\
+Place recog. & 4 LSH tables $\times$ 12 bits, tf-idf, L1 score \\
+Loop verify & $\ge$40 matches, $\ge$30 inl., RMS $\le$2\,px, 3D median $\le$\SI{3}{cm}, \\
+ & reverse PnP within \SI{2}{\degree}/\SI{3}{cm} \\
+Pose graph & odom.\ $\sigma$ \SI{1}{cm}/\SI{0.5}{\degree}; loop \SI{2}{cm}/\SI{1}{\degree}, Huber 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{SLAM back end}\label{sec:slam}
+In \code{--mode slam} each frame is tracked against a reference keyframe with
+the same matcher, RANSAC and refinement; 3D points come from the keyframe's
+landmarks or its depth. Keyframes are created by the rule in
+Table~\ref{tab:params}; landmarks are anchored to a reference keyframe and move
+rigidly with its corrections, so every frame pose follows keyframe updates.
+Ground truth is never an input (verified below).
+
+\textbf{Local BA} optimises the poses of the newest 8 keyframes and the
+landmarks they observe, minimising whitened reprojection and depth residuals
+\begin{equation}
+\mathbf{r}_{\pi}=\tfrac{1}{\sigma_{px}}\big(\mathbf{u}-\pi(\mathbf{K}\T{c}{w}\mathbf{X})\big),\quad
+r_z=\tfrac{1}{\sigma_z}\big([\T{c}{w}\mathbf{X}]_z-Z\big),
+\end{equation}
+under Huber IRLS. The normal equations are reduced by the Schur complement on
+$3{\times}3$ point blocks and solved with dense LDLT. Keyframes outside the
+window that observe window landmarks are fixed, and one keyframe per
+otherwise unanchored component fixes the gauge. The map is updated only if the
+cost decreases; observations with $\chi^2>5.991$ are then removed. The depth
+noise model is
+\begin{equation}
+\sigma_z^2=(c\,Z^2)^2+\big(\sigma_{px}\,|\nabla Z|\big)^2,\qquad c=0.0012,
+\label{eq:depthnoise}
+\end{equation}
+where $|\nabla Z|$ is the per-keypoint depth gradient from central differences.
+The second term was introduced after the first BA \emph{worsened} Bunny ATE
+(\SI{16.15}{mm} vs.\ \SI{9.87}{mm} without BA): with $c Z^2$ alone
+($\approx$\SI{0.3}{mm} at \SI{0.5}{m}) the depth terms dominated the cost while
+ignoring the $\sim$1\,px keypoint uncertainty on sloped surfaces. The fix uses
+no ground truth and no newly tuned constant.
+
+\textbf{Loop closure.} Each keyframe's descriptors are hashed into words by 4
+fixed-seed LSH tables of 12 bits; tf-idf vectors
+(smoothed $\mathrm{idf}=\log(1+N/n_w)$) are compared with the score
+$s=1-\tfrac12\|\mathbf{v}_1-\mathbf{v}_2\|_1$~\cite{galvezlopez2012bags}.
+Candidates outside a temporal window are verified by PnP and two independent
+checks (3D--3D residual with the query's current depth, and reverse PnP).
+Accepted loops add an $\SE$ edge (not $\Sim$, because RGB-D observes scale) to a
+pose graph with residual $\mathbf{e}_{ij}=\mathrm{Log}(\mathbf{T}_{ij}^{-1}
+\T{w}{i}^{-1}\T{w}{j})$, solved by sparse LDLT within LM; BA then refines the
+loop neighbourhood, and a final BA runs over all keyframes.
+
+\textbf{Lens distortion} uses the 5-parameter Brown--Conrady model; keypoints
+are undistorted by damped Newton iterations. It is opt-in
+(\code{--distortion k1,k2,p1,p2,k3}); with zero coefficients an exact bypass
+keeps outputs byte-identical. For fr1 we use $(0.2624, -0.9531, -0.0054,
+0.0026, 1.1633)$, interpreting the published $d_0..d_4$ in OpenCV order.
+
+\subsection{Dense fusion and cloud evaluation}\label{sec:recon}
+Dense clouds are built by weighted voxel point fusion (not a TSDF): each valid
+pixel (depth \SIrange{0.3}{3}{m}, depth-edge \SI{2}{cm}) is back-projected with
+an estimated pose and averaged per voxel with weight $1/\sigma_z^2$; voxels
+need support from $\ge$2 frames. Voxels are \SI{1}{cm} (TUM) and \SI{2}{mm}
+(Bunny). Clouds are compared after the trajectory alignment by exact nearest
+neighbours: accuracy (estimate$\to$reference), completeness
+(reference$\to$estimate), precision/recall/F-score at a threshold, and a
+\emph{capped Chamfer} distance $\bar d_{A\to B}+\bar d_{B\to A}$ with each
+distance capped at \SI{1}{m} (TUM) or \SI{0.1}{m} (Bunny). The Bunny
+reference is the true mesh. TUM has no ground-truth geometry, so its reference
+is a \emph{pseudo-reference} fused from the same Kinect depth with
+ground-truth poses; it isolates pose error but favours RGB-D methods.
+
+\subsection{Evaluation protocol}
+ATE is the RMSE of position errors after least-squares alignment of the
+estimate to ground truth~\cite{umeyama1991least}; $\SE$ is used for metric
+RGB-D trajectories ($\Sim$ reported as a diagnostic). RPE follows
+\cite{sturm2012benchmark} over 1 frame and \SI{1}{s}. Metrics are computed by
+the project's own scripts (no external toolkits). Timings are wall-clock on a
+single core of an AMD Ryzen AI 9 HX 370 (Release build, \code{-O3}).
+
+% ---------------------------------------------------------------------
+\section{Experiments and Results}\label{sec:results}
+\subsection{Front-end selection (validated, multi-seed)}
+Table~\ref{tab:t0} compares the legacy and production configurations using
+raw ATE (frame-0 anchor, no alignment). T0 reduces Bunny ATE by $5.8\times$
+and halves runtime. A leave-one-out study attributes most of the Bunny gain to
+the lower FAST threshold (reverting it gives \SI{0.074}{m}), followed by the
+RANSAC settings (\SI{0.056}{m}) and inlier re-selection (\SI{0.046}{m});
+Harris ranking matters on TUM (stride-4 ATE \SI{0.081}{} vs.\ \SI{0.111}{m}
+without it) rather than on the Bunny. T0 remains seed-sensitive: fixture pair
+73$\to$74 fails in 5 of 20 seeds.
+
+\begin{table}[t]
+\centering
+\caption{Legacy (M0) vs.\ production (T0) odometry. Raw ATE [m]; medians over
+10 (Bunny), 5 (TUM stride 4) and 3 (full TUM) seeds.}
+\label{tab:t0}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Config & Bunny & TUM stride 4 & TUM full & s/pair \\
+\midrule
+M0 & 0.1515 & 0.1219 & 0.1475 & 0.905 \\
+T0 & \textbf{0.0262} & \textbf{0.0809} & \textbf{0.1074} & \textbf{0.479} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Negative and diagnostic findings} shaped these choices. Linear PnP
+without outlier rejection solves all 35 Bunny pairs but inaccurately (mean rotation error
+\SI{58.14}{\degree}); RANSAC recovers \SI{0.47}{\degree} under 30\,\% synthetic
+outliers. Plain depth-edge rejection would discard 71\,\% of Bunny
+correspondences and break two pairs, motivating the milder \SI{12}{mm} rule.
+The essential matrix is degenerate on the orbiting Bunny ($\mathbf{R}\approx
+\mathbf{I}$), so it is kept as a diagnostic. Our BRIEF pattern has 144 biased
+bits (vs.\ 29 for OpenCV ORB), so absolute distance thresholds were dropped in
+favour of the ratio test. A ground-truth-free pose-validity gate, calibrated
+for 8\,px, rejected 36 of 495 stride-4 poses at 3\,px, 33 of them good, and
+raised ATE (\SI{0.0809}{} to \SI{0.1203}{m}); it is disabled. Against OpenCV
+ORB with a shared back end, our extractor reaches equal accuracy (ATE
+\SI{1.688}{} vs.\ \SI{1.692}{mm}) but is $\approx$18$\times$ slower
+(\SI{81.3}{} vs.\ \SI{4.4}{ms} per frame).
+
+\subsection{Full TUM fr1\_xyz odometry (validated)}
+All 791 pairs are tracked. ATE after $\SE$ alignment is
+\SI{5.79}{cm} RMSE (median \SI{5.32}{cm}, max \SI{10.70}{cm}); RPE is
+\SI{5.4}{mm} / \SI{0.356}{\degree} per frame and \SI{3.84}{cm} /
+\SI{2.22}{\degree} over \SI{1}{s}. A $\Sim$ fit gives scale 0.9587, i.e.\ the
+trajectory is $\approx$4\,\% too large, which is not yet explained. The
+pipeline runs at 2.07\,FPS (\SI{382}{s} for 792 frames, \SI{121}{MB} peak RSS);
+brute-force matching takes a median \SI{361.8}{ms} per frame
+(\SI{75.2}{\percent} of the $\approx$\SI{484}{ms} median frame time) and
+feature extraction \SI{13.0}{\percent}. Three repeated
+runs are byte-identical, and the metrics were independently reproduced.
+
+\subsection{SLAM ablation (single runs)}
+Table~\ref{tab:slam} and Fig.~\ref{fig:tum} report the SLAM mode and its
+ablations. On TUM, SLAM lowers ATE from \SI{57.86}{} to \SI{17.31}{mm}
+(\SI{16.58}{mm} with $\Sim$). Keyframe tracking alone gives \SI{31.86}{mm},
+and adding loop closure (without BA) gives \SI{17.40}{mm}; BA does not help on real
+data (17.31 vs.\ 17.40\,mm with loops; 49.75 vs.\ 31.86\,mm without, i.e.\
+worse). On the Bunny, BA does help (\SI{9.87}{} to \SI{3.42}{mm}).
+Per-frame RPE of SLAM is \emph{worse} than odometry (8.88 vs.\ 5.39\,mm). In
+the default TUM run, 117 local BA runs reduce the summed cost by 8.7\,\% but 116
+stop at the 15-iteration cap; 189 loop candidates were proposed, 62 passed
+geometric verification and 37 were accepted, all short-range revisits since
+fr1\_xyz contains no large loop. Enabling the fr1 distortion model gives
+\SI{16.13}{mm}, too small a difference to attribute to distortion from one
+run. SLAM takes \SI{570}{s} on TUM ($1.5\times$ odometry).
+
+\begin{table}[t]
+\centering
+\caption{SLAM ablation, ATE RMSE after $\SE$ alignment [mm]. TUM: 788 frames;
+Bunny: 36 frames. Loops: accepted/candidates (TUM).}
+\label{tab:slam}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{5}{c}{TUM fr1\_xyz} & Bunny \\
+\cmidrule(lr){2-6}\cmidrule(l){7-7}
+Configuration & ATE & max & RPE$_{1f}$ & KFs & loops & ATE \\
+\midrule
+Odometry (T0) & 57.86 & 107.0 & 5.39 & -- & -- & 15.36 \\
+KF tracking only & 31.86 & 61.8 & 8.39 & 75 & -- & 11.50 \\
+SLAM w/o loop & 49.75 & 99.3 & 9.35 & 76 & -- & 6.78 \\
+SLAM w/o BA & 17.40 & 55.2 & 7.76 & 76 & 27/172 & 9.87 \\
+SLAM (default) & 17.31 & 72.8 & 8.88 & 80 & 37/189 & \textbf{3.42} \\
+SLAM + distortion & \textbf{16.13} & \textbf{47.6} & 7.91 & 77 & 31/176 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/tum_fr1_xyz_trajectories_ate.png}
+\caption{TUM fr1\_xyz: trajectories after $\SE$ alignment (left) and absolute
+position error over time (right) for odometry and the SLAM ablations.}
+\label{fig:tum}
+\end{figure*}
+
+\textbf{Correctness checks.} Two runs of the default SLAM configuration
+(TUM and Bunny) produce byte-identical outputs; odometry outputs are byte-identical before and after
+the SLAM integration; and removing or corrupting the ground-truth files leaves
+SLAM trajectories identical (unit test). An independent audit reproduced the
+SLAM ATE from the raw files and confirmed that the SLAM code path never reads
+ground truth. All 36 unit and integration tests (odometry, SLAM and reconstruction) pass.
+
+\subsection{Reconstruction (single runs)}
+Table~\ref{tab:recon} evaluates the clouds. On the Bunny, dense fusion with
+SLAM poses is closer to the true mesh than with odometry poses (F@\SI{5}{mm}
+0.938 vs.\ 0.716), consistent with the trajectory errors; the ground-truth-pose
+cloud bounds what fusion itself achieves (\SI{0.37}{mm} median accuracy). On
+TUM the same ordering holds against the pseudo-reference (F@\SI{5}{cm} 0.870
+vs.\ 0.716). Sparse SLAM landmarks are precise but cover little of the scene
+(TUM recall 0.151). Higher point counts (odometry: 813\,k vs.\ 520\,k on TUM)
+do not imply better geometry. Fusing all 792 TUM frames takes about \SI{18}{s}.
+
+\begin{table}[t]
+\centering
+\caption{Cloud metrics. Bunny vs.\ true mesh [mm, F at 5\,mm]; TUM vs.\
+ground-truth-pose pseudo-reference [cm, F at 5\,cm]. Acc./Comp.: median
+distances; Ch.: capped Chamfer.}
+\label{tab:recon}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrcccc@{}}
+\toprule
+Scene & Cloud & Points & Acc. & Comp. & Ch. & P / R / F \\
+\midrule
+\multirow{4}{*}{Bunny} & sparse SLAM & 3424 & 1.10 & 5.11 & 8.90 & 1.00/0.49/0.66 \\
+ & dense odometry & 42198 & 3.80 & 2.08 & 8.36 & 0.64/0.82/0.72 \\
+ & dense SLAM & 18619 & 2.03 & 2.37 & 5.46 & 1.00/0.89/0.94 \\
+ & dense GT poses & 18128 & 0.37 & 0.79 & 2.44 & 1.00/0.91/0.95 \\
+\midrule
+\multirow{3}{*}{TUM} & sparse SLAM & 8837 & 0.53 & 22.03 & 38.42 & 1.00/0.15/0.26 \\
+ & dense odometry & 813819 & 3.04 & 1.60 & 7.37 & 0.66/0.78/0.72 \\
+ & dense SLAM & 520117 & 1.12 & 1.28 & 4.53 & 0.89/0.85/0.87 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{COLMAP Results (To Be Added)}\label{sec:colmap}
+\input{colmap_results}
+
+% ---------------------------------------------------------------------
+\section{Current Status and Limitations}
+\textbf{Completed:} the OpenCV-free odometry front end with multi-seed
+selection and attribution; the SLAM mode (keyframes, map, local and final BA,
+place recognition, loop verification, pose graph, relocalisation logic, opt-in
+distortion); dense fusion and cloud evaluation; deterministic,
+ground-truth-independent evaluation on Bunny and TUM fr1\_xyz.
+
+\textbf{Limitations and open questions.}
+(i) \emph{Evidence base}: one real sequence, without a true loop, and single
+runs per SLAM configuration; loop thresholds are design defaults and accepted
+loops were not individually checked against ground truth.
+(ii) \emph{BA on real data} does not improve ATE and degrades it without loops;
+candidate causes (optimistic Kinect noise model, RGB--depth time offsets of up
+to \SI{17}{ms}, rolling shutter and blur, unmodelled distortion) are untested,
+and most BA runs hit the iteration cap.
+(iii) \emph{Relocalisation} is implemented but untested end to end (no frame
+was lost).
+(iv) \emph{Unexplained biases}: the 4\,\% odometry scale and a constant
+$\approx$\SI{3.5}{\degree} rotation offset of the SLAM estimate.
+(v) \emph{Distortion}: the coefficient order is an interpretation, and the
+undistortion convergence flag is not checked during tracking.
+(vi) \emph{Front end}: seed-sensitive failures, a pose gate that is
+miscalibrated at 3\,px, a RANSAC refit guard (pair 46$\to$47: 13$\to$52
+inliers) not yet re-measured at sequence level, and $O(N^2)$ matching that
+dominates runtime.
+(vii) \emph{Reconstruction}: the TUM pseudo-reference shares the evaluated
+depth, and the capped Chamfer saturates for gross misalignment and mixes
+accuracy with completeness.
+(viii) \emph{Pending}: the COLMAP comparison (Sec.~\ref{sec:colmap});
+project documentation does not yet describe the SLAM mode.
+
+% ---------------------------------------------------------------------
+\section{Future Work and Roadmap}
+\textbf{Immediate (unblock valid conclusions).}
+(1) Complete the COLMAP evaluation with the full fr1 calibration on the same
+frames and protocol, to establish an external reference for trajectory and
+reconstruction quality.
+(2) Evaluate on TUM sequences with real loops and relocalisation events
+(e.g.\ fr2\_desk, fr3\_long\_office\_household) to test whether the loop-closure
+gain generalises and to exercise relocalisation.
+(3) Repeat each SLAM configuration over several runs or perturbations to
+attach confidence intervals to the ablation.
+
+\textbf{Medium term (explain the real-data gaps).}
+(4) BA diagnosis: ablate the depth residual, sweep the noise model of
+Eq.~\eqref{eq:depthnoise} on held-out sequences, raise the iteration cap, and
+model the RGB--depth time offset; success means BA improves ATE on at least
+one real sequence without harming the Bunny.
+(5) Resolve the 4\,\% scale and \SI{3.5}{\degree} offset (depth scale,
+distortion order, intrinsics), and validate the distortion model with
+multiple runs.
+(6) Recalibrate the pose gate for 3\,px and measure the refit guard at
+sequence level.
+(7) Add an RGB-only ablation of our SLAM for an equal-input comparison with
+COLMAP, and an independent geometry reference for dense evaluation.
+
+\textbf{Longer term (edge deployment).}
+(8) Sub-quadratic matching (e.g.\ the LSH index already used for place
+recognition) and faster extraction, since matching is 75\,\% of frame time.
+(9) Per-stage memory, CPU and power profiling on a chosen ARM target, with
+regression tracking. (10) Compare against ORB-SLAM3~\cite{campos2021orbslam3}
+as a full-system reference.
+
+% ---------------------------------------------------------------------
+\section{Conclusion}
+We built and validated, from first principles and without OpenCV in
+production, an RGB-D odometry pipeline and an optional SLAM back end with
+bundle adjustment, loop closure and lens distortion, plus dense fusion and
+cloud evaluation. On TUM fr1\_xyz the SLAM mode reduces ATE from \SI{5.79}{}
+to \SI{1.73}{cm}, a gain the ablation attributes to keyframe tracking and loop closure
+together; BA helps on
+synthetic data but not yet on real data. The most important next objective is
+to establish whether these findings hold beyond a single sequence, by
+evaluating on loop-rich TUM sequences and completing the COLMAP baseline
+comparison under an identical protocol.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

@@ -4,9 +4,10 @@ This page follows one frame pair (i, j = i+1) through `scratch_pipeline` (`apps/
 default configuration ("T0"). Every claim is taken from the code; `path:line` points at the line that
 implements it. Paths are relative to the repository root.
 
-Scope. The production pipeline is a **frame-to-frame RGB-D visual odometry**: for each consecutive pair it
-estimates one relative pose by PnP and chains the poses. It has **no map, no keyframes, no local or global
-bundle adjustment, no loop closure and no relocalisation**. Nothing estimated for pair (i, j) is reused for
+Scope. This document follows the default mode of `scratch_pipeline`, **frame-to-frame RGB-D visual odometry**: for
+each consecutive pair it estimates one relative pose by PnP and chains the poses. This mode has **no map, no
+keyframes, no bundle adjustment, no loop closure and no relocalisation**; those belong to `--mode slam`, which reuses
+the front end and PnP described here (`ARCHITECTURE.md` §7). Nothing estimated for pair (i, j) is reused for
 pair (j, j+1) except the frame-j features (`apps/pipeline_main.cpp:319-320`). The essential matrix and the
 fundamental matrix are computed for every pair but are **diagnostics only**; they never influence the pose
 that enters the trajectory.
@@ -98,8 +99,8 @@ flowchart TD
   truth is interpolated at t_rgb (linear position, slerp rotation, max gap 0.05 s;
   `reference/opencv_slambook2/src/dataset/tum.cpp:96-118`). Frames without interpolable ground truth are
   dropped at that stage.
-- Intrinsics come only from the command line (`apps/pipeline_main.cpp:210`). There is no distortion model
-  (`include/slam/pipeline/projection.hpp:5`).
+- Intrinsics come only from the command line (`apps/pipeline_main.cpp:210`). Lens distortion is
+  opt-in (`--distortion`, `COORDINATE_CONVENTIONS.md` §4).
 - The CSV is copied to `<out>/frames.csv` and the command line to `<out>/command.txt`
   (`apps/pipeline_main.cpp:267-273`).
 

@@ -1,0 +1,15 @@
+# Isolated environment for the external-baseline experiments (COLMAP + evaluation/reconstruction tooling).
+# Not the project's main pixi environment. Create with: pixi install --manifest-path experiments/baselines/env/pixi.toml
+[workspace]
+name = "slam-baselines"
+channels = ["conda-forge"]
+platforms = [{ platform = "linux-64", cuda = "13" }]
+
+[dependencies]
+python = "3.12.*"
+colmap = { version = "4.2.*", build = "cuda*" }
+open3d = "0.20.*"
+numpy = "*"
+scipy = "*"
+matplotlib = "*"
+pandas = "*"

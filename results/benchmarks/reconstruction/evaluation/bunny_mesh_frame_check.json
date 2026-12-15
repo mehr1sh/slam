@@ -1,0 +1,130 @@
+{
+ "mesh_vertices": 35947,
+ "intrinsics": [
+  640.0,
+  480.0,
+  520.9,
+  521.0,
+  325.1,
+  249.7
+ ],
+ "frames": {
+  "0": {
+   "T_wc": {
+    "projected_in_image": 35947,
+    "on_valid_depth": 34784,
+    "visible_abs_res_lt_5mm": 14446,
+    "median_abs_residual_visible_m": 0.0004496905738005097,
+    "frac_abs_res_lt_1mm_of_valid": 0.3014604415823367
+   },
+   "T_cw_control": {
+    "projected_in_image": 0,
+    "on_valid_depth": 0,
+    "visible_abs_res_lt_5mm": 0,
+    "median_abs_residual_visible_m": null,
+    "frac_abs_res_lt_1mm_of_valid": null
+   }
+  },
+  "6": {
+   "T_wc": {
+    "projected_in_image": 35947,
+    "on_valid_depth": 34932,
+    "visible_abs_res_lt_5mm": 13636,
+    "median_abs_residual_visible_m": 0.0005747265524544409,
+    "frac_abs_res_lt_1mm_of_valid": 0.25950417954883775
+   },
+   "T_cw_control": {
+    "projected_in_image": 0,
+    "on_valid_depth": 0,
+    "visible_abs_res_lt_5mm": 0,
+    "median_abs_residual_visible_m": null,
+    "frac_abs_res_lt_1mm_of_valid": null
+   }
+  },
+  "12": {
+   "T_wc": {
+    "projected_in_image": 35947,
+    "on_valid_depth": 34781,
+    "visible_abs_res_lt_5mm": 13103,
+    "median_abs_residual_visible_m": 0.0005511777514347616,
+    "frac_abs_res_lt_1mm_of_valid": 0.2541617549811679
+   },
+   "T_cw_control": {
+    "projected_in_image": 0,
+    "on_valid_depth": 0,
+    "visible_abs_res_lt_5mm": 0,
+    "median_abs_residual_visible_m": null,
+    "frac_abs_res_lt_1mm_of_valid": null
+   }
+  },
+  "18": {
+   "T_wc": {
+    "projected_in_image": 35947,
+    "on_valid_depth": 34310,
+    "visible_abs_res_lt_5mm": 15625,
+    "median_abs_residual_visible_m": 0.0004297197453124735,
+    "frac_abs_res_lt_1mm_of_valid": 0.33768580588749636
+   },
+   "T_cw_control": {
+    "projected_in_image": 35947,
+    "on_valid_depth": 1402,
+    "visible_abs_res_lt_5mm": 0,
+    "median_abs_residual_visible_m": null,
+    "frac_abs_res_lt_1mm_of_valid": 0.0
+   }
+  },
+  "24": {
+   "T_wc": {
+    "projected_in_image": 35947,
+    "on_valid_depth": 34580,
+    "visible_abs_res_lt_5mm": 13343,
+    "median_abs_residual_visible_m": 0.0005034333286588755,
+    "frac_abs_res_lt_1mm_of_valid": 0.26590514748409483
+   },
+   "T_cw_control": {
+    "projected_in_image": 0,
+    "on_valid_depth": 0,
+    "visible_abs_res_lt_5mm": 0,
+    "median_abs_residual_visible_m": null,
+    "frac_abs_res_lt_1mm_of_valid": null
+   }
+  },
+  "30": {
+   "T_wc": {
+    "projected_in_image": 35947,
+    "on_valid_depth": 34620,
+    "visible_abs_res_lt_5mm": 13897,
+    "median_abs_residual_visible_m": 0.0006071901474942187,
+    "frac_abs_res_lt_1mm_of_valid": 0.2645291738879261
+   },
+   "T_cw_control": {
+    "projected_in_image": 0,
+    "on_valid_depth": 0,
+    "visible_abs_res_lt_5mm": 0,
+    "median_abs_residual_visible_m": null,
+    "frac_abs_res_lt_1mm_of_valid": null
+   }
+  }
+ },
+ "summary": {
+  "T_wc": {
+   "n_visible": 84050,
+   "median_abs_m": 0.0005120948779925305,
+   "p90_abs_m": 0.0025794842758234183
+  },
+  "T_cw_control": {
+   "n_visible": 0,
+   "median_abs_m": null,
+   "p90_abs_m": null
+  }
+ },
+ "depth_range_all_frames_m": [
+  0.4236,
+  0.5834
+ ],
+ "mesh_bbox_extent_m": [
+  0.15569899999999998,
+  0.1543336,
+  0.12067330000000001
+ ]
+}
