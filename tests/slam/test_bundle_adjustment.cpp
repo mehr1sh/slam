@@ -27,6 +27,9 @@ struct SceneSpec {
   double baseline = 0.12;  // metres between consecutive keyframes (x direction)
   double pix_noise = 0.5;
   bool depth = true;
+  // true depth noise sigma(z) = depth_noise_a + depth_noise_c * z^2 + depth_noise_b * (z - 0.4)^2
+  double depth_noise_a = 0, depth_noise_c = 0.0012, depth_noise_b = 0;
+  double depth_gross_frac = 0, depth_gross_sigmas = 0;  // fraction of depth readings offset by +-k sigma(z)
   double pose_noise_t = 0.02, pose_noise_deg = 1.0, point_noise = 0.02;
   std::vector<int> group;  // optional: keyframe group per kf; landmarks only seen inside their group
   double outlier_frac = 0;
@@ -76,7 +79,8 @@ Scene Build(const SceneSpec &s, std::vector<int> *outlier_flags = nullptr) {
       Eigen::Vector2d uv = projectPoint(sc.gt_X[i], Tcw.R, Tcw.t, kK, &z);
       if (z <= 0.1 || uv.x() < 0 || uv.y() < 0 || uv.x() >= 640 || uv.y() >= 480) continue;
       uv += s.pix_noise * Eigen::Vector2d(n(rng), n(rng));
-      const double zm = s.depth ? z + 0.0012 * z * z * n(rng) : 0.0;
+      const double zs = s.depth_noise_a + s.depth_noise_c * z * z + s.depth_noise_b * (z - 0.4) * (z - 0.4);
+      const double zm = s.depth ? z + zs * n(rng) : 0.0;
       per_kf[k].emplace_back(i, uv);
       per_kf_depth[k].push_back(zm);
     }
@@ -109,6 +113,15 @@ Scene Build(const SceneSpec &s, std::vector<int> *outlier_flags = nullptr) {
       sc.map.AddObservation(per_kf[k][j].first, k, j);
       if (outlier_flags) outlier_flags->push_back(0);
     }
+  if (s.depth_gross_frac > 0) {
+    std::mt19937 grng(s.seed + 200);
+    for (int k = 0; k < s.n_kf; ++k)
+      for (double &zm : sc.map.kf(k).depth)
+        if (zm > 0 && u(grng) < s.depth_gross_frac) {
+          const double zs = s.depth_noise_a + s.depth_noise_c * zm * zm + s.depth_noise_b * (zm - 0.4) * (zm - 0.4);
+          zm += (u(grng) < 0.5 ? -1 : 1) * s.depth_gross_sigmas * zs;
+        }
+  }
   if (s.outlier_frac > 0) {
     std::mt19937 orng(s.seed + 100);
     std::uniform_real_distribution<double> ang(0, 2 * M_PI);
@@ -420,6 +433,147 @@ int main() {
     bool same = true;
     for (int k = 0; k < sc.map.NumKeyframes(); ++k) same = same && SameBits(sc.map.kf(k).Twc, snap.kf(k).Twc);
     CHECK(same && re.iterations == 0, "0-iteration call leaves map bit-identical");
+  }
+
+  std::printf("9. observation Jacobians vs central finite differences (left update on Tcw, point in world)\n");
+  {
+    std::mt19937 rng(11);
+    std::normal_distribution<double> n(0, 1);
+    double worst = 0;
+    for (int trial = 0; trial < 50; ++trial) {
+      Vector6d xi0;
+      for (int i = 0; i < 6; ++i) xi0(i) = 0.3 * n(rng);
+      const Pose Tcw = ExpSE3(xi0);
+      const Eigen::Vector3d Xc(0.5 * n(rng), 0.4 * n(rng), 0.8 + 3.0 * std::abs(n(rng)));
+      const Eigen::Vector3d Xw = Tcw.R.transpose() * (Xc - Tcw.t);
+      const Eigen::Vector2d uv(300 + 20 * n(rng), 250 + 20 * n(rng));
+      const double zm = Xc.z() + 0.01 * n(rng), sz = 0.004, spx = 0.7;
+      const auto l = detail::LineariseObservation(Tcw, Xw, uv, zm, sz, kK, spx);
+      const double h = 1e-6;
+      for (int i = 0; i < 6; ++i) {
+        Vector6d d = Vector6d::Zero();
+        d(i) = h;
+        const auto a = detail::LineariseObservation(LeftUpdate(Tcw, d), Xw, uv, zm, sz, kK, spx);
+        const auto b = detail::LineariseObservation(LeftUpdate(Tcw, -d), Xw, uv, zm, sz, kK, spx);
+        const Eigen::Vector2d fd = (a.r_px - b.r_px) / (2 * h);
+        const double fdz = (a.r_depth - b.r_depth) / (2 * h);
+        worst = std::max(worst, (fd - l.J_cam_px.col(i)).norm() / std::max(1.0, fd.norm()));
+        worst = std::max(worst, std::abs(fdz - l.J_cam_depth(i)) / std::max(1.0, std::abs(fdz)));
+      }
+      for (int i = 0; i < 3; ++i) {
+        Eigen::Vector3d d = Eigen::Vector3d::Zero();
+        d(i) = h;
+        const auto a = detail::LineariseObservation(Tcw, Xw + d, uv, zm, sz, kK, spx);
+        const auto b = detail::LineariseObservation(Tcw, Xw - d, uv, zm, sz, kK, spx);
+        const Eigen::Vector2d fd = (a.r_px - b.r_px) / (2 * h);
+        const double fdz = (a.r_depth - b.r_depth) / (2 * h);
+        worst = std::max(worst, (fd - l.J_point_px.col(i)).norm() / std::max(1.0, fd.norm()));
+        worst = std::max(worst, std::abs(fdz - l.J_point_depth(i)) / std::max(1.0, std::abs(fdz)));
+      }
+      const Eigen::Vector2d pred = projectPoint(Xw, Tcw.R, Tcw.t, kK);
+      worst = std::max(worst, ((pred - uv) / spx - l.r_px).norm());
+      worst = std::max(worst, std::abs((Xc.z() - zm) / sz - l.r_depth));
+    }
+    CHECK(worst < 1e-5, "analytic Jacobians and whitened residuals match finite differences (worst rel err %.2e)",
+          worst);
+  }
+
+  std::printf("10. depth-noise whitening: known noise, matched vs 10x-too-small model; DepthResidualSigma\n");
+  {
+    BundleAdjustmentOptions k = opt;
+    k.depth_noise_model = DepthNoiseModel::kKinectAxial;
+    k.depth_gradient_noise = false;
+    CHECK(std::abs(DepthResidualSigma(1.4, -1, k) - (0.0012 + 0.0019 * 1.0 * 1.0)) < 1e-15,
+          "kinect axial sigma(1.4 m) = 0.0012 + 0.0019 (1.4-0.4)^2");
+    k.depth_gradient_noise = true;
+    CHECK(std::abs(DepthResidualSigma(1.4, 0.004, k) - std::hypot(0.0031, 0.004)) < 1e-15,
+          "gradient term added in quadrature (sigma_px * grad)");
+    CHECK(DepthResidualSigma(0, 0, k) == 0 && DepthResidualSigma(NAN, 0, k) == 0, "invalid depth -> no residual");
+    BundleAdjustmentOptions q = opt;
+    q.depth_noise_model = DepthNoiseModel::kQuadratic;
+    q.depth_gradient_noise = false;
+    CHECK(std::abs(DepthResidualSigma(2.0, -1, q) - 0.0012 * 4.0) < 1e-15, "quadratic model unchanged");
+
+    SceneSpec s;
+    s.unperturbed = {0};
+    s.n_pts = 600;
+    s.depth_noise_a = 0.0012, s.depth_noise_c = 0, s.depth_noise_b = 0.0019;  // the kinect model exactly
+    BundleAdjustmentOptions m = opt;
+    m.sigma_px = s.pix_noise;  // matched pixel noise as well
+    m.depth_noise_model = DepthNoiseModel::kKinectAxial;
+    m.max_iterations = 50;
+    Scene sa = Build(s);
+    const BundleAdjustmentReport ra = LocalBundleAdjustment(sa.map, All(sa.map), {}, kK, m);
+    const double pd = ra.final_chi2_depth / ra.final_n_depth, pp = ra.final_chi2_px / (2.0 * ra.observations);
+    Print("matched", ra);
+    std::printf("    matched: depth chi2/n %.3f  px chi2/(2n) %.3f  (expected just below 1: redundancy)\n", pd, pp);
+    CHECK(ra.converged && ra.iterations < m.max_iterations, "converges before the iteration cap (%d its, %s)",
+          ra.iterations, ra.reason.c_str());
+    CHECK(pd > 0.6 && pd < 1.1 && pp > 0.6 && pp < 1.1, "whitened chi2 per residual ~1 when the model matches");
+    BundleAdjustmentOptions w = m;
+    w.kinect_a /= 10, w.kinect_b /= 10;  // 10x too optimistic
+    Scene sb = Build(s);
+    const BundleAdjustmentReport rb = LocalBundleAdjustment(sb.map, All(sb.map), {}, kK, w);
+    const double pdw = rb.final_chi2_depth / rb.final_n_depth;
+    std::printf("    10x too small: depth chi2/n %.1f, initial %.1f\n", pdw, rb.initial_chi2_depth / rb.initial_n_depth);
+    CHECK(pdw > 30, "10x too small sigma -> depth chi2/n far above 1 (%.1f)", pdw);
+    CHECK(Errors(sa).point <= Errors(sb).point, "matched model point error %.5f <= mis-specified %.5f",
+          Errors(sa).point, Errors(sb).point);
+  }
+
+  std::printf("11. gross depth errors (10 sigma): depth_outlier_chi2 removes them without touching clean depths\n");
+  {
+    SceneSpec s;
+    s.unperturbed = {0};
+    s.n_pts = 600;
+    s.depth_noise_a = 0.0012, s.depth_noise_c = 0, s.depth_noise_b = 0.0019;
+    s.depth_gross_frac = 0.05, s.depth_gross_sigmas = 10;
+    BundleAdjustmentOptions m = opt;
+    m.sigma_px = s.pix_noise;
+    m.depth_noise_model = DepthNoiseModel::kKinectAxial;
+    m.max_iterations = 50;
+    m.outlier_chi2_px = 1e9;  // isolate the depth rule: no reprojection-based removal in this test
+    m.depth_outlier_chi2 = 0;
+    Scene clean_ref = [&] { SceneSpec c = s; c.depth_gross_frac = 0; return Build(c); }();
+    Scene off = Build(s), on = Build(s);
+    // count injected gross errors (same RNG stream otherwise: any difference from the clean scene is injected)
+    int injected = 0;
+    for (int k = 0; k < on.map.NumKeyframes(); ++k)
+      for (size_t j = 0; j < on.map.kf(k).depth.size(); ++j)
+        injected += on.map.kf(k).depth[j] != clean_ref.map.kf(k).depth[j];
+    const BundleAdjustmentReport r0 = LocalBundleAdjustment(off.map, All(off.map), {}, kK, m);
+    m.depth_outlier_chi2 = 6.635;
+    const BundleAdjustmentReport r1 = LocalBundleAdjustment(on.map, All(on.map), {}, kK, m);
+    int hit = 0, false_pos = 0;
+    for (int L = 0; L < on.map.NumLandmarks(false); ++L) {
+      for (int k = 0; k < on.map.NumKeyframes(); ++k) {
+        bool had = false, has = false;
+        int kp = -1;
+        for (const Observation &ob : clean_ref.map.lm(L).obs) if (ob.kf == k) had = true, kp = ob.kp;
+        for (const Observation &ob : on.map.lm(L).obs) if (ob.kf == k) has = true;
+        if (!had || has) continue;
+        const bool gross = on.map.kf(k).depth[kp] != clean_ref.map.kf(k).depth[kp];
+        (gross ? hit : false_pos)++;
+      }
+    }
+    std::printf("    injected %d gross depths; removed %d of them, %d other observations (depth-rule %d, total %d)\n",
+                injected, hit, false_pos, r1.depth_outliers_removed, r1.outliers_removed);
+    CHECK(r0.depth_outliers_removed == 0, "gate off: no depth-based removal");
+    CHECK(hit + false_pos == r1.depth_outliers_removed && r1.depth_outliers_removed == r1.outliers_removed,
+          "only the depth rule removed observations");
+    CHECK(hit >= 0.95 * injected, "gate on: >= 95%% of gross depth errors removed (%d/%d)", hit, injected);
+    CHECK(false_pos <= 0.02 * r1.observations, "gate on: <= 2%% clean observations removed (%d of %d; 1%% expected "
+          "at the 99%% gate)", false_pos, r1.observations);
+    const Err e0 = Errors(off), e1 = Errors(on);
+    (void)e1;
+    // a second BA on the cleaned map approaches the clean-data solution
+    m.depth_outlier_chi2 = 0;
+    LocalBundleAdjustment(on.map, All(on.map), {}, kK, m);
+    LocalBundleAdjustment(clean_ref.map, All(clean_ref.map), {}, kK, m);
+    std::printf("    re-run on cleaned map: points %.5f m (clean data %.5f m, gross kept %.5f m)\n", Errors(on).point,
+                Errors(clean_ref).point, e0.point);
+    CHECK(Errors(on).point < e0.point && Errors(on).point < 1.25 * Errors(clean_ref).point,
+          "cleaned map better than keeping gross depths and close to clean-data accuracy");
   }
 
   return scratch_test::Finish("test_bundle_adjustment");
