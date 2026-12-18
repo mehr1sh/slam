@@ -1,0 +1,1 @@
+./build/scratch_pipeline --repo /home/mehirizz/IIITH/RRC/slam/integration-teammate --mode slam --seed 1 --out /tmp/claude-1000/s/065377488463/scratchpad/bunny_ba/seeds/full_s1

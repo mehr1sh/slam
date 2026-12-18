@@ -1,0 +1,5 @@
+id,stage,window
+0,loop_before,0;29
+1,loop_after_pgo,0;29
+2,loop_after_fusion,0;29
+3,loop_after_ba,0;29

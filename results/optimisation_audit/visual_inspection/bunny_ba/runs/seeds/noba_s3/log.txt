@@ -1,0 +1,56 @@
+scratch pipeline (slam): 36 frames, BA off (window 8), loop closure on
+frame 0: keyframe 0 (identity)
+frame 1: keyframe 1 (166 inliers, ref 0, landmarks 166)
+frame 2: tracked against keyframe 1 (153/174 inliers, 70 from landmarks)
+frame 3: keyframe 2 (89 inliers, ref 1, landmarks 211)
+frame 4: tracked against keyframe 2 (129/156 inliers, 38 from landmarks)
+frame 5: tracking weak (PnP failed: poorly constrained pose (predicted sigma 11.225379 mm, 1.261703 deg), 44 inliers); promoting frame 4
+frame 4: keyframe 3 (129 inliers, ref 2, landmarks 306)
+frame 5: tracked against keyframe 3 (108/130 inliers, 39 from landmarks)
+frame 6: tracking weak (ok, 40 inliers); promoting frame 5
+frame 5: keyframe 4 (108 inliers, ref 3, landmarks 383)
+frame 6: tracked against keyframe 4 (107/134 inliers, 41 from landmarks)
+frame 7: tracking weak (PnP failed: poorly constrained pose (predicted sigma 22.396649 mm, 2.440523 deg), 38 inliers); promoting frame 6
+frame 6: keyframe 5 (107 inliers, ref 4, landmarks 456)
+frame 7: tracked against keyframe 5 (108/132 inliers, 27 from landmarks)
+frame 8: tracking weak (ok, 39 inliers); promoting frame 7
+frame 7: keyframe 6 (108 inliers, ref 5, landmarks 542)
+frame 8: tracked against keyframe 6 (102/133 inliers, 31 from landmarks)
+frame 9: tracking weak (ok, 36 inliers); promoting frame 8
+frame 8: keyframe 7 (102 inliers, ref 6, landmarks 616)
+frame 9: keyframe 8 (91 inliers, ref 7, landmarks 675)
+frame 10: tracked against keyframe 8 (101/127 inliers, 37 from landmarks)
+frame 11: tracking weak (ok, 43 inliers); promoting frame 10
+frame 10: keyframe 9 (101 inliers, ref 8, landmarks 743)
+frame 11: keyframe 10 (111 inliers, ref 9, landmarks 830)
+frame 12: keyframe 11 (144 inliers, ref 10, landmarks 936)
+frame 13: tracked against keyframe 11 (152/195 inliers, 40 from landmarks)
+frame 14: tracking weak (ok, 47 inliers); promoting frame 13
+frame 13: keyframe 12 (152 inliers, ref 11, landmarks 1057)
+frame 14: tracked against keyframe 12 (220/261 inliers, 48 from landmarks)
+frame 15: keyframe 13 (83 inliers, ref 12, landmarks 1125)
+frame 16: tracked against keyframe 13 (309/349 inliers, 38 from landmarks)
+frame 17: keyframe 14 (140 inliers, ref 13, landmarks 1244)
+frame 18: tracked against keyframe 14 (373/411 inliers, 79 from landmarks)
+frame 19: keyframe 15 (207 inliers, ref 14, landmarks 1407)
+frame 20: keyframe 16 (375 inliers, ref 15, landmarks 1683)
+frame 21: tracked against keyframe 16 (340/392 inliers, 174 from landmarks)
+frame 22: keyframe 17 (159 inliers, ref 16, landmarks 1767)
+frame 23: keyframe 18 (286 inliers, ref 17, landmarks 1990)
+frame 24: tracked against keyframe 18 (236/280 inliers, 106 from landmarks)
+frame 25: keyframe 19 (95 inliers, ref 18, landmarks 2042)
+frame 26: tracked against keyframe 19 (131/156 inliers, 34 from landmarks)
+frame 27: keyframe 20 (69 inliers, ref 19, landmarks 2099)
+frame 28: tracked against keyframe 20 (124/151 inliers, 26 from landmarks)
+frame 29: tracking weak (ok, 42 inliers); promoting frame 28
+frame 28: keyframe 21 (124 inliers, ref 20, landmarks 2200)
+frame 29: keyframe 22 (117 inliers, ref 21, landmarks 2285)
+frame 30: keyframe 23 (139 inliers, ref 22, landmarks 2381)
+frame 31: keyframe 24 (159 inliers, ref 23, landmarks 2486)
+frame 32: keyframe 25 (163 inliers, ref 24, landmarks 2593)
+frame 33: keyframe 26 (198 inliers, ref 25, landmarks 2726)
+frame 34: LOOP keyframe 27 -> 0 (pose graph cost 6.61949 -> 1.7868)
+frame 34: keyframe 27 (185 inliers, ref 26, landmarks 2792)
+frame 35: tracked against keyframe 27 (165/208 inliers, 101 from landmarks)
+slam: frames 36, keyframes 28, landmarks 2792, tracked 35, lost 0, relocalised 0, BA runs 0, loop candidates 61, loops accepted 1, fused 28, 24.7313 s
+outputs: "/tmp/claude-1000/s/065377488463/scratchpad/bunny_ba/seeds/noba_s3"

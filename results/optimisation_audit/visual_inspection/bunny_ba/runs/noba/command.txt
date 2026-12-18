@@ -1,0 +1,1 @@
+./build/scratch_pipeline --repo /home/mehirizz/IIITH/RRC/slam/integration-teammate --mode slam --out /tmp/claude-1000/s/065377488463/scratchpad/bunny_ba/noba --trace-dir /tmp/claude-1000/s/065377488463/scratchpad/bunny_ba/noba/trace --no-ba

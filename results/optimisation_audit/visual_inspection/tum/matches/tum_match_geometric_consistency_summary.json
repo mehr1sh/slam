@@ -1,0 +1,9 @@
+{
+ "ours_matches": 482.5,
+ "ours_consistent_2px": 0.9285971241507611,
+ "colmap_raw_matches": 557.0,
+ "colmap_raw_consistent_2px": 0.9394767441860465,
+ "colmap_verified_matches": 550.5,
+ "colmap_verified_consistent_2px": 0.9596070823064689,
+ "pairs": 96
+}

@@ -1,0 +1,1 @@
+run,ran,converged,keyframes_optimised,keyframes_fixed,landmarks,observations,depth_residuals,iterations,accepted_iterations,rejected_steps,outliers_removed,components,initial_cost,final_cost,initial_rms_px,final_rms_px,reason,initial_chi2_px,final_chi2_px,initial_chi2_depth,final_chi2_depth,initial_n_depth,final_n_depth,depth_outliers_removed

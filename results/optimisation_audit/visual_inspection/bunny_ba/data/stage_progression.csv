@@ -1,0 +1,13 @@
+config,stage_id,stage,keyframes,landmarks,median_dist_mm,p90_dist_mm,kf_pos_rms_mm
+full,60,loop_before,31,3448,0.726,2.251,22.729
+full,61,loop_after_pgo,31,3448,4.062,9.837,12.761
+full,62,loop_after_fusion,31,3419,4.141,9.844,12.761
+full,63,loop_after_ba,31,3419,4.1,9.844,12.956
+full,64,final_ba_before,31,3419,4.1,9.844,12.956
+full,65,final_ba_after,31,3419,1.047,2.188,7.21
+noba,0,loop_before,30,3246,2.587,6.547,23.758
+noba,1,loop_after_pgo,30,3246,2.311,6.265,21.76
+noba,2,loop_after_fusion,30,3218,2.321,6.277,21.76
+noba,3,loop_after_ba,30,3218,2.321,6.277,21.76
+nodepth,52,final_ba_before,27,2531,43.643,96.662,120.981
+nodepth,53,final_ba_after,27,2531,44.372,97.145,120.91

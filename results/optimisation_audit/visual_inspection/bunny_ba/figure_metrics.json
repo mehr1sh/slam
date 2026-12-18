@@ -1,0 +1,28 @@
+{
+ "final_ba_displacement": {
+  "rigid_part_rot_deg": 0.774505302033961,
+  "rigid_part_trans_mm": 6.3289884380588095,
+  "nonrigid_median_mm": 3.468104228201106,
+  "nonrigid_p90_mm": 5.0031857729567415,
+  "mean_displacement_vec_mm": [
+   1.1361067712889221,
+   0.0770858178681592,
+   5.833423158928862
+  ],
+  "n_arrow_landmarks": 150
+ },
+ "final_ba_rotation": {
+  "kf_rot_rms_before_deg": 1.358953453854534,
+  "kf_rot_rms_after_deg": 1.0222595373645886
+ },
+ "final_ba_reprojection": {
+  "reproj_before_median_px": 0.8403954264330724,
+  "reproj_after_median_px": 0.5418999148736221,
+  "reproj_before_rms_px": 1.2729283230164732,
+  "reproj_after_rms_px": 0.7330581701931378,
+  "frames_shown": [
+   23,
+   5
+  ]
+ }
+}

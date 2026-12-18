@@ -1,0 +1,69 @@
+scratch pipeline (slam): 36 frames, BA on (window 8), loop closure on
+frame 0: keyframe 0 (identity)
+frame 1: tracked against keyframe 0 (164/182 inliers, 0 from landmarks)
+frame 2: keyframe 1 (92 inliers, ref 0, landmarks 92)
+frame 3: tracked against keyframe 1 (142/161 inliers, 40 from landmarks)
+frame 4: tracking weak (PnP failed: poorly constrained pose (predicted sigma 11.186587 mm, 1.268992 deg), 61 inliers); promoting frame 3
+frame 3: keyframe 2 (142 inliers, ref 1, landmarks 199)
+frame 4: tracked against keyframe 2 (114/156 inliers, 63 from landmarks)
+frame 5: tracking weak (PnP failed: poorly constrained pose (predicted sigma 10.113345 mm, 1.148036 deg), 36 inliers); promoting frame 4
+frame 4: keyframe 3 (114 inliers, ref 2, landmarks 260)
+frame 5: tracked against keyframe 3 (107/130 inliers, 38 from landmarks)
+frame 6: tracking weak (PnP failed: poorly constrained pose (predicted sigma 9.461648 mm, 1.033291 deg), 36 inliers); promoting frame 5
+frame 5: keyframe 4 (107 inliers, ref 3, landmarks 337)
+frame 6: tracked against keyframe 4 (111/134 inliers, 38 from landmarks)
+frame 7: tracking weak (PnP failed: poorly constrained pose (predicted sigma 14.774916 mm, 1.660791 deg), 40 inliers); promoting frame 6
+frame 6: keyframe 5 (111 inliers, ref 4, landmarks 412)
+frame 7: tracked against keyframe 5 (111/132 inliers, 28 from landmarks)
+frame 8: tracking weak (ok, 33 inliers); promoting frame 7
+frame 7: keyframe 6 (111 inliers, ref 5, landmarks 499)
+frame 8: tracked against keyframe 6 (101/133 inliers, 33 from landmarks)
+frame 9: tracking weak (ok, 31 inliers); promoting frame 8
+frame 8: keyframe 7 (101 inliers, ref 6, landmarks 570)
+frame 9: tracked against keyframe 7 (96/119 inliers, 36 from landmarks)
+frame 10: tracking weak (PnP failed: poorly constrained pose (predicted sigma 14.708133 mm, 1.524651 deg), 35 inliers); promoting frame 9
+frame 9: keyframe 8 (96 inliers, ref 7, landmarks 635)
+frame 10: tracked against keyframe 8 (88/128 inliers, 37 from landmarks)
+frame 11: tracking weak (PnP failed: poorly constrained pose (predicted sigma 11.282703 mm, 1.235776 deg), 30 inliers); promoting frame 10
+frame 10: keyframe 9 (88 inliers, ref 8, landmarks 703)
+frame 11: tracked against keyframe 9 (114/141 inliers, 33 from landmarks)
+frame 12: tracking weak (PnP failed: poorly constrained pose (predicted sigma 11.265975 mm, 1.307475 deg), 30 inliers); promoting frame 11
+frame 11: keyframe 10 (114 inliers, ref 9, landmarks 793)
+frame 12: tracked against keyframe 10 (144/185 inliers, 43 from landmarks)
+frame 13: tracking weak (PnP failed: poorly constrained pose (predicted sigma 10.542458 mm, 1.253356 deg), 35 inliers); promoting frame 12
+frame 12: keyframe 11 (144 inliers, ref 10, landmarks 905)
+frame 13: tracked against keyframe 11 (141/195 inliers, 41 from landmarks)
+frame 14: tracking weak (PnP failed: poorly constrained pose (predicted sigma 10.940382 mm, 1.282199 deg), 42 inliers); promoting frame 13
+frame 13: keyframe 12 (141 inliers, ref 11, landmarks 1027)
+frame 14: tracked against keyframe 12 (216/261 inliers, 48 from landmarks)
+frame 15: keyframe 13 (72 inliers, ref 12, landmarks 1095)
+frame 16: tracked against keyframe 13 (310/349 inliers, 34 from landmarks)
+frame 17: keyframe 14 (138 inliers, ref 13, landmarks 1216)
+frame 18: tracked against keyframe 14 (376/411 inliers, 73 from landmarks)
+frame 19: keyframe 15 (206 inliers, ref 14, landmarks 1381)
+frame 20: keyframe 16 (377 inliers, ref 15, landmarks 1656)
+frame 21: tracked against keyframe 16 (348/392 inliers, 176 from landmarks)
+frame 22: keyframe 17 (147 inliers, ref 16, landmarks 1737)
+frame 23: tracked against keyframe 17 (292/329 inliers, 66 from landmarks)
+frame 24: keyframe 18 (128 inliers, ref 17, landmarks 1838)
+frame 25: tracked against keyframe 18 (162/191 inliers, 49 from landmarks)
+frame 26: keyframe 19 (91 inliers, ref 18, landmarks 1900)
+frame 27: tracked against keyframe 19 (122/153 inliers, 28 from landmarks)
+frame 28: tracking weak (ok, 42 inliers); promoting frame 27
+frame 27: keyframe 20 (122 inliers, ref 19, landmarks 1997)
+frame 28: tracked against keyframe 20 (122/152 inliers, 38 from landmarks)
+frame 29: tracking weak (ok, 41 inliers); promoting frame 28
+frame 28: keyframe 21 (122 inliers, ref 20, landmarks 2088)
+frame 29: keyframe 22 (118 inliers, ref 21, landmarks 2172)
+frame 30: tracked against keyframe 22 (142/161 inliers, 49 from landmarks)
+frame 31: tracking weak (ok, 48 inliers); promoting frame 30
+frame 30: keyframe 23 (142 inliers, ref 22, landmarks 2268)
+frame 31: tracked against keyframe 23 (148/183 inliers, 60 from landmarks)
+frame 32: tracking weak (ok, 57 inliers); promoting frame 31
+frame 31: keyframe 24 (148 inliers, ref 23, landmarks 2366)
+frame 32: keyframe 25 (167 inliers, ref 24, landmarks 2481)
+frame 33: tracked against keyframe 25 (198/222 inliers, 74 from landmarks)
+frame 34: keyframe 26 (82 inliers, ref 25, landmarks 2524)
+frame 35: tracked against keyframe 26 (174/208 inliers, 38 from landmarks)
+slam: frames 36, keyframes 27, landmarks 2524, tracked 35, lost 0, relocalised 0, BA runs 27, loop candidates 54, loops accepted 0, fused 0, 24.4358 s
+outputs: "/tmp/claude-1000/s/065377488463/scratchpad/bunny_ba/seeds/nodepth_s1"
