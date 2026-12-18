@@ -16,6 +16,7 @@
 //   * no id/count mixing: temporal exclusion compares keyframe ids with keyframe ids and seconds with seconds.
 
 #include "slam/slam/loop_closure.hpp"
+#include "slam/slam/bundle_adjustment.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -89,13 +90,21 @@ PnPEstimate EstimatePosePnP(const std::vector<Eigen::Vector3d> &X, const std::ve
   }
   if (pp.reselect_inliers && refined) {
     for (size_t i = 0; i < e.mask.size(); ++i) e.mask[i] = e.residual_px[i] < pp.pnp_ransac.threshold_px;
-    const RefineResult f = RefinePnP(X, uv, e.mask, K, e.T.R, e.T.t, pp.refine_params);
-    if (f.ok) {
-      e.T.R = f.R;
-      e.T.t = f.t;
+    const int rounds = std::max(1, pp.reselect_max_rounds);
+    for (int round = 0; round < rounds; ++round) {
+      ++e.reselect_rounds;
+      const RefineResult f = RefinePnP(X, uv, e.mask, K, e.T.R, e.T.t, pp.refine_params);
+      if (f.ok) {
+        e.T.R = f.R;
+        e.T.t = f.t;
+      }
+      residuals();
+      std::vector<bool> next(e.mask.size());
+      for (size_t i = 0; i < e.mask.size(); ++i) next[i] = e.residual_px[i] < pp.pnp_ransac.threshold_px;
+      const bool stable = next == e.mask;
+      e.mask = std::move(next);
+      if (stable || !f.ok) break;
     }
-    residuals();
-    for (size_t i = 0; i < e.mask.size(); ++i) e.mask[i] = e.residual_px[i] < pp.pnp_ransac.threshold_px;
   }
   e.inliers = 0;
   double sq = 0;
@@ -110,7 +119,36 @@ PnPEstimate EstimatePosePnP(const std::vector<Eigen::Vector3d> &X, const std::ve
     e.ok = false;
     e.reason = "non-finite pose";
   }
+  if (e.ok) {
+    PnPPoseStd(X, uv, e.mask, K, e.T, std::max(e.rms_px, 0.5), &e.pose_std_t_m, &e.pose_std_r_deg);
+    if ((pp.pnp_max_pose_std_t_m > 0 && !(e.pose_std_t_m <= pp.pnp_max_pose_std_t_m)) ||
+        (pp.pnp_max_pose_std_r_deg > 0 && !(e.pose_std_r_deg <= pp.pnp_max_pose_std_r_deg))) {
+      e.ok = false;
+      e.poorly_constrained = true;
+      e.reason = "poorly constrained pose (predicted sigma " + std::to_string(1e3 * e.pose_std_t_m) + " mm, " +
+                 std::to_string(e.pose_std_r_deg) + " deg)";
+    }
+  }
   return e;
+}
+
+void PnPPoseStd(const std::vector<Eigen::Vector3d> &X, const std::vector<Eigen::Vector2d> &uv,
+                const std::vector<bool> &use, const Intrinsics &K, const Pose &T, double sigma_px, double *std_t_m,
+                double *std_r_deg) {
+  Eigen::Matrix<double, 6, 6> H = Eigen::Matrix<double, 6, 6>::Zero();
+  for (size_t k = 0; k < X.size(); ++k) {
+    if (k >= use.size() || !use[k]) continue;
+    const detail::BaObservationLinearisation l = detail::LineariseObservation(T, X[k], uv[k], 0, 0, K, 1.0);
+    if (!l.J_cam_px.allFinite()) continue;
+    H += l.J_cam_px.transpose() * l.J_cam_px;
+  }
+  *std_t_m = *std_r_deg = std::numeric_limits<double>::infinity();
+  Eigen::SelfAdjointEigenSolver<Eigen::Matrix<double, 6, 6>> es(H);
+  if (es.info() != Eigen::Success || !(es.eigenvalues()(0) > 1e-12 * std::max(es.eigenvalues()(5), 1e-300))) return;
+  const Eigen::Matrix<double, 6, 6> C = sigma_px * sigma_px * H.inverse();
+  Eigen::SelfAdjointEigenSolver<Eigen::Matrix3d> et(C.topLeftCorner<3, 3>()), er(C.bottomRightCorner<3, 3>());
+  *std_t_m = std::sqrt(std::max(0.0, et.eigenvalues()(2)));
+  *std_r_deg = std::sqrt(std::max(0.0, er.eigenvalues()(2))) * 180.0 / M_PI;
 }
 
 std::optional<VerifiedLoop> VerifyCandidate(const Map &map, KeyframeId candidate, const FrameFeatures &qf,
@@ -122,8 +160,11 @@ std::optional<VerifiedLoop> VerifyCandidate(const Map &map, KeyframeId candidate
   LoopCandidateLog &L = log ? *log : local;
   L.candidate = candidate;
   L.accepted = false;
+  std::vector<std::pair<int, int>> tr_pairs;  // diagnostics only (opt.trace)
+  std::vector<bool> tr_mask;
   auto reject = [&](const std::string &why) {
     L.reason = why;
+    if (opt.trace) opt.trace->LoopCandidate(map, L.query, candidate, tr_pairs, tr_mask, L);
     return std::nullopt;
   };
   if (candidate < 0 || candidate >= map.NumKeyframes()) return reject("invalid candidate id");
@@ -174,10 +215,12 @@ std::optional<VerifiedLoop> VerifyCandidate(const Map &map, KeyframeId candidate
     uv.push_back(q_uv[size_t(m.train)]);
     pair.emplace_back(m.query, m.train);
   }
+  if (opt.trace) tr_pairs = pair;
   if (int(X.size()) < std::max(opt.min_inliers, 6))
     return reject("too few 2D-3D correspondences (" + std::to_string(X.size()) + ")");
 
   const PnPEstimate fwd = EstimatePosePnP(X, uv, K, pp);  // T_{query<-cand}
+  if (opt.trace) tr_mask = fwd.mask;
   L.inliers = fwd.inliers;
   L.inlier_ratio = X.empty() ? 0 : double(fwd.inliers) / double(X.size());
   L.rms_px = fwd.rms_px;
@@ -236,6 +279,7 @@ std::optional<VerifiedLoop> VerifyCandidate(const Map &map, KeyframeId candidate
     if (fwd.mask[k]) v.kp_pairs.push_back(pair[k]);
   L.accepted = true;
   L.reason = "accepted";
+  if (opt.trace) opt.trace->LoopCandidate(map, L.query, candidate, tr_pairs, tr_mask, L);
   return v;
 }
 
@@ -391,13 +435,19 @@ bool LoopCloser::Process(Map &map, PlaceRecognition &place, KeyframeId newest, c
   for (PoseGraphEdge &oe : map.odometry_edges)
     if (oe.i >= 0 && oe.j >= 0 && oe.i < map.NumKeyframes() && oe.j < map.NumKeyframes())
       oe.T_ij = Compose(Inverse(map.kf(oe.i).Twc), map.kf(oe.j).Twc);
+  const std::vector<KeyframeId> loop_pair{best->candidate, newest};
+  if (options_.trace) options_.trace->MapStage(map, "loop_before", loop_pair);
   std::vector<PoseGraphEdge> edges = map.odometry_edges;
   edges.insert(edges.end(), map.loop_edges.begin(), map.loop_edges.end());
-  const PoseGraphReport rep = OptimizePoseGraph(Twc, edges, pg_options);
-  if (pg) *pg = rep;
-  if (rep.ran) map.ApplyKeyframeCorrections(Twc);
+  if (options_.apply_pose_graph) {
+    const PoseGraphReport rep = OptimizePoseGraph(Twc, edges, pg_options);
+    if (pg) *pg = rep;
+    if (rep.ran) map.ApplyKeyframeCorrections(Twc);
+  }
 
-  last_fusion_ = FuseLoopLandmarks(map, *best);
+  if (options_.trace) options_.trace->MapStage(map, "loop_after_pgo", loop_pair);
+  last_fusion_ = options_.fuse_landmarks ? FuseLoopLandmarks(map, *best) : FusionReport{};
+  if (options_.trace) options_.trace->MapStage(map, "loop_after_fusion", loop_pair);
 
   if (options_.run_local_ba_after) {
     std::set<KeyframeId> win{best->candidate, newest};
@@ -409,6 +459,7 @@ bool LoopCloser::Process(Map &map, PlaceRecognition &place, KeyframeId newest, c
         LocalBundleAdjustment(map, std::vector<KeyframeId>(win.begin(), win.end()), {0}, K, ba_options);  // keyframe 0 = map anchor, never moved
     if (ba) *ba = br;
   }
+  if (options_.trace) options_.trace->MapStage(map, "loop_after_ba", loop_pair);
   return true;
 }
 

@@ -56,7 +56,8 @@ double HuberWeight(double e, double h) { return e <= h ? 1.0 : h / e; }
 
 struct CostResult {
   double cost = 0, sq_px = 0;
-  int n_px = 0;
+  double chi2_px = 0, chi2_z = 0;  // non-robust whitened sums (diagnostics only; not the objective)
+  int n_px = 0, n_z = 0;
   bool valid = true;  // false if non-finite or a point behind an observing camera
 };
 
@@ -74,15 +75,57 @@ CostResult Evaluate(const std::vector<Cam> &cams, const std::vector<Point> &pts,
     const Eigen::Vector2d d = projectPoint(pts[o.point].Xw, T.R, T.t, K) - o.uv;
     c.sq_px += d.squaredNorm();
     ++c.n_px;
+    c.chi2_px += (d / opt.sigma_px).squaredNorm();
     c.cost += HuberRho((d / opt.sigma_px).squaredNorm(), opt.huber_px);
     if (o.sigma_z > 0) {
       const double r = (Xc.z() - o.z_meas) / o.sigma_z;
+      c.chi2_z += r * r;
+      ++c.n_z;
       c.cost += HuberRho(r * r, opt.huber_depth);
     }
   }
   if (!std::isfinite(c.cost)) c.valid = false;
   return c;
 }
+
+}  // namespace
+
+double DepthResidualSigma(double z, double grad, const BundleAdjustmentOptions &opt) {
+  if (!(z > 0) || !std::isfinite(z)) return 0;
+  double s = opt.depth_noise_model == DepthNoiseModel::kKinectAxial
+                 ? opt.kinect_a + opt.kinect_b * (z - opt.kinect_z0) * (z - opt.kinect_z0)
+                 : opt.depth_sigma_coeff * z * z;
+  if (opt.depth_gradient_noise && std::isfinite(grad) && grad >= 0) s = std::hypot(s, opt.sigma_px * grad);
+  return s > 0 && std::isfinite(s) ? s : 0;
+}
+
+namespace detail {
+BaObservationLinearisation LineariseObservation(const Pose &Tcw, const Eigen::Vector3d &Xw, const Eigen::Vector2d &uv,
+                                                double z_meas, double sigma_z, const Intrinsics &K, double sigma_px) {
+  BaObservationLinearisation l;
+  const Eigen::Vector3d Xc = Tcw.R * Xw + Tcw.t;
+  const double x = Xc.x(), y = Xc.y(), z = Xc.z(), iz = 1.0 / z;
+  Eigen::Matrix<double, 3, 6> dXc_dxi;
+  dXc_dxi.leftCols<3>().setIdentity();
+  dXc_dxi.rightCols<3>() = -Skew(Xc);
+  const Eigen::Matrix3d &dXc_dX = Tcw.R;
+  Eigen::Matrix<double, 2, 3> Jproj;
+  Jproj << K.fx * iz, 0, -K.fx * x * iz * iz, 0, K.fy * iz, -K.fy * y * iz * iz;
+  Jproj /= sigma_px;
+  l.r_px = (Eigen::Vector2d(K.fx * x * iz + K.cx, K.fy * y * iz + K.cy) - uv) / sigma_px;
+  l.J_cam_px = Jproj * dXc_dxi;
+  l.J_point_px = Jproj * dXc_dX;
+  if (sigma_z > 0) {
+    l.has_depth = true;
+    l.r_depth = (z - z_meas) / sigma_z;
+    l.J_cam_depth = dXc_dxi.row(2) / sigma_z;
+    l.J_point_depth = dXc_dX.row(2) / sigma_z;
+  }
+  return l;
+}
+}  // namespace detail
+
+namespace {
 
 // Linearised normal equations at the current state (undamped).
 struct Normal {
@@ -105,29 +148,22 @@ Normal Linearise(const std::vector<Cam> &cams, const std::vector<Point> &pts, co
     for (int oi : pts[p].obs) {
       const Obs &o = obs[oi];
       const Cam &cam = cams[o.cam];
-      const Eigen::Vector3d Xc = cam.Tcw.R * pts[p].Xw + cam.Tcw.t;
-      const double x = Xc.x(), y = Xc.y(), z = Xc.z(), iz = 1.0 / z;
-      Eigen::Matrix<double, 3, 6> dXc_dxi;
-      dXc_dxi.leftCols<3>().setIdentity();
-      dXc_dxi.rightCols<3>() = -Skew(Xc);
-      const Eigen::Matrix3d &dXc_dX = cam.Tcw.R;
-      Eigen::Matrix<double, 2, 3> Jproj;
-      Jproj << K.fx * iz, 0, -K.fx * x * iz * iz, 0, K.fy * iz, -K.fy * y * iz * iz;
-      Jproj /= opt.sigma_px;
-      const Eigen::Vector2d r = (Eigen::Vector2d(K.fx * x * iz + K.cx, K.fy * y * iz + K.cy) - o.uv) / opt.sigma_px;
+      const detail::BaObservationLinearisation l =
+          detail::LineariseObservation(cam.Tcw, pts[p].Xw, o.uv, o.z_meas, o.sigma_z, K, opt.sigma_px);
+      const Eigen::Vector2d &r = l.r_px;
       const double w = HuberWeight(r.norm(), opt.huber_px);
-      const Eigen::Matrix<double, 2, 6> Jc = Jproj * dXc_dxi;
-      const Eigen::Matrix<double, 2, 3> Jp = Jproj * dXc_dX;
+      const Eigen::Matrix<double, 2, 6> &Jc = l.J_cam_px;
+      const Eigen::Matrix<double, 2, 3> &Jp = l.J_point_px;
       Mat66 Hc = w * Jc.transpose() * Jc;
       Eigen::Matrix<double, 6, 1> gcl = w * Jc.transpose() * r;
       Mat63 Wl = w * Jc.transpose() * Jp;
       N.V[p] += w * Jp.transpose() * Jp;
       N.gp[p] += w * Jp.transpose() * r;
-      if (o.sigma_z > 0) {
-        const double rd = (z - o.z_meas) / o.sigma_z;
+      if (l.has_depth) {
+        const double rd = l.r_depth;
         const double wd = HuberWeight(std::abs(rd), opt.huber_depth);
-        const Eigen::Matrix<double, 1, 6> Jcd = dXc_dxi.row(2) / o.sigma_z;
-        const Eigen::Matrix<double, 1, 3> Jpd = dXc_dX.row(2) / o.sigma_z;
+        const Eigen::Matrix<double, 1, 6> &Jcd = l.J_cam_depth;
+        const Eigen::Matrix<double, 1, 3> &Jpd = l.J_point_depth;
         Hc += wd * Jcd.transpose() * Jcd;
         gcl += wd * Jcd.transpose() * rd;
         Wl += wd * Jcd.transpose() * Jpd;
@@ -258,10 +294,8 @@ BundleAdjustmentReport LocalBundleAdjustment(Map &map, const std::vector<Keyfram
       if (!((T.R * lm.Xw + T.t).z() > kMinDepth)) continue;
       if (opt.use_depth && !kf.depth.empty() && kf.depth[ob.kp] > 0 && std::isfinite(kf.depth[ob.kp])) {
         o.z_meas = kf.depth[ob.kp];
-        o.sigma_z = opt.depth_sigma_coeff * o.z_meas * o.z_meas;
-        if (opt.depth_gradient_noise && kf.depth_grad.size() == kf.depth.size() && std::isfinite(kf.depth_grad[ob.kp]))
-          o.sigma_z = std::hypot(o.sigma_z, opt.sigma_px * kf.depth_grad[ob.kp]);
-        if (!(o.sigma_z > 0)) o.sigma_z = 0;
+        o.sigma_z = DepthResidualSigma(o.z_meas, kf.depth_grad.size() == kf.depth.size() ? kf.depth_grad[ob.kp] : -1,
+                                       opt);
       }
       lo.push_back(o);
     }
@@ -333,6 +367,9 @@ BundleAdjustmentReport LocalBundleAdjustment(Map &map, const std::vector<Keyfram
   }
   rep.initial_cost = rep.final_cost = cur.cost;
   rep.initial_rms_px = rep.final_rms_px = std::sqrt(cur.sq_px / std::max(1, cur.n_px));
+  rep.initial_chi2_px = rep.final_chi2_px = cur.chi2_px;
+  rep.initial_chi2_depth = rep.final_chi2_depth = cur.chi2_z;
+  rep.initial_n_depth = rep.final_n_depth = cur.n_z;
   rep.cost_history.push_back(cur.cost);
 
   double lambda = opt.initial_lambda;
@@ -386,6 +423,9 @@ BundleAdjustmentReport LocalBundleAdjustment(Map &map, const std::vector<Keyfram
   }
   rep.final_cost = cur.cost;
   rep.final_rms_px = std::sqrt(cur.sq_px / std::max(1, cur.n_px));
+  rep.final_chi2_px = cur.chi2_px;
+  rep.final_chi2_depth = cur.chi2_z;
+  rep.final_n_depth = cur.n_z;
 
   // Write back only on a real (accepted) improvement; fixed keyframes are never written.
   if (rep.accepted_iterations > 0 && rep.final_cost <= rep.initial_cost) {
@@ -411,7 +451,15 @@ BundleAdjustmentReport LocalBundleAdjustment(Map &map, const std::vector<Keyfram
         double z = 0;
         const Eigen::Vector2d d = projectPoint(lm.Xw, T.R, T.t, K, &z) - uv;
         const double chi2 = (d / opt.sigma_px).squaredNorm();
-        if (!(z > kMinDepth) || !(chi2 <= opt.outlier_chi2_px)) remove.push_back(ob.kf);
+        if (!(z > kMinDepth) || !(chi2 <= opt.outlier_chi2_px)) {
+          remove.push_back(ob.kf);
+        } else if (opt.depth_outlier_chi2 > 0 && opt.use_depth && !kf.depth.empty() && kf.depth[ob.kp] > 0 &&
+                   std::isfinite(kf.depth[ob.kp])) {
+          const double sz = DepthResidualSigma(
+              kf.depth[ob.kp], kf.depth_grad.size() == kf.depth.size() ? kf.depth_grad[ob.kp] : -1, opt);
+          const double rd = sz > 0 ? (z - kf.depth[ob.kp]) / sz : 0;
+          if (rd * rd > opt.depth_outlier_chi2) remove.push_back(ob.kf), ++rep.depth_outliers_removed;
+        }
       }
       for (KeyframeId k : remove) {
         map.RemoveObservation(L, k);

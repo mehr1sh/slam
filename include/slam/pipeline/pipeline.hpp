@@ -38,6 +38,14 @@ struct PipelineParams {
   bool refine = true; // nonlinear refinement of the RANSAC pose on its inliers
   RefineParams refine_params;
   bool reselect_inliers = false;
+  // Used only by the SLAM PnP path (scratch::EstimatePosePnP); odometry (ProcessPair) ignores these.
+  // reselect_max_rounds: refine + re-select inliers until the inlier mask stops changing, at most this many
+  // rounds (1 = the original single re-selection). A poor linear (DLT) start -- planar or near-planar
+  // structure -- otherwise leaves true inliers outside the threshold and the refinement on a truncated set.
+  int reselect_max_rounds = 1;
+  // > 0: reject the PnP pose when its predicted standard deviation (Gauss-Newton information of the final
+  // inliers, pixel sigma = the inlier RMS, worst eigen-direction) exceeds these. 0 = no test.
+  double pnp_max_pose_std_t_m = 0, pnp_max_pose_std_r_deg = 0;
   RansacParams essential_ransac;
   // Stage-2 pose-validity gate (ported from main). On this branch it is DISABLED by default so that the
   // teammate configuration is unmodified; it is always evaluated (PairResult::validity) and enabled with

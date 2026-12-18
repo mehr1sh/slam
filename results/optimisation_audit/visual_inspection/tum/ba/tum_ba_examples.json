@@ -1,0 +1,48 @@
+[
+ {
+  "tag": "largest_improvement",
+  "frame": 299,
+  "keyframe": 33,
+  "window": [
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33
+  ],
+  "cam_move_mm": 1.0874060532771814,
+  "median_landmark_move_mm": 0.05035824044036082,
+  "reproj_before_kept_px": 1.5825117548408405,
+  "reproj_before_all_px": 1.5459917748659089,
+  "reproj_after_kept_px": 0.7102960783781262,
+  "removed": 17,
+  "image": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/optimisation_audit/visual_inspection/tum/ba/tum_ba_largest_improvement_kf33_frame0299_reprojection.png",
+  "image3d": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/optimisation_audit/visual_inspection/tum/ba/tum_ba_largest_improvement_kf33_frame0299_3d.png"
+ },
+ {
+  "tag": "least_improvement",
+  "frame": 167,
+  "keyframe": 17,
+  "window": [
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17
+  ],
+  "cam_move_mm": 3.8483534311241265,
+  "median_landmark_move_mm": 0.07990060052957233,
+  "reproj_before_kept_px": 1.2034923231566457,
+  "reproj_before_all_px": 1.201320598814678,
+  "reproj_after_kept_px": 1.2022723387155767,
+  "removed": 76,
+  "image": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/optimisation_audit/visual_inspection/tum/ba/tum_ba_least_improvement_kf17_frame0167_reprojection.png",
+  "image3d": "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/optimisation_audit/visual_inspection/tum/ba/tum_ba_least_improvement_kf17_frame0167_3d.png"
+ }
+]

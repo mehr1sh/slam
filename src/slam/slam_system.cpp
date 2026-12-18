@@ -49,7 +49,9 @@ SlamResult RunSlam(const std::vector<SlamInputFrame> &frames, const Intrinsics &
   // every BA keeps keyframe 0 (the identity anchor) fixed
   auto run_local_ba = [&](const std::vector<KeyframeId> &window) {
     StageTimer tm{st, "local_ba"};
+    if (params.trace) params.trace->MapStage(map, "ba_before", window);
     const BundleAdjustmentReport br = LocalBundleAdjustment(map, window, {0}, K, params.ba);
+    if (params.trace) params.trace->MapStage(map, "ba_after", window);
     res.ba_log.push_back(br);
     if (br.ran) {
       ++st.ba_runs;
@@ -230,6 +232,7 @@ SlamResult RunSlam(const std::vector<SlamInputFrame> &frames, const Intrinsics &
       track_all();
       if (!tracked && tracked_before) t = t_before, tracked = true;  // keep the original (weak but valid) result
     }
+    if (params.trace) params.trace->Tracking(map, f, t);
     bool relocalised = false;
     if (tracked) {
       lost = false;
@@ -278,6 +281,8 @@ SlamResult RunSlam(const std::vector<SlamInputFrame> &frames, const Intrinsics &
       rec.T_ref_c = last_T_ref_c;
       rec.state = TrackState::kLost;
       rec.inliers = t.inliers;
+      rec.pose_std_t_m = t.pose_std_t_m;
+      rec.pose_std_r_deg = t.pose_std_r_deg;
       map.frames.push_back(rec);
       if (log) *log << "frame " << in.index << ": LOST (" << t.reason << ")\n";
       continue;
@@ -287,6 +292,8 @@ SlamResult RunSlam(const std::vector<SlamInputFrame> &frames, const Intrinsics &
     ++frames_since_kf;
     rec.state = TrackState::kOk;
     rec.inliers = t.inliers;
+    rec.pose_std_t_m = t.pose_std_t_m;
+    rec.pose_std_r_deg = t.pose_std_r_deg;
     const KeyframeId tref = t.ref_kf;
     const Pose T_ref_c = Inverse(t.T_cur_ref);
     if (!ShouldPromoteKeyframe(t, kf_inliers[size_t(tref)], frames_since_kf, params)) {
@@ -325,7 +332,9 @@ SlamResult RunSlam(const std::vector<SlamInputFrame> &frames, const Intrinsics &
     for (KeyframeId k = 0; k < map.NumKeyframes(); ++k)
       if (!map.kf(k).bad) all.push_back(k);
     StageTimer tm{st, "final_ba"};
+    if (params.trace) params.trace->MapStage(map, "final_ba_before", all);
     const BundleAdjustmentReport br = LocalBundleAdjustment(map, all, {0}, K, params.ba);
+    if (params.trace) params.trace->MapStage(map, "final_ba_after", all);
     res.ba_log.push_back(br);
     if (br.ran) {
       ++st.ba_runs;

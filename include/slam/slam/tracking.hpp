@@ -27,6 +27,7 @@
 #include "slam/slam/loop_closure.hpp"
 #include "slam/slam/place_recognition.hpp"
 #include "slam/slam/pose_graph.hpp"
+#include "slam/slam/trace.hpp"
 
 namespace scratch {
 
@@ -34,6 +35,7 @@ struct SlamParams {
   PipelineParams pipeline;  // same front end / RANSAC / refine as odometry (ApplyImprovedDefaults by default)
   BundleAdjustmentOptions ba;
   bool enable_ba = true;
+  SlamTrace *trace = nullptr;  // diagnostics only (trace.hpp); never changes the estimate
   int ba_window = 8;  // local BA over the newest ba_window keyframes, rim fixed
   PoseGraphOptions pose_graph;
   LoopClosureOptions loop;
@@ -52,8 +54,19 @@ struct SlamParams {
   int lost_retry_every = 1;
   // odometry-edge information (pose graph): diag(1/odom_sigma_t_m^2 x3, 1/odom_sigma_r_rad^2 x3)
   double odom_sigma_t_m = 0.01, odom_sigma_r_deg = 0.5;
+  // New 3-D points from tracking: false = truncated-pixel depth from MatchFrames (historical); true = the
+  // keyframe's bilinear depth (Keyframe::depth, the value BA's depth residual measures against). Phase 3 experiment.
+  bool landmark_depth_bilinear = false;
   bool final_ba = true;  // one LocalBundleAdjustment over all keyframes after the last frame (if enable_ba)
-  SlamParams() { ApplyImprovedDefaults(pipeline); }
+  SlamParams() {
+    ApplyImprovedDefaults(pipeline);
+    // PnP (2026-12 Phase 2 audit, tests/slam/test_pnp_degeneracy.cpp): iterate refine + re-select to a fixed
+    // point, and reject a pose whose predicted 1-sigma uncertainty exceeds 2 cm / 1 deg (genuinely degenerate
+    // structure such as collinear points; valid planar scenes stay far below these).
+    pipeline.reselect_max_rounds = 10;
+    pipeline.pnp_max_pose_std_t_m = 0.02;
+    pipeline.pnp_max_pose_std_r_deg = 1.0;
+  }
 };
 
 // One input frame prepared for tracking: features (RAW keypoint pixels), UNDISTORTED uv per keypoint (exact
@@ -71,6 +84,14 @@ struct SlamFrame {
                                                     // (0,0,0) outside the image). Export only, never used by tracking.
   PngImage depth_image;
 };
+namespace detail {
+// Depth (metres) and local depth slope at a raw keypoint location, as PrepareSlamFrame stores them: 0 if the
+// truncated pixel is invalid / out of bounds or fails the 3x3 depth-edge test; bilinear over the 2x2 support when
+// that support is valid and edge-free, otherwise the truncated-pixel value. grad = 0 where not computable.
+struct DepthSample { double depth = 0.0, grad = 0.0; };
+DepthSample SampleKeypointDepth(const PngImage &D, double x, double y, const FrontendParams &fp);
+}  // namespace detail
+
 SlamFrame PrepareSlamFrame(int index, double timestamp, const RgbdFrame &frame, const Intrinsics &K,
                            const PipelineParams &pp);
 
@@ -81,8 +102,10 @@ struct TrackingResult {
   Pose T_cur_ref;  // X_cur = R X_ref + t  (T_{cur<-kf})
   int matches = 0, pnp_inputs = 0, inliers = 0, from_landmarks = 0;
   double inlier_ratio = 0, rms_px = 0;
+  double pose_std_t_m = 0, pose_std_r_deg = 0;  // PnPEstimate's predicted sigma
   std::vector<std::pair<int, int>> inlier_pairs;  // (keyframe kp, current kp)
   std::vector<Eigen::Vector3d> inlier_X_ref;      // the PnP 3D point (reference camera) of each inlier pair
+  TrackingDiagnostics diag;  // filled only when SlamParams::trace is set
 };
 // Tracks `cur` against keyframe `ref` as described above.
 TrackingResult TrackAgainstKeyframe(const Map &map, KeyframeId ref, const SlamFrame &cur, const Intrinsics &K,

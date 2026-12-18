@@ -1,0 +1,249 @@
+{
+ "trajectories": {
+  "noba_noloop": {
+   "se3": {
+    "ate_mm": 29.870035946966812,
+    "scale": 1.0,
+    "median_mm": 27.010057595422996,
+    "max_mm": 62.65226838295569
+   },
+   "sim3": {
+    "ate_mm": 29.852223377688475,
+    "scale": 1.0056638145915842,
+    "median_mm": 26.74044897147682,
+    "max_mm": 61.11663525326114
+   }
+  },
+  "noloop": {
+   "se3": {
+    "ate_mm": 48.572082624702254,
+    "scale": 1.0,
+    "median_mm": 46.03710904238717,
+    "max_mm": 85.0420626350501
+   },
+   "sim3": {
+    "ate_mm": 48.57078699642895,
+    "scale": 0.9980228958315125,
+    "median_mm": 46.154892825436974,
+    "max_mm": 85.09130985094592
+   }
+  },
+  "noba": {
+   "se3": {
+    "ate_mm": 17.064065946964586,
+    "scale": 1.0,
+    "median_mm": 12.809815145504984,
+    "max_mm": 50.15906420183226
+   },
+   "sim3": {
+    "ate_mm": 14.880145196998372,
+    "scale": 1.047294962193958,
+    "median_mm": 12.301797403693575,
+    "max_mm": 41.46825122035239
+   }
+  },
+  "full": {
+   "se3": {
+    "ate_mm": 14.356528274180015,
+    "scale": 1.0,
+    "median_mm": 11.555791694574793,
+    "max_mm": 54.070058461578526
+   },
+   "sim3": {
+    "ate_mm": 13.864972028942871,
+    "scale": 1.0205425313535839,
+    "median_mm": 11.094828889026058,
+    "max_mm": 55.34060670699258
+   }
+  }
+ },
+ "seeds": {
+  "noba_noloop": {
+   "default": 29.870035946966812,
+   "2": 46.90531541617481,
+   "3": 43.70736968270276
+  },
+  "noloop": {
+   "default": 48.572082624702254,
+   "2": 51.282056141406535,
+   "3": 40.64510086103005
+  }
+ },
+ "n_frames_evaluated": 788,
+ "ba_noloop": {
+  "local_calls": 74,
+  "rpe_improved": 39,
+  "rpe_worse": 35,
+  "rpe_change_median_mm": -0.03061176090153772,
+  "reproj_improved": 15,
+  "reproj_change_median_px": 0.008343254075161233,
+  "depth_chi2_median_before": 0.28409433870116874,
+  "depth_chi2_median_after": 0.2678082243678717
+ },
+ "depth_noloop": {
+  "n_obs": 16369,
+  "median_chi2_per_res": 0.2373789788491808,
+  "mean_chi2_per_res": 0.6883429385785597,
+  "robust_std_norm": 0.7218612842372719,
+  "mean_dz_mm": 0.012299433134166959,
+  "median_abs_dz_mm": 1.456642985617318,
+  "timing_slope": 0.0019438250323454895,
+  "timing_corr": 0.018228274674783,
+  "calls": 75,
+  "pct_at_cap": 84.0,
+  "iter_mean": 13.813333333333333,
+  "depth_chi2_per_res_final_median_over_calls": 3.138385120885697
+ },
+ "examples": [
+  {
+   "tag": "improves",
+   "event": 62,
+   "frame": 598,
+   "window": [
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63
+   ],
+   "rpe_t_before_mm": 14.88903805267164,
+   "rpe_t_after_mm": 11.43585900759803,
+   "reproj": {
+    "before BA": [
+     1.2656815195166033,
+     1.4821564880109839,
+     104.0,
+     19.0,
+     1.9906367902766169
+    ],
+    "after BA": [
+     0.9115705719280167,
+     1.0828017065268827,
+     104.0,
+     19.0,
+     2.3532892941611503
+    ]
+   },
+   "lm_move_median_mm": 0.0425974505927596,
+   "landmarks_kept": 1185,
+   "landmarks_removed": 12,
+   "figures": [
+    "results/optimisation_audit/visual_inspection/tum_ba/camera_poses/noloop_improves_frame598_poses.png",
+    "results/optimisation_audit/visual_inspection/tum_ba/landmark_changes/noloop_improves_frame598_landmarks.png",
+    "results/optimisation_audit/visual_inspection/tum_ba/reprojection/noloop_improves_frame598_reprojection.png",
+    "results/optimisation_audit/visual_inspection/tum_ba/depth_residuals/noloop_improves_frame598_depth_residuals.png"
+   ]
+  },
+  {
+   "tag": "little_difference",
+   "event": 52,
+   "frame": 443,
+   "window": [
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53
+   ],
+   "rpe_t_before_mm": 14.556172162470869,
+   "rpe_t_after_mm": 14.55785214276826,
+   "reproj": {
+    "before BA": [
+     1.4158280062046154,
+     1.6974811844066888,
+     52.0,
+     9.0,
+     1.015024144221896
+    ],
+    "after BA": [
+     0.831777339955674,
+     1.0302724918961044,
+     52.0,
+     9.0,
+     1.7074977649050391
+    ]
+   },
+   "lm_move_median_mm": 0.002889988927230799,
+   "landmarks_kept": 551,
+   "landmarks_removed": 8,
+   "figures": [
+    "results/optimisation_audit/visual_inspection/tum_ba/camera_poses/noloop_little_difference_frame443_poses.png",
+    "results/optimisation_audit/visual_inspection/tum_ba/landmark_changes/noloop_little_difference_frame443_landmarks.png",
+    "results/optimisation_audit/visual_inspection/tum_ba/reprojection/noloop_little_difference_frame443_reprojection.png",
+    "results/optimisation_audit/visual_inspection/tum_ba/depth_residuals/noloop_little_difference_frame443_depth_residuals.png"
+   ]
+  },
+  {
+   "tag": "worse",
+   "event": 8,
+   "frame": 88,
+   "window": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "rpe_t_before_mm": 22.576684271870274,
+   "rpe_t_after_mm": 29.667012722397054,
+   "reproj": {
+    "before BA": [
+     1.1223304449997689,
+     1.3037600290567384,
+     113.0,
+     109.0,
+     1.3030307906693777
+    ],
+    "after BA": [
+     1.1076487015230634,
+     1.2868338870336844,
+     113.0,
+     109.0,
+     2.609274019320802
+    ]
+   },
+   "lm_move_median_mm": 0.0997858192701275,
+   "landmarks_kept": 1198,
+   "landmarks_removed": 61,
+   "figures": [
+    "results/optimisation_audit/visual_inspection/tum_ba/camera_poses/noloop_worse_frame088_poses.png",
+    "results/optimisation_audit/visual_inspection/tum_ba/landmark_changes/noloop_worse_frame088_landmarks.png",
+    "results/optimisation_audit/visual_inspection/tum_ba/reprojection/noloop_worse_frame088_reprojection.png",
+    "results/optimisation_audit/visual_inspection/tum_ba/depth_residuals/noloop_worse_frame088_depth_residuals.png"
+   ]
+  }
+ ],
+ "ba_full": {
+  "local_calls": 74,
+  "rpe_improved": 37,
+  "rpe_worse": 37,
+  "rpe_change_median_mm": -0.024802121261555676,
+  "reproj_improved": 30,
+  "reproj_change_median_px": 0.005017793181322394,
+  "depth_chi2_median_before": 0.36836891020387014,
+  "depth_chi2_median_after": 0.29868954805215253
+ },
+ "depth_full": {
+  "n_obs": 15040,
+  "median_chi2_per_res": 0.2272543716148286,
+  "mean_chi2_per_res": 0.5955215817435439,
+  "robust_std_norm": 0.7078877805550774,
+  "mean_dz_mm": 0.02373945359651477,
+  "median_abs_dz_mm": 1.4119057803863022,
+  "timing_slope": 0.014074394673680391,
+  "timing_corr": 0.12824278033494937,
+  "calls": 121,
+  "pct_at_cap": 78.51239669421489,
+  "iter_mean": 13.900826446280991,
+  "depth_chi2_per_res_final_median_over_calls": 2.841459639123103
+ }
+}

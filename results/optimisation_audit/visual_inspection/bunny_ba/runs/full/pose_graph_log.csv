@@ -1,0 +1,2 @@
+run,ran,converged,nodes,edges,iterations,initial_cost,final_cost,initial_max_loop_residual,final_max_loop_residual,reason
+0,1,1,31,31,4,6.219842,1.279233,3.609921,0.379816,converged

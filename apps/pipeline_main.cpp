@@ -59,6 +59,11 @@
 //   --no-ba --no-final-ba --no-loop-closure --no-relocalise
 //   --slam-ba-window N --slam-ba-iterations N --slam-ba-huber-px PX --slam-ba-no-depth --slam-ba-no-depth-gradient-noise
 //   --slam-ba-depth-sigma C (sigma_z = C z^2) --slam-ba-sigma-px PX
+//   --slam-ba-depth-model quadratic|kinect (axial depth-noise model) --slam-ba-depth-outlier-chi2 X (0 = off)
+//   --trace-dir DIR  diagnostic CSV trace (tracking correspondences, loop candidates, BA/loop map snapshots)
+//   --slam-landmark-depth-bilinear (new points use the keyframe's bilinear depth)
+//   --slam-loop-no-pose-graph --slam-loop-no-fusion --slam-loop-no-ba-after (loop-closure ablations)
+//   --slam-pnp-reselect-rounds N --slam-pnp-max-std-t M --slam-pnp-max-std-r-deg DEG (PnP; 0 = no pose-std test)
 //   --slam-kf-max-translation M --slam-kf-max-rotation DEG --slam-kf-min-inliers N --slam-kf-min-inlier-ratio R
 //   --slam-kf-min-tracked-fraction F --slam-kf-max-frames N --slam-track-min-inliers N
 //   --slam-track-min-inlier-ratio R --slam-odom-sigma-t M --slam-odom-sigma-r-deg DEG
@@ -83,6 +88,7 @@
 #include "pipeline.hpp"
 #include "slam/slam/slam_output.hpp"
 #include "slam/slam/slam_system.hpp"
+#include "slam/slam/slam_trace_writer.hpp"
 
 using namespace scratch;
 
@@ -121,10 +127,15 @@ Stat Stats(std::vector<double> v) {
 }
 
 // --slam-* / --no-ba / ... flags (slam mode). Returns false if s is not one of them.
+// --trace-dir: diagnostic trace for offline visual inspection (does not change the estimate).
+std::string g_trace_dir;
+
 bool ParseSlamFlag(const std::string &s, const std::function<std::string()> &next, SlamParams &sp) {
   auto I = [&] { return std::stoi(next()); };
   auto D = [&] { return std::stod(next()); };
-  if (s == "--no-ba") sp.enable_ba = false;
+  if (s == "--trace-dir") g_trace_dir = next();
+  else if (s == "--slam-landmark-depth-bilinear") sp.landmark_depth_bilinear = true;
+  else if (s == "--no-ba") sp.enable_ba = false;
   else if (s == "--no-final-ba") sp.final_ba = false;
   else if (s == "--no-loop-closure") sp.enable_loop_closure = false, sp.loop.enabled = false;
   else if (s == "--no-relocalise") sp.relocalise = false;
@@ -135,6 +146,19 @@ bool ParseSlamFlag(const std::string &s, const std::function<std::string()> &nex
   else if (s == "--slam-ba-no-depth-gradient-noise") sp.ba.depth_gradient_noise = false;
   else if (s == "--slam-ba-depth-sigma") sp.ba.depth_sigma_coeff = D();
   else if (s == "--slam-ba-sigma-px") sp.ba.sigma_px = D();
+  else if (s == "--slam-ba-depth-model") {
+    const std::string m = next();
+    if (m == "quadratic") sp.ba.depth_noise_model = DepthNoiseModel::kQuadratic;
+    else if (m == "kinect") sp.ba.depth_noise_model = DepthNoiseModel::kKinectAxial;
+    else throw std::invalid_argument("--slam-ba-depth-model: expected quadratic or kinect");
+  }
+  else if (s == "--slam-ba-depth-outlier-chi2") sp.ba.depth_outlier_chi2 = D();
+  else if (s == "--slam-loop-no-pose-graph") sp.loop.apply_pose_graph = false;
+  else if (s == "--slam-loop-no-fusion") sp.loop.fuse_landmarks = false;
+  else if (s == "--slam-loop-no-ba-after") sp.loop.run_local_ba_after = false;
+  else if (s == "--slam-pnp-reselect-rounds") sp.pipeline.reselect_max_rounds = I();
+  else if (s == "--slam-pnp-max-std-t") sp.pipeline.pnp_max_pose_std_t_m = D();
+  else if (s == "--slam-pnp-max-std-r-deg") sp.pipeline.pnp_max_pose_std_r_deg = D();
   else if (s == "--slam-kf-max-translation") sp.kf_max_translation_m = D();
   else if (s == "--slam-kf-max-rotation") sp.kf_max_rotation_deg = D();
   else if (s == "--slam-kf-min-inliers") sp.kf_min_inliers = I();
@@ -279,7 +303,13 @@ int RunSlamMain(int argc, char **argv, const fs::path &repo, const fs::path &dat
             << (K.HasDistortion() ? ", distortion on" : "") << "\n";
   SlamResult res;
   try {
-    res = RunSlam(frames, K, sp, &std::cout);
+    SlamParams spt = sp;
+    std::unique_ptr<SlamTrace> trace;
+    if (!g_trace_dir.empty()) {
+      trace = MakeFileSlamTrace(g_trace_dir);
+      spt.trace = spt.loop.trace = trace.get();
+    }
+    res = RunSlam(frames, K, spt, &std::cout);
   } catch (const std::exception &e) {
     std::cerr << "slam: " << e.what() << "\n";
     return 1;
@@ -425,7 +455,13 @@ int main(int argc, char **argv) {
   if (mode == "odometry" && slam_only_flag)
     std::cerr << "warning: --slam-* / --no-ba / --no-loop-closure / ... apply to --mode slam only (ignored)\n";
   if (mode == "slam") {
-    slam_params.pipeline = params;  // the same front end / RANSAC / refinement flags as odometry
+    // the same front end / RANSAC / refinement flags as odometry; the SLAM-only PnP fields (SlamParams defaults or
+    // --slam-pnp-* flags) are kept
+    const PipelineParams slam_only = slam_params.pipeline;
+    slam_params.pipeline = params;
+    slam_params.pipeline.reselect_max_rounds = slam_only.reselect_max_rounds;
+    slam_params.pipeline.pnp_max_pose_std_t_m = slam_only.pnp_max_pose_std_t_m;
+    slam_params.pipeline.pnp_max_pose_std_r_deg = slam_only.pnp_max_pose_std_r_deg;
     return RunSlamMain(argc, argv, repo, dataset_dir, tum_frames, tum_sequence, intrinsics_arg, distortion_arg,
                        out_arg, max_frames, slam_params);
   }

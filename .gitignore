@@ -89,3 +89,16 @@ docs/report/*.toc
 *~
 .DS_Store
 Thumbs.db
+
+# temporary local presentation asset curation (never commit)
+/presentation_tmp/
+
+# regenerable bulk visual-inspection outputs (see results/optimisation_audit/visual_inspection/LOCAL_ONLY.md)
+/results/optimisation_audit/visual_inspection/interactive/data/
+/results/optimisation_audit/visual_inspection/videos/
+
+# local-only handoff / cleanup notes and secrets (never commit)
+/docs/SESSION_HANDOFF.md
+/docs/FINAL_CLEANUP_REPORT.md
+.env
+.env.*

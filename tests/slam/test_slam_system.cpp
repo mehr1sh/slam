@@ -134,6 +134,35 @@ int main(int, char **argv) {
   CHECK(same, "two runs give bitwise identical trajectories");
   CHECK(SameStats(r1.stats, r2.stats), "two runs give identical stats");
 
+  std::printf("[2b] diagnostic trace (trace.hpp) is read-only\n");
+  {
+    struct Counting : SlamTrace {
+      int tracking = 0, loop = 0, stages = 0, corr = 0;
+      void Tracking(const Map &, const SlamFrame &, const TrackingResult &t) override {
+        ++tracking;
+        corr += int(t.diag.corr.size());
+      }
+      void LoopCandidate(const Map &, KeyframeId, KeyframeId, const std::vector<std::pair<int, int>> &,
+                         const std::vector<bool> &, const LoopCandidateLog &) override { ++loop; }
+      void MapStage(const Map &, const std::string &, const std::vector<KeyframeId> &) override { ++stages; }
+    } tr;
+    SlamParams pt = sp;
+    pt.trace = pt.loop.trace = &tr;
+    const SlamResult rt = RunSlam(frames, K, pt, nullptr);
+    bool same_t = rt.map.frames.size() == r1.map.frames.size();
+    for (size_t k = 0; same_t && k < r1.map.frames.size(); ++k) {
+      const Pose a = r1.map.FrameTwc(r1.map.frames[k]), b = rt.map.FrameTwc(rt.map.frames[k]);
+      same_t = std::memcmp(a.R.data(), b.R.data(), sizeof(double) * 9) == 0 &&
+               std::memcmp(a.t.data(), b.t.data(), sizeof(double) * 3) == 0;
+    }
+    CHECK(same_t && SameStats(r1.stats, rt.stats), "trajectory and stats bitwise identical with a trace installed");
+    CHECK(tr.tracking == int(frames.size()) - 1 && tr.corr > 0, "one tracking record per tracked frame (%d), %d correspondences",
+          tr.tracking, tr.corr);
+    // every local / final BA call emits a before/after pair; every accepted loop emits four stages (its BA is inside)
+    CHECK(tr.stages % 2 == 0 && tr.stages >= 4 * r1.stats.loops_accepted + 2 && tr.loop == r1.stats.loop_candidates,
+          "map stages (%d) paired and cover every accepted loop; every loop candidate traced (%d)", tr.stages, tr.loop);
+  }
+
   std::printf("[3] ground-truth independence (scratch_pipeline --mode slam)\n");
   CHECK(fs::exists(exe), "scratch_pipeline found at %s", exe.c_str());
   const fs::path tmp = fs::temp_directory_path() / ("slam_gt_test_" + std::to_string(getpid()));

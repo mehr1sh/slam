@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SLAM visual inspection: TUM fr1_xyz and synthetic Bunny</title>
+<style>
+:root{--ink:#1f2328;--muted:#6b7280;--line:#d0d7de;--bg:#fafafa}
+*{box-sizing:border-box}
+body{font:13px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);margin:0;background:#fff}
+header{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px;align-items:center;position:sticky;top:0;background:#fff;z-index:5}
+header h1{font-size:16px;margin:0 12px 0 0}
+fieldset{border:1px solid var(--line);border-radius:6px;padding:3px 8px;margin:0;display:flex;gap:8px;align-items:center}
+legend{font-size:11px;color:var(--muted);padding:0 4px}
+label{white-space:nowrap;cursor:pointer}
+button{border:1px solid var(--line);background:#fff;border-radius:5px;padding:3px 9px;cursor:pointer}
+button.on{background:var(--ink);color:#fff}
+main{display:grid;grid-template-columns:minmax(420px,1fr) minmax(420px,1fr);gap:12px;padding:12px 16px}
+.panel{border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+.panel h2{font-size:13px;margin:0 0 6px}
+canvas{display:block;width:100%;background:#fff;border-radius:4px}
+#view3d{height:560px;cursor:grab;border:1px solid #eee}
+#insp{border:1px solid #eee}
+.row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:4px 0}
+.chk{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+#tip{position:fixed;pointer-events:none;background:#111;color:#fff;font-size:11px;padding:3px 6px;border-radius:4px;display:none;z-index:9}
+#stats{font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;background:var(--bg);border-radius:4px;padding:6px;margin-top:6px}
+.note{color:var(--muted);font-size:11.5px}
+#gallery{padding:0 16px 30px}
+#gtabs button{margin:2px}
+#gimgs figure{margin:12px 0}
+#gimgs img,#gimgs video{max-width:100%;border:1px solid #eee}
+#gimgs figcaption{font-size:11.5px;color:var(--muted)}
+.warn{color:#b45309}
+</style>
+</head>
+<body>
+<header>
+  <h1>SLAM visual inspection</h1>
+  <fieldset><legend>dataset</legend>
+    <label><input type="radio" name="ds" value="tum" checked> TUM fr1_xyz</label>
+    <label><input type="radio" name="ds" value="bunny"> synthetic Bunny</label></fieldset>
+  <fieldset id="toggles"><legend>configuration (saved runs only)</legend>
+    <label><input type="checkbox" id="tBA" checked> BA</label>
+    <label><input type="checkbox" id="tLoop" checked> loop closure</label>
+    <label><input type="checkbox" id="tFus" checked> landmark fusion</label>
+    <label><input type="checkbox" id="tPGO" checked> pose graph</label>
+    <label id="tDepthL" style="display:none"><input type="checkbox" id="tDepth" checked> BA depth term</label>
+    <b id="cfgname"></b></fieldset>
+  <fieldset><legend>frame</legend>
+    <button id="prev">&#9664;</button><input type="range" id="fslider" min="0" max="0" style="width:200px">
+    <button id="next">&#9654;</button><input type="number" id="fnum" style="width:64px">
+    <span id="ftime" class="note"></span>
+    <select id="cases"><option value="">representative cases…</option></select></fieldset>
+</header>
+<main>
+  <section class="panel">
+    <h2>3-D trajectories and maps <span class="note">(drag = rotate, shift+drag = pan, wheel = zoom, hover = frame and timestamp)</span></h2>
+    <div class="row">
+      <button id="v3d" class="on">3-D view</button><button id="vtop">top-down</button>
+      <label><input type="checkbox" id="aligned" checked> aligned to ground truth</label>
+      <label><input type="checkbox" id="frus" checked> camera frustums</label>
+      <label><input type="checkbox" id="loopl"> loop connections</label>
+    </div>
+    <div class="chk" id="mchk"></div>
+    <div class="chk" id="cchk"></div>
+    <div class="row" id="lsrow"><label>loop stages: <select id="lstage"><option value="">off</option></select></label>
+      <span class="note">keyframe path captured before loop closure / after pose graph / after fusion / after loop BA (same alignment)</span></div>
+    <canvas id="view3d"></canvas>
+    <div class="note" id="alignnote"></div>
+  </section>
+  <section class="panel">
+    <h2>Frame inspector <span class="note">(original image; overlays are the algorithm's own saved decisions)</span></h2>
+    <div class="row">
+      <button data-m="kp" class="on">keypoints &amp; classes</button>
+      <button data-m="match">matches to reference</button>
+      <button data-m="ransac">RANSAC in/outliers</button>
+      <button data-m="resid">reprojection residuals x5</button>
+      <button data-m="vo">original odometry</button>
+    </div>
+    <canvas id="insp"></canvas>
+    <div class="note" id="legend"></div>
+    <div id="stats"></div>
+  </section>
+</main>
+<section id="gallery">
+  <h2>Rendered figures and videos (actual frames, saved outputs)</h2>
+  <div id="gtabs"></div><div id="gimgs"></div>
+</section>
+<div id="tip"></div>
+<script src="data/meta.js"></script>
+<script src="data/scenes.js"></script>
+<script>
+"use strict";
+const VI = window.VI, $ = s => document.querySelector(s);
+const CLS = {0:["#eab308","detected, not matched"],1:["#06b6d4","matched, no 3-D point (no landmark / invalid ref depth)"],
+             2:["#2563eb","PnP inlier, existing map landmark"],3:["#16a34a","PnP inlier, new point from reference depth"],
+             4:["#dc2626","rejected by PnP RANSAC (outlier)"]};
+const S = {ds:"tum", frame:0, mode:"kp", view:{yaw:-0.9,pitch:0.55,dist:2.2,tx:0,ty:0,tz:0}, cache:{}, pending:{}};
+VI.frame = rec => { S.cache[S.loadingDs + ":" + rec.frame] = rec; const cb = S.pending[S.loadingDs + ":" + rec.frame]; if (cb) cb(rec); };
+function loadFrame(ds, f) {
+  const key = ds + ":" + f;
+  if (S.cache[key]) return Promise.resolve(S.cache[key]);
+  return new Promise(res => { S.pending[key] = res; S.loadingDs = ds;
+    const s = document.createElement("script"); s.src = `data/${ds}/f${String(f).padStart(4,"0")}.js`;
+    s.onerror = () => res(null); document.body.appendChild(s); });
+}
+// ---------------------------------------------------------------- configuration toggles -> saved run
+function cfgName() {
+  const BA = $("#tBA").checked, L = $("#tLoop").checked, F = $("#tFus").checked, P = $("#tPGO").checked, D = $("#tDepth").checked;
+  if (S.ds === "bunny") {
+    if (!BA) return L ? "slam_noba" : null;
+    if (!L || !F || !P) return null;
+    return D ? "full" : "ba_no_depth";
+  }
+  if (!L) return BA ? "slam_noloop" : "slam_noba_noloop";
+  if (F && P) return BA ? "full" : "slam_noba";
+  if (!BA) return null;
+  if (F && !P) return "loop_fusion_only";
+  if (!F && P) return "loop_pgo_only";
+  return null;
+}
+function cfgLabel(n) { return n ? (VI.scenes[S.ds].labels[n] || n) + (n.startsWith("loop_") ? " (BA-after-loop also off in this run)" : "") : "this combination was not run"; }
+// ---------------------------------------------------------------- 3-D viewer
+const cv = $("#view3d"), cx = cv.getContext("2d");
+function upMap(p) { return S.ds === "bunny" ? [p[0], -p[2], p[1]] : p; }   // Bunny: y up -> z up
+function sceneVisible() {
+  const sc = VI.scenes[S.ds], al = $("#aligned").checked ? "aligned" : "raw";
+  const meth = Object.keys(sc.methods).filter(m => $("#m_" + m) && $("#m_" + m).checked && sc.methods[m][al]);
+  const clouds = Object.keys(sc.clouds).filter((c, i) => $("#c_" + i) && $("#c_" + i).checked && sc.clouds[c][al]);
+  return {sc, al, meth, clouds};
+}
+function fitView() {
+  const {sc, al, meth} = sceneVisible();
+  let lo = [1e9,1e9,1e9], hi = [-1e9,-1e9,-1e9];
+  for (const m of meth) for (const r of sc.methods[m][al]) { const p = upMap(r.slice(2,5)); for (let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k]);} }
+  if (S.ds === "bunny") for (const r of sc.clouds[Object.keys(sc.clouds)[0]].aligned) { const p = upMap(r); for (let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k]);} }
+  const v = S.view; v.tx=(lo[0]+hi[0])/2; v.ty=(lo[1]+hi[1])/2; v.tz=(lo[2]+hi[2])/2;
+  v.dist = 0.95*Math.max(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2],0.05);
+}
+function proj(p, W, H) {
+  const v = S.view, q = upMap(p); let x=q[0]-v.tx, y=q[1]-v.ty, z=q[2]-v.tz;
+  const cy=Math.cos(v.yaw), sy=Math.sin(v.yaw); let x1=cy*x-sy*y, y1=sy*x+cy*y;
+  const cp=Math.cos(v.pitch), sp=Math.sin(v.pitch); const y2=cp*y1-sp*z, z2=sp*y1+cp*z;   // y2 = depth axis
+  const d = v.dist + y2; if (d <= 1e-3) return null;
+  const f = 0.9*Math.min(W,H)/ (v.dist*0.55);
+  return [W/2 + f*x1*v.dist/d*0.5, H/2 - f*z2*v.dist/d*0.5, d];
+}
+let hoverPts = [];
+function draw3d() {
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio||1;
+  cv.width = W*dpr; cv.height = H*dpr; cx.setTransform(dpr,0,0,dpr,0,0); cx.clearRect(0,0,W,H);
+  const {sc, al, meth, clouds} = sceneVisible(); hoverPts = [];
+  for (const c of clouds) { cx.fillStyle = sc.clouds[c].colour; cx.globalAlpha = 0.45;
+    for (const p of sc.clouds[c][al]) { const s = proj(p,W,H); if (s) cx.fillRect(s[0]-0.8,s[1]-0.8,1.6,1.6); } }
+  cx.globalAlpha = 1;
+  const order = ["gt","colmap","vo","slam_noba_noloop","slam_noba","slam_noloop","loop_pgo_only","loop_fusion_only","ba_no_depth","full"];
+  for (const m of order.filter(m => meth.includes(m))) {
+    const rows = sc.methods[m][al], col = sc.colours[m] || "#2563eb";
+    cx.strokeStyle = col; cx.lineWidth = m === "gt" ? 2.2 : (m === cfgName() ? 2 : 1.1); cx.beginPath();
+    let first = true;
+    for (const r of rows) { const s = proj(r.slice(2,5),W,H); if (!s) { first = true; continue; }
+      if (first) cx.moveTo(s[0],s[1]); else cx.lineTo(s[0],s[1]); first = false; hoverPts.push([s[0],s[1],m,r[0],r[1]]); }
+    cx.stroke();
+    if ($("#frus").checked) {
+      const every = S.ds === "bunny" ? 3 : 60, sz = S.ds === "bunny" ? 0.03 : 0.04;
+      for (let i = 0; i < rows.length; i += every) frustum(rows[i], col, sz, W, H);
+    }
+    const sel = rows.find(r => r[0] === S.frame);
+    if (sel) { const s = proj(sel.slice(2,5),W,H); if (s) { cx.fillStyle = col; cx.strokeStyle = "#111"; cx.lineWidth = 1.5;
+      cx.beginPath(); cx.arc(s[0],s[1],5.5,0,7); cx.fill(); cx.stroke(); } }
+  }
+  if ($("#loopl").checked && sc.loops.length && meth.includes("full")) {
+    const rows = sc.methods.full[al], byF = {}; for (const r of rows) byF[r[0]] = r;
+    cx.strokeStyle = "#dc2626"; cx.lineWidth = 1;
+    for (const [q, c] of sc.loops) { const a = byF[q], b = byF[c]; if (!a || !b) continue;
+      const s1 = proj(a.slice(2,5),W,H), s2 = proj(b.slice(2,5),W,H); if (!s1||!s2) continue;
+      cx.beginPath(); cx.moveTo(s1[0],s1[1]); cx.lineTo(s2[0],s2[1]); cx.stroke();
+      cx.beginPath(); cx.arc(s1[0],s1[1],2.5,0,7); cx.fillStyle="#dc2626"; cx.fill(); }
+  }
+  const ls = $("#lstage").value;
+  if (ls !== "" && S.ds === "tum" && al === "aligned") {
+    const e = sc.loop_stages[+ls], cols = {loop_before:"#9ca3af",loop_after_pgo:"#db2777",loop_after_fusion:"#0891b2",loop_after_ba:"#2563eb"};
+    for (const [st, rows] of Object.entries(e.stages)) { cx.strokeStyle = cols[st]; cx.lineWidth = 1.6; cx.setLineDash(st==="loop_before"?[4,3]:[]);
+      cx.beginPath(); rows.forEach((r,i)=>{const s=proj(r.slice(1,4),W,H); if(!s)return; i?cx.lineTo(s[0],s[1]):cx.moveTo(s[0],s[1]); hoverPts.push([s[0],s[1],st,r[0],null]);}); cx.stroke(); }
+    cx.setLineDash([]); cx.fillStyle = "#dc2626";
+    for (const p of e.fused_landmarks || []) { const s = proj(p,W,H); if (s) cx.fillRect(s[0]-1.5,s[1]-1.5,3,3); }
+    const lg = Object.entries(cols).map(([k,c])=>`<span class="sw" style="background:${c}"></span>${k.replace("loop_","")}`).join(" &nbsp;");
+    $("#alignnote").innerHTML = `Loop ${+ls}: keyframe ${e.query_kf} → historical keyframe ${e.candidate_kf}. ${lg} &nbsp;<span class="sw" style="background:#dc2626"></span>landmarks merged by fusion (${(e.fused_landmarks||[]).length})`;
+  } else {
+    $("#alignnote").textContent = al === "aligned"
+      ? "Alignment: SE(3) Umeyama to ground truth for metric methods; COLMAP (RGB only, scale-free): Sim(3). Ground truth is used only for this display alignment."
+      : "Raw: every method in its own coordinate frame (SLAM: first keyframe = identity; COLMAP hidden in raw mode because its scale is arbitrary).";
+  }
+}
+function frustum(r, col, sz, W, H) {
+  const R = r.slice(5,14), t = r.slice(2,5), fx = S.ds==="bunny"?520.9:517.3, w = 320/fx, h = 240/fx;
+  const cs = [[-w,-h,1],[w,-h,1],[w,h,1],[-w,h,1]].map(c => [0,1,2].map(i => t[i] + sz*(R[3*i]*c[0]+R[3*i+1]*c[1]+R[3*i+2]*c[2])));
+  const o = proj(t,W,H), P = cs.map(c => proj(c,W,H)); if (!o || P.some(p=>!p)) return;
+  cx.strokeStyle = col; cx.lineWidth = 0.7; cx.beginPath();
+  for (const p of P) { cx.moveTo(o[0],o[1]); cx.lineTo(p[0],p[1]); }
+  cx.moveTo(P[0][0],P[0][1]); for (const p of [...P.slice(1),P[0]]) cx.lineTo(p[0],p[1]); cx.stroke();
+}
+let drag = null;
+cv.addEventListener("mousedown", e => drag = {x:e.clientX, y:e.clientY, pan:e.shiftKey});
+window.addEventListener("mouseup", () => drag = null);
+window.addEventListener("mousemove", e => {
+  if (drag) { const dx = e.clientX-drag.x, dy = e.clientY-drag.y; drag.x = e.clientX; drag.y = e.clientY;
+    const v = S.view;
+    if (drag.pan) { const k = v.dist/cv.clientHeight, cy=Math.cos(v.yaw), sy=Math.sin(v.yaw);
+      v.tx -= k*(cy*dx); v.ty -= k*(-sy*dx); v.tz += k*dy; }
+    else { v.yaw += dx*0.008; v.pitch = Math.max(-1.55, Math.min(1.5707, v.pitch + dy*0.008)); }
+    draw3d(); return; }
+  const r = cv.getBoundingClientRect(), x = e.clientX-r.left, y = e.clientY-r.top, tip = $("#tip");
+  if (x<0||y<0||x>r.width||y>r.height) { tip.style.display="none"; return; }
+  let best = null, bd = 49;
+  for (const p of hoverPts) { const d = (p[0]-x)**2+(p[1]-y)**2; if (d < bd) { bd = d; best = p; } }
+  if (best) { tip.style.display="block"; tip.style.left=(e.clientX+12)+"px"; tip.style.top=(e.clientY+8)+"px";
+    tip.textContent = `${VI.scenes[S.ds].labels[best[2]]||best[2]} | frame ${best[3]}` + (best[4]!==null ? ` | t=${(+best[4]).toFixed(6)}` : "") + "  (click to inspect)"; tip.dataset.f = best[3]; }
+  else { tip.style.display="none"; tip.dataset.f = ""; }
+});
+cv.addEventListener("click", () => { const f = $("#tip").dataset.f; if (f) setFrame(+f); });
+cv.addEventListener("wheel", e => { e.preventDefault(); S.view.dist *= Math.exp(e.deltaY*0.0012); draw3d(); }, {passive:false});
+$("#v3d").onclick = () => { S.view.pitch = 0.55; $("#v3d").classList.add("on"); $("#vtop").classList.remove("on"); draw3d(); };
+$("#vtop").onclick = () => { S.view.pitch = 1.5707; S.view.yaw = 0; $("#vtop").classList.add("on"); $("#v3d").classList.remove("on"); draw3d(); };
+for (const id of ["#aligned","#frus","#loopl","#lstage"]) $(id).onchange = () => { fitView(); draw3d(); };
+// ---------------------------------------------------------------- frame inspector
+const ic = $("#insp"), ix = ic.getContext("2d");
+function img(ds, f) { return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null);
+  im.src = `data/${ds}/img/${String(f).padStart(4,"0")}.jpg`; }); }
+async function drawInspector() {
+  const ds = S.ds, f = S.frame, rec = await loadFrame(ds, f);
+  if (ds !== S.ds || f !== S.frame) return;
+  const n = cfgName(), st = $("#stats");
+  const im = await img(ds, f);
+  if (!rec || !im) { ic.width = 400; ic.height = 60; ix.fillText("no saved data for this frame", 10, 30); return; }
+  const s = rec.scale, mode = S.mode, c = n && rec.cfg[n];
+  const side = (mode === "match" || mode === "ransac") && c;
+  const ref = side ? await loadFrame(ds, c.ref) : null, rim = side ? await img(ds, c.ref) : null;
+  const W = im.width, H = im.height, dpr = 2;
+  ic.width = (side ? 2*W : W)*dpr; ic.height = H*dpr; ic.style.aspectRatio = `${side?2*W:W}/${H}`; ix.setTransform(dpr,0,0,dpr,0,0);
+  ix.globalAlpha = 1;
+  if (side) { ix.drawImage(rim,0,0); ix.drawImage(im,W,0); } else ix.drawImage(im,0,0);
+  ix.fillStyle = "rgba(0,0,0,0.25)"; ix.fillRect(0,0,ic.width,ic.height);
+  let legend = [], lines = [];
+  if (mode === "vo") {
+    if (ds !== "tum" || !rec.vo) { lines.push("original odometry data exist for TUM only"); }
+    else { const used = new Set();
+      for (const [ui,vi,uj,vj,pu,pi] of rec.vo) { const col = pu ? (pi ? "#16a34a" : "#dc2626") : "#06b6d4";
+        ix.strokeStyle = col; ix.lineWidth = 1; ix.beginPath(); ix.moveTo(ui*s,vi*s); ix.lineTo(uj*s,vj*s); ix.stroke(); circle(uj*s,vj*s,2.2,col); }
+      for (const [x,y] of rec.vo_kp) circle(x*s,y*s,1.6,"#eab308",0.5);
+      legend = [["#16a34a","PnP inlier (line from previous-frame position)"],["#dc2626","PnP outlier"],["#06b6d4","matched, no valid depth"],["#eab308","detected keypoints"]];
+      lines.push(`original odometry: frame ${f-1} -> ${f}`, `filtered matches ${rec.vo.length}, PnP inliers ${rec.vo.filter(r=>r[5]).length}, outliers ${rec.vo.filter(r=>r[4]&&!r[5]).length}`); }
+  } else if (!c) {
+    lines.push(n ? `no tracking record for this frame in '${n}' (first frame, or not tracked)` : cfgLabel(null));
+    if (rec.kp) for (const k of rec.kp) circle(k[0]*s,k[1]*s,2,"#eab308");
+    legend = [["#eab308","detected keypoints"]];
+  } else {
+    const cls = new Array(rec.kp.length).fill(0);
+    for (const [a,b,src,inl] of c.c) cls[b] = src===0 ? 1 : (inl ? (src===1?2:3) : 4);
+    const off = side ? W : 0;
+    if (mode === "kp") {
+      rec.kp.forEach((k,i) => { const col = CLS[cls[i]][0]; if (cls[i]===0 && !k[3]) circle(k[0]*s,k[1]*s,2.2,"#06b6d4",0.6,true);
+        else { circle(k[0]*s,k[1]*s,2.4,col); ix.beginPath(); ix.moveTo(k[0]*s,k[1]*s); ix.lineTo(k[0]*s+6*Math.cos(k[2]),k[1]*s+6*Math.sin(k[2])); ix.stroke(); } });
+      legend = Object.values(CLS).concat([["#06b6d4","(hollow, thin) unmatched and no valid depth"]]);
+    } else if (mode === "match" || mode === "ransac") {
+      for (const [a,b,src,inl] of c.c) { if (mode==="ransac" && src===0) continue;
+        const col = mode==="ransac" ? (inl?"#16a34a":"#dc2626") : CLS[cls[b]][0];
+        const p = ref.kp[a], q = rec.kp[b]; ix.strokeStyle = col; ix.globalAlpha = 0.8; ix.lineWidth = 0.8;
+        ix.beginPath(); ix.moveTo(p[0]*s,p[1]*s); ix.lineTo(off+q[0]*s,q[1]*s); ix.stroke(); ix.globalAlpha = 1; }
+      legend = mode==="ransac" ? [["#16a34a","PnP RANSAC inlier"],["#dc2626","PnP RANSAC outlier"]] : Object.values(CLS).slice(1);
+      lines.push(`left: reference keyframe frame ${c.ref}; right: frame ${f}`);
+    } else if (mode === "resid") {
+      for (const [a,b,src,inl,ru,rv] of c.c) { if (src===0) continue; const q = rec.kp[b], col = inl ? "#16a34a" : "#dc2626";
+        ix.strokeStyle = col; ix.lineWidth = 1; ix.beginPath(); ix.moveTo(q[0]*s,q[1]*s); ix.lineTo((q[0]+5*ru)*s,(q[1]+5*rv)*s); ix.stroke(); circle(q[0]*s,q[1]*s,1.3,"#fff"); }
+      legend = [["#ffffff","observed keypoint"],["#16a34a","inlier: projection - observation, x5"],["#dc2626","outlier residual, x5"]];
+    }
+    const counts = [0,0,0,0,0]; cls.forEach(k => counts[k]++);
+    lines.unshift(`${cfgLabel(n)}`, `frame ${f}  t=${(+VI.meta[ds].t[f]).toFixed(6)}  reference keyframe: frame ${c.ref}`,
+      `tracking: ${c.ok ? "ok" : "weak/failed - " + c.reason}`,
+      `matches: ${c.raw} raw -> ${c.kept} kept -> ${c.pnp} PnP inputs -> ${c.inl} inliers (ratio ${(c.inl/Math.max(1,c.pnp)).toFixed(2)}), rms ${c.rms.toFixed(2)} px`,
+      `keypoints ${rec.kp.length}: unmatched ${counts[0]}, no 3-D ${counts[1]}, inlier/landmark ${counts[2]}, inlier/new ${counts[3]}, outlier ${counts[4]}`);
+  }
+  $("#legend").innerHTML = legend.map(([c,t])=>`<span class="sw" style="background:${c}"></span>${t}`).join(" &nbsp; ");
+  st.textContent = lines.join("\n");
+}
+function circle(x,y,r,col,a=1,thin=false) { ix.globalAlpha=a; ix.strokeStyle=col; ix.lineWidth=thin?0.8:1.6; ix.beginPath(); ix.arc(x,y,r,0,7); ix.stroke(); ix.globalAlpha=1; }
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { S.mode = b.dataset.m;
+  document.querySelectorAll("[data-m]").forEach(x => x.classList.toggle("on", x===b)); drawInspector(); });
+// ---------------------------------------------------------------- frame selection and dataset
+function setFrame(f) { const fr = VI.meta[S.ds].frames; if (!fr.includes(f)) f = fr.reduce((a,b)=>Math.abs(b-f)<Math.abs(a-f)?b:a);
+  S.frame = f; $("#fslider").value = fr.indexOf(f); $("#fnum").value = f; $("#ftime").textContent = `t=${(+VI.meta[S.ds].t[f]).toFixed(6)}`;
+  drawInspector(); draw3d(); }
+$("#fslider").oninput = e => setFrame(VI.meta[S.ds].frames[+e.target.value]);
+$("#fnum").onchange = e => setFrame(+e.target.value);
+$("#prev").onclick = () => { const fr = VI.meta[S.ds].frames; setFrame(fr[Math.max(0, fr.indexOf(S.frame)-1)]); };
+$("#next").onclick = () => { const fr = VI.meta[S.ds].frames; setFrame(fr[Math.min(fr.length-1, fr.indexOf(S.frame)+1)]); };
+$("#cases").onchange = e => { if (e.target.value) setFrame(+e.target.value); };
+for (const id of ["#tBA","#tLoop","#tFus","#tPGO","#tDepth"]) $(id).onchange = () => { updateCfg(); drawInspector(); draw3d(); };
+function updateCfg() { const n = cfgName(); $("#cfgname").textContent = "→ " + cfgLabel(n); $("#cfgname").className = n ? "" : "warn";
+  $("#tFus").disabled = $("#tPGO").disabled = !$("#tLoop").checked; }
+function setDataset(ds) {
+  S.ds = ds; const sc = VI.scenes[ds], meta = VI.meta[ds];
+  $("#tDepthL").style.display = ds === "bunny" ? "" : "none"; $("#lsrow").style.display = ds === "tum" ? "" : "none";
+  $("#mchk").innerHTML = Object.keys(sc.methods).map(m => `<label><input type="checkbox" id="m_${m}" ${["gt","colmap","vo","full","ba_no_depth"].includes(m)?"checked":""}><span class="sw" style="background:${sc.colours[m]||"#2563eb"}"></span>${sc.labels[m]||m}</label>`).join("");
+  $("#cchk").innerHTML = Object.keys(sc.clouds).map((c,i) => `<label><input type="checkbox" id="c_${i}" ${ds==="bunny"&&i<2?"checked":""}><span class="sw" style="background:${sc.clouds[c].colour}"></span>${c}</label>`).join("");
+  document.querySelectorAll("#mchk input,#cchk input").forEach(x => x.onchange = () => draw3d());
+  $("#lstage").innerHTML = `<option value="">off</option>` + sc.loop_stages.map((e,i)=>`<option value="${i}">loop ${i}: kf ${e.query_kf} → kf ${e.candidate_kf} (frame ${e.query_frame})</option>`).join("");
+  $("#fslider").max = meta.frames.length - 1;
+  $("#cases").innerHTML = `<option value="">representative cases…</option>` + Object.entries(meta.cases).map(([k,v])=>`<option value="${v.frame}">${k}: frame ${v.frame}</option>`).join("");
+  if (ds === "bunny") { S.view.pitch = 0.4; } updateCfg(); fitView(); setFrame(ds === "tum" ? 300 : 12);
+}
+document.querySelectorAll("input[name=ds]").forEach(r => r.onchange = () => setDataset(r.value));
+// ---------------------------------------------------------------- gallery
+(function gallery() { const g = VI.meta.gallery, keys = Object.keys(g).sort();
+  $("#gtabs").innerHTML = keys.map(k => `<button data-g="${k}">${k} (${g[k].length})</button>`).join("");
+  document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[data-g]").forEach(x => x.classList.toggle("on", x===b));
+    $("#gimgs").innerHTML = g[b.dataset.g].map(p => `<figure>${p.endsWith(".mp4") ? `<video src="${p}" controls preload="metadata"></video>` : `<a href="${p}" target="_blank"><img loading="lazy" src="${p}"></a>`}<figcaption>${p.split("/").pop()}</figcaption></figure>`).join(""); });
+})();
+window.addEventListener("resize", () => draw3d());
+{ const q = new URLSearchParams(location.search), ds = q.get("ds") === "bunny" ? "bunny" : "tum";
+  document.querySelector(`input[name=ds][value=${ds}]`).checked = true; setDataset(ds);
+  if (q.get("frame")) setFrame(+q.get("frame")); if (q.get("mode")) document.querySelector(`[data-m=${q.get("mode")}]`).click(); }
+</script>
+</body>
+</html>

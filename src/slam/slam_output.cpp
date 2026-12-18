@@ -134,10 +134,11 @@ void WriteSlamOutputs(const SlamResult &r, const std::filesystem::path &out_dir)
   }
   {
     auto f = Open(out_dir / "trajectory_states.csv");
-    f << "frame,timestamp,state,ref_kf,is_keyframe,inliers\n";
+    f << "frame,timestamp,state,ref_kf,is_keyframe,inliers,pose_std_t_mm,pose_std_r_deg\n";
     for (const FrameRecord &fr : m.frames)
       f << fr.frame_index << "," << Num(fr.timestamp, 6) << "," << StateName(fr.state) << "," << fr.ref_kf << ","
-        << int(fr.is_keyframe) << "," << fr.inliers << "\n";
+        << int(fr.is_keyframe) << "," << fr.inliers << "," << Num(1e3 * fr.pose_std_t_m, 4) << ","
+        << Num(fr.pose_std_r_deg, 5) << "\n";
   }
   {
     auto f = Open(out_dir / "keyframes.txt");
@@ -166,14 +167,17 @@ void WriteSlamOutputs(const SlamResult &r, const std::filesystem::path &out_dir)
     auto f = Open(out_dir / "ba_log.csv");
     f << "run,ran,converged,keyframes_optimised,keyframes_fixed,landmarks,observations,depth_residuals,iterations,"
          "accepted_iterations,rejected_steps,outliers_removed,components,initial_cost,final_cost,initial_rms_px,"
-         "final_rms_px,reason\n";
+         "final_rms_px,reason,initial_chi2_px,final_chi2_px,initial_chi2_depth,final_chi2_depth,initial_n_depth,"
+         "final_n_depth,depth_outliers_removed\n";
     for (size_t k = 0; k < r.ba_log.size(); ++k) {
       const BundleAdjustmentReport &b = r.ba_log[k];
       f << k << "," << int(b.ran) << "," << int(b.converged) << "," << b.keyframes_optimised << ","
         << b.keyframes_fixed << "," << b.landmarks << "," << b.observations << "," << b.depth_residuals << ","
         << b.iterations << "," << b.accepted_iterations << "," << b.rejected_steps << "," << b.outliers_removed
         << "," << b.components << "," << Num(b.initial_cost, 6) << "," << Num(b.final_cost, 6) << ","
-        << Num(b.initial_rms_px, 5) << "," << Num(b.final_rms_px, 5) << "," << CsvText(b.reason) << "\n";
+        << Num(b.initial_rms_px, 5) << "," << Num(b.final_rms_px, 5) << "," << CsvText(b.reason) << ","
+        << Num(b.initial_chi2_px, 6) << "," << Num(b.final_chi2_px, 6) << "," << Num(b.initial_chi2_depth, 6) << ","
+        << Num(b.final_chi2_depth, 6) << "," << b.initial_n_depth << "," << b.final_n_depth << "," << b.depth_outliers_removed << "\n";
     }
   }
   {

@@ -1,0 +1,24 @@
+{
+  "frames": 792,
+  "keyframes": 74,
+  "landmarks": 8301,
+  "tracked": 791,
+  "lost": 0,
+  "relocalised": 0,
+  "ba_runs": 0,
+  "ba_iterations": 0,
+  "ba_outliers_removed": 0,
+  "loop_candidates": 163,
+  "loops_accepted": 30,
+  "loops_rejected": 133,
+  "pose_graph_runs": 30,
+  "landmarks_fused": 609,
+  "seconds_total": 509.862778,
+  "stage_seconds": {
+    "features": 62.050278,
+    "keyframe": 0.072428,
+    "load": 13.850649,
+    "loop_closure": 74.117562,
+    "tracking": 358.756268
+  }
+}

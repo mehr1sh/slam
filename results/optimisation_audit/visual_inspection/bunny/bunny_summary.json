@@ -1,0 +1,40 @@
+{
+ "full": {
+  "landmarks": 3419,
+  "median_dist_mm": 1.2673736101040842,
+  "p90_dist_mm": 2.8466700125769324,
+  "frac_over_5mm": 0.00116993272886809
+ },
+ "ba_no_depth": {
+  "landmarks": 2531,
+  "median_dist_mm": 12.147002065928334,
+  "p90_dist_mm": 32.3038723337943,
+  "frac_over_5mm": 0.8000790201501383
+ },
+ "slam_noba": {
+  "landmarks": 3218,
+  "median_dist_mm": 2.6875911285203404,
+  "p90_dist_mm": 6.553855744764589,
+  "frac_over_5mm": 0.19297700435052828
+ },
+ "final_ba": {
+  "landmarks_before": 3419,
+  "landmarks_after": 3419,
+  "removed": 0,
+  "median_move_mm": 3.799580058550501,
+  "median_move_slam_frame_mm": 7.699743467373891,
+  "max_move_mm": 6.339974974128314,
+  "median_dist_before_mm": 1.915958450931642,
+  "median_dist_after_mm": 1.2100945025614032
+ },
+ "loops": {
+  "candidates": 66,
+  "accepted": 1,
+  "accepted_pairs": [
+   [
+    34,
+    0
+   ]
+  ]
+ }
+}
