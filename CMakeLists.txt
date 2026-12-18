@@ -48,7 +48,7 @@ target_compile_options(pnp_full_sequence PRIVATE -Wall -Wextra)
 # SLAM back end (keyframes, map, local BA, pose graph, place recognition, loop closure, tracking).
 set(SCRATCH_SLAM_SOURCES src/slam/se3.cpp src/slam/map.cpp src/slam/bundle_adjustment.cpp src/slam/pose_graph.cpp
     src/slam/place_recognition.cpp src/slam/loop_closure.cpp src/slam/tracking.cpp src/slam/slam_system.cpp
-    src/slam/slam_output.cpp)
+    src/slam/slam_output.cpp src/slam/slam_trace.cpp)
 add_library(scratch_slam ${SCRATCH_SLAM_SOURCES})
 target_include_directories(scratch_slam PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(scratch_slam PUBLIC scratch_core)
@@ -163,6 +163,8 @@ slam_test(test_bundle_adjustment src/slam/se3.cpp src/slam/map.cpp src/slam/bund
 slam_test(test_pose_graph src/slam/se3.cpp src/slam/map.cpp src/slam/pose_graph.cpp)
 slam_test(test_place_recognition src/slam/place_recognition.cpp)
 slam_test_lib(test_loop_closure)
+slam_test_lib(test_pnp_degeneracy)
+slam_test_lib(test_depth_sampling)
 slam_test_lib(test_slam_system)
 if(TARGET test_slam_system)
   add_dependencies(test_slam_system scratch_pipeline)  # runs ./scratch_pipeline --mode slam from its own directory

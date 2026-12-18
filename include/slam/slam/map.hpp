@@ -77,6 +77,7 @@ struct FrameRecord {
   TrackState state = TrackState::kInit;
   int inliers = 0;
   bool is_keyframe = false;
+  double pose_std_t_m = 0, pose_std_r_deg = 0;  // tracking PnP predicted sigma (0 if not tracked by PnP)
 };
 
 class Map {

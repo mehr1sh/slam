@@ -12,6 +12,7 @@
 //   independent check 1: median 3D-3D residual of the inliers using the query's CURRENT depth <= max_3d_median_m;
 //   independent check 2: reverse PnP (query -> candidate) agrees within max_reverse_rot_deg / max_reverse_trans_m.
 
+#include "slam/slam/trace.hpp"
 #include <optional>
 #include <string>
 #include <utility>
@@ -45,11 +46,15 @@ struct LoopClosureOptions {
   double max_reverse_rot_deg = 2.0, max_reverse_trans_m = 0.03;  // independent check 2: reverse PnP must agree
   int min_consistent_detections = 1;  // candidate group re-detected in N consecutive keyframes (1 = off)
   bool run_local_ba_after = true;
+  // Ablation switches (defaults = full behaviour). With all three off an accepted loop only records its edge.
+  bool apply_pose_graph = true;  // run OptimizePoseGraph and apply the keyframe corrections
+  bool fuse_landmarks = true;    // FuseLoopLandmarks through the verified keypoint pairs
   // Loop-edge information (fixed, documented): diag(1/loop_sigma_t_m^2 x3, 1/loop_sigma_r_rad^2 x3) with
   // loop_sigma_r_rad = loop_sigma_r_deg * pi/180. The verified relative pose is a single PnP measurement, so it is
   // given a looser sigma than the odometry edges (SlamParams::odom_sigma_*); the pose graph also applies Huber.
   double loop_sigma_t_m = 0.02, loop_sigma_r_deg = 1.0;
-  int ba_covisible_per_side = 4;  // local BA after a loop: query + candidate + this many covisible kfs of each
+  int ba_covisible_per_side = 4;
+  SlamTrace *trace = nullptr;  // diagnostics only (trace.hpp); never changes the estimate  // local BA after a loop: query + candidate + this many covisible kfs of each
 };
 
 struct LoopCandidateLog {
@@ -89,7 +94,17 @@ struct PnPEstimate {
   std::vector<double> residual_px;
   int inliers = 0;
   double rms_px = 0;  // over the final inliers
+  int reselect_rounds = 0;  // refine + re-select rounds run
+  // Predicted 1-sigma pose uncertainty (worst direction) from the Gauss-Newton information of the final inliers
+  // with pixel sigma = max(rms_px, 0.5): translation [m] and rotation [deg]; +inf if the information is singular.
+  double pose_std_t_m = 0, pose_std_r_deg = 0;
+  bool poorly_constrained = false;  // pose_std above pp.pnp_max_pose_std_* (the pose is then rejected: ok=false)
 };
+// Predicted 1-sigma pose uncertainty of X_b = R X + t from the observations with use[k], pixel sigma sigma_px
+// (left perturbation, worst eigen-direction of the translation and rotation blocks of (J^T J)^-1 sigma^2).
+void PnPPoseStd(const std::vector<Eigen::Vector3d> &X, const std::vector<Eigen::Vector2d> &uv,
+                const std::vector<bool> &use, const Intrinsics &K, const Pose &T, double sigma_px, double *std_t_m,
+                double *std_r_deg);
 PnPEstimate EstimatePosePnP(const std::vector<Eigen::Vector3d> &X, const std::vector<Eigen::Vector2d> &uv,
                             const Intrinsics &K, const PipelineParams &pp);
 
