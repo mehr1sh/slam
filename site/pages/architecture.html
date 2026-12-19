@@ -10,7 +10,7 @@
   <div class="page-head">
     <h1>System architecture</h1>
     <p class="lede">What runs for every consecutive RGB-D frame pair in the production program
-      <code>scratch_pipeline</code> under the T0 defaults, and, separately, the experimental ICP pipeline.</p>
+      <code>scratch_pipeline</code> under the T0 defaults, the SLAM back end added on top of it, and, separately, the experimental ICP pipeline.</p>
   </div>
   <p class="prose">Stages run in production (Eigen and the C++ standard library) unless marked as diagnostic, which does not affect the pose, or as evaluation only, which uses ground truth. Every stage of the ICP pipeline is experimental, not production.</p>
 
@@ -54,6 +54,28 @@
   </section>
   </div>
 
+  <h2 id="slam">SLAM back end (<code>--mode slam</code>)</h2>
+  <div class="prose">
+    <p>In SLAM mode each frame is matched against a <em>reference keyframe</em> rather than the previous frame;
+      3-D points come from the keyframe's landmarks or its depth. Code: <code>src/slam/</code>.</p>
+    <ol>
+      <li><strong>Tracking</strong>: PnP + RANSAC + LM against the reference keyframe, with a fallback to the previous
+        keyframe and a gate on the predicted pose uncertainty. If both fail, the frame is marked <em>lost</em>.</li>
+      <li><strong>Keyframes and map</strong>: a frame is promoted on motion, tracked-fraction and quality criteria;
+        landmarks are back-projected from its depth.</li>
+      <li><strong>Local bundle adjustment</strong> over the newest 8 keyframes: reprojection plus Kinect depth
+        residuals, Huber loss, Schur complement, at most 15 LM iterations, χ² outlier removal.</li>
+      <li><strong>Loop closure</strong>: bag-of-words place recognition on BRIEF, then geometric verification
+        (forward PnP, a 3-D check against current depth, reverse-PnP agreement). Accepted loops trigger landmark fusion,
+        pose-graph optimisation and BA around both ends.</li>
+      <li><strong>After the last frame</strong>: a final global BA over all keyframes.</li>
+    </ol>
+    <p><strong>While lost</strong>, no keyframes are created and recovery happens only through place recognition,
+      that is, when the camera returns to an already-mapped place. This is the cause of the long failures on
+      fr1_desk and fr1_room (see <a href="evaluation.html#failures">Evaluation</a>).</p>
+  </div>
+  <div data-figure="slam-architecture"></div>
+
   <h2 id="families">Code families</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>Family</th><th>Where</th><th>Dependencies</th><th>Status</th></tr></thead>
@@ -67,8 +89,10 @@
   </table></div>
 
   <h2 id="gt">Where ground truth is used</h2>
-  <p class="prose">Only for the initial anchor T_wc[0] and for evaluation after all pairs have been estimated. No
-    estimation step reads it, in production or in the ICP experiment.</p>
+  <p class="prose">For evaluation only, after a run has finished. The SLAM mode (<code>--mode slam</code>) never reads
+    ground truth. One known exception: odometry mode currently places its first pose at the ground-truth pose of
+    frame 0 (T_wc[0] = T_gt[0]). This only fixes the starting frame, not any estimate, but it is a defect, and
+    results are reported after Umeyama alignment, which removes it.</p>
 </main>
 {{FOOTER}}
 </body>
