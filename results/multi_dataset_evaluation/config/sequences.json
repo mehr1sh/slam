@@ -1,0 +1,214 @@
+{
+ "_note": "Calibration from the TUM file_formats page (RGB camera) and TorWIC-SLAM calibrations.txt (Camera2). Depth scale: TUM 5000, TorWIC 1000. frames.csv written by the C++ scratch_tum_associate / scratch_torwic_prepare.",
+ "sequences": [
+  {
+   "name": "tum_fr1_xyz",
+   "dataset": "TUM RGB-D",
+   "role": "development",
+   "sequence_dir": "~/datasets/tum/rgbd_dataset_freiburg1_xyz",
+   "frames_csv": "~/datasets/tum/processed/freiburg1_xyz/frames.csv",
+   "intrinsics": "517.3,516.5,318.6,255.3",
+   "distortion": "0.2624,-0.9531,-0.0054,0.0026,1.1633",
+   "depth_scale": 5000
+  },
+  {
+   "name": "tum_fr1_desk",
+   "dataset": "TUM RGB-D",
+   "role": "evaluation",
+   "sequence_dir": "~/datasets/tum/rgbd_dataset_freiburg1_desk",
+   "frames_csv": "~/datasets/tum/processed/freiburg1_desk/frames.csv",
+   "intrinsics": "517.3,516.5,318.6,255.3",
+   "distortion": "0.2624,-0.9531,-0.0054,0.0026,1.1633",
+   "depth_scale": 5000
+  },
+  {
+   "name": "tum_fr1_room",
+   "dataset": "TUM RGB-D",
+   "role": "evaluation",
+   "sequence_dir": "~/datasets/tum/rgbd_dataset_freiburg1_room",
+   "frames_csv": "~/datasets/tum/processed/freiburg1_room/frames.csv",
+   "intrinsics": "517.3,516.5,318.6,255.3",
+   "distortion": "0.2624,-0.9531,-0.0054,0.0026,1.1633",
+   "depth_scale": 5000
+  },
+  {
+   "name": "tum_fr2_xyz",
+   "dataset": "TUM RGB-D",
+   "role": "evaluation",
+   "sequence_dir": "~/datasets/tum/rgbd_dataset_freiburg2_xyz",
+   "frames_csv": "~/datasets/tum/processed/freiburg2_xyz/frames.csv",
+   "intrinsics": "520.9,521.0,325.1,249.7",
+   "distortion": "0.2312,-0.7849,-0.0033,-0.0001,0.9172",
+   "depth_scale": 5000
+  },
+  {
+   "name": "tum_fr3_long_office_household",
+   "dataset": "TUM RGB-D",
+   "role": "evaluation",
+   "sequence_dir": "~/datasets/tum/rgbd_dataset_freiburg3_long_office_household",
+   "frames_csv": "~/datasets/tum/processed/freiburg3_long_office_household/frames.csv",
+   "intrinsics": "535.4,539.2,320.1,247.6",
+   "distortion": null,
+   "depth_scale": 5000
+  },
+  {
+   "name": "torwic_aisle_ccw_run_1",
+   "dataset": "TorWIC-SLAM Jun23",
+   "role": "evaluation",
+   "sequence_dir": "~/datasets/torwic_slam/Jun23/Aisle_CCW_Run_1",
+   "frames_csv": "~/datasets/torwic_slam/processed/Jun23/Aisle_CCW_Run_1/right/frames.csv",
+   "intrinsics": "613.100554294,613.903691841,638.086832160,378.314715743",
+   "distortion": "0.087336570723,-0.066919415986,0.004950946170,0.000778746905,0.022187077242",
+   "depth_scale": 1000
+  },
+  {
+   "name": "torwic_aisle_ccw_run_2",
+   "dataset": "TorWIC-SLAM Jun23",
+   "role": "evaluation",
+   "sequence_dir": "~/datasets/torwic_slam/Jun23/Aisle_CCW_Run_2",
+   "frames_csv": "~/datasets/torwic_slam/processed/Jun23/Aisle_CCW_Run_2/right/frames.csv",
+   "intrinsics": "613.100554294,613.903691841,638.086832160,378.314715743",
+   "distortion": "0.087336570723,-0.066919415986,0.004950946170,0.000778746905,0.022187077242",
+   "depth_scale": 1000
+  },
+  {
+   "name": "torwic_aisle_cw_run_1",
+   "dataset": "TorWIC-SLAM Jun23",
+   "role": "evaluation",
+   "sequence_dir": "~/datasets/torwic_slam/Jun23/Aisle_CW_Run_1",
+   "frames_csv": "~/datasets/torwic_slam/processed/Jun23/Aisle_CW_Run_1/right/frames.csv",
+   "intrinsics": "613.100554294,613.903691841,638.086832160,378.314715743",
+   "distortion": "0.087336570723,-0.066919415986,0.004950946170,0.000778746905,0.022187077242",
+   "depth_scale": 1000
+  },
+  {
+   "name": "torwic_aisle_cw_run_2",
+   "dataset": "TorWIC-SLAM Jun23",
+   "role": "evaluation",
+   "sequence_dir": "~/datasets/torwic_slam/Jun23/Aisle_CW_Run_2",
+   "frames_csv": "~/datasets/torwic_slam/processed/Jun23/Aisle_CW_Run_2/right/frames.csv",
+   "intrinsics": "613.100554294,613.903691841,638.086832160,378.314715743",
+   "distortion": "0.087336570723,-0.066919415986,0.004950946170,0.000778746905,0.022187077242",
+   "depth_scale": 1000
+  }
+ ],
+ "configs": {
+  "odometry": {
+   "args": [],
+   "group": "core"
+  },
+  "slam_noba_noloop": {
+   "args": [
+    "--mode",
+    "slam",
+    "--no-ba",
+    "--no-loop-closure"
+   ],
+   "group": "core"
+  },
+  "slam_ba_noloop": {
+   "args": [
+    "--mode",
+    "slam",
+    "--no-loop-closure"
+   ],
+   "group": "core"
+  },
+  "slam_loop_noba": {
+   "args": [
+    "--mode",
+    "slam",
+    "--no-ba"
+   ],
+   "group": "core"
+  },
+  "slam_full": {
+   "args": [
+    "--mode",
+    "slam"
+   ],
+   "group": "core"
+  },
+  "full_no_fusion": {
+   "args": [
+    "--mode",
+    "slam",
+    "--slam-loop-no-fusion"
+   ],
+   "group": "isolation"
+  },
+  "full_no_pose_graph": {
+   "args": [
+    "--mode",
+    "slam",
+    "--slam-loop-no-pose-graph"
+   ],
+   "group": "isolation"
+  },
+  "full_no_ba_after_loop": {
+   "args": [
+    "--mode",
+    "slam",
+    "--slam-loop-no-ba-after"
+   ],
+   "group": "isolation"
+  },
+  "full_distortion": {
+   "args": [
+    "--mode",
+    "slam",
+    "@distortion"
+   ],
+   "group": "isolation"
+  },
+  "diag_gate_relaxed": {
+   "args": [
+    "--mode",
+    "slam",
+    "--slam-pnp-max-std-t",
+    "0.05",
+    "--slam-pnp-max-std-r-deg",
+    "2.5"
+   ],
+   "group": "diagnostic"
+  },
+  "diag_gate_off": {
+   "args": [
+    "--mode",
+    "slam",
+    "--slam-pnp-max-std-t",
+    "0",
+    "--slam-pnp-max-std-r-deg",
+    "0"
+   ],
+   "group": "diagnostic"
+  },
+  "diag_kf_dense": {
+   "args": [
+    "--mode",
+    "slam",
+    "--slam-kf-min-tracked-fraction",
+    "0.8"
+   ],
+   "group": "diagnostic"
+  },
+  "diag_gate_relaxed_kf_dense": {
+   "args": [
+    "--mode",
+    "slam",
+    "--slam-pnp-max-std-t",
+    "0.05",
+    "--slam-pnp-max-std-r-deg",
+    "2.5",
+    "--slam-kf-min-tracked-fraction",
+    "0.8"
+   ],
+   "group": "diagnostic"
+  }
+ },
+ "seeds": [
+  12345,
+  2,
+  3
+ ]
+}

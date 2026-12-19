@@ -47,6 +47,7 @@ PAGES = [
     ("architecture.html", "Architecture"),
     ("methods.html", "Methods"),
     ("experiments.html", "Experiments"),
+    ("evaluation.html", "Evaluation"),
     ("gallery.html", "Gallery"),
     ("roadmap.html", "Progress & roadmap"),
 ]
