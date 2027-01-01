@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{{HEAD Evaluation}}
+<script src="assets/js/gallery.js" defer></script>
+</head>
+<body>
+{{NAV}}
+<main class="wrap">
+  <div class="page-head">
+    <h1>Evaluation</h1>
+    <p class="lede">How the SLAM system performs on real and synthetic RGB-D data, how it compares with an offline
+      COLMAP reconstruction, which back-end components matter, and where it fails.</p>
+  </div>
+
+  <h2 id="method">Methodology</h2>
+  <div class="prose">
+    <ul>
+      <li><strong>ATE</strong> (absolute trajectory error, RMSE) after Umeyama alignment. <strong>SE(3)</strong>
+        alignment keeps metric scale; <strong>Sim(3)</strong> also fits a scale, so it measures trajectory shape only.
+        Sim(3) is the only valid alignment for RGB-only COLMAP, whose scale is arbitrary.</li>
+      <li><strong>RPE</strong> over 1&nbsp;s windows (translation and rotation).</li>
+      <li><strong>Frame sets</strong>: comparisons between methods use only frames that every method estimated
+        (<em>common frames</em>), and the frame count is always stated.</li>
+      <li><strong>Seeds</strong>: RANSAC is randomised. Results are labelled as single runs or as mean over 3 seeds
+        with the min–max range.</li>
+      <li><strong>Ground truth</strong> is used only for evaluation, never by the estimator in SLAM mode.</li>
+    </ul>
+  </div>
+
+  <h2 id="colmap">fr1_xyz: odometry, SLAM and COLMAP</h2>
+  <div class="note caveat"><p><strong>Not a like-for-like comparison.</strong> COLMAP is an offline, RGB-only
+    structure-from-motion pipeline that optimises all images jointly. Our system is causal and uses depth. COLMAP's
+    shape accuracy is a reference, not ground truth, and it does not give metric scale (fitted scale 0.047).</p></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Method (single run)</th><th>Sim(3) ATE</th><th>Rotation RMSE</th><th>RPE 1 s</th></tr></thead>
+    <tbody>
+      <tr><td>Our frame-to-frame odometry (RGB-D)</td><td>57.36 mm</td><td>4.89°</td><td>45.42 mm</td></tr>
+      <tr><td>Our full SLAM (RGB-D)</td><td>13.86 mm</td><td>2.09°</td><td>22.00 mm / 1.31°</td></tr>
+      <tr><td>COLMAP A (RGB only, calibration fixed)</td><td>9.23 mm</td><td>1.67°</td><td>15.47 mm / 0.94°</td></tr>
+      <tr><td>COLMAP B (RGB only, self-calibration failed)</td><td>71.01 mm</td><td>9.11°</td><td>113.8 mm</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">TUM fr1_xyz, 788 common frames with ground truth. Our full SLAM has SE(3) ATE 14.36&nbsp;mm and fitted
+    Sim(3) scale 1.02. COLMAP A registered 798 of 798 images and took about 40 minutes and 3.9&nbsp;GB of memory. The
+    paired per-frame difference between our SLAM and COLMAP A is +3.0 to +6.2&nbsp;mm (95% CI): COLMAP A is more
+    accurate on this sequence. Source: <code>results/optimisation_audit/REPORT.md</code> §1 and
+    <code>fair_eval_colmapA_colmapB_full_vo.json</code>.</p>
+  <h3 id="colmap-ab">Why two COLMAP runs</h3>
+  <p class="prose">Run A fixes the published TUM intrinsics and distortion (FULL_OPENCV model, no refinement). Run B
+    let COLMAP estimate the calibration itself and converged to wrong focal lengths (fx 258.6, fy 384.6 instead of
+    about 517 for both), which distorts the whole reconstruction. B is shown to make this failure mode visible, not as
+    a competitor.</p>
+  <div data-figure="eval-fr1xyz-sim3"></div>
+
+  <h2 id="multiseq">Five TUM sequences</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Sequence</th><th>Odometry ATE</th><th>Full SLAM ATE</th><th>SLAM coverage</th><th>SLAM ATE, tracked frames only</th></tr></thead>
+    <tbody>
+      <tr><td>fr1_xyz</td><td>55.22 mm</td><td>13.74 mm</td><td>100%</td><td>–</td></tr>
+      <tr><td>fr2_xyz</td><td>39.79 mm</td><td>7.12 mm</td><td>100%</td><td>–</td></tr>
+      <tr><td>fr3_long_office_household</td><td>321.35 mm</td><td>14.95 mm</td><td>100%</td><td>–</td></tr>
+      <tr><td>fr1_desk</td><td>97.85 mm</td><td>193.94 mm</td><td>74.96%</td><td>21.6 mm</td></tr>
+      <tr><td>fr1_room</td><td>413.66 mm</td><td>796.50 mm</td><td>40.80%</td><td>33.6 mm</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">Mean over 3 seeds, Sim(3) alignment over all ground-truth frames. Frames where SLAM is lost are
+    included at the last held pose, which is why the full-sequence ATE on fr1_desk and fr1_room is worse than
+    odometry. The tracked-only column is computed on a different, smaller frame set and is not comparable to the other
+    columns. Source: <code>results/multi_dataset_evaluation/summary/per_sequence.csv</code>.</p>
+  <div data-figure="eval-tum-multiseq"></div>
+
+  <h2 id="ablation">Which back-end components matter (fr1_xyz)</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Configuration</th><th>TUM fr1_xyz SE(3) ATE</th><th>Bunny ATE</th></tr></thead>
+    <tbody>
+      <tr><td>Odometry</td><td>57.9 mm</td><td>15.4 mm</td></tr>
+      <tr><td>Keyframe map, no BA, no loop</td><td>29.9 mm (3 seeds: 29.9–46.9)</td><td>–</td></tr>
+      <tr><td>Local BA, no loop closure</td><td>48.6 mm (3 seeds: 40.7–51.3)</td><td>6.6 mm</td></tr>
+      <tr><td>Loop: pose graph only</td><td>40.8 mm</td><td>4.7 mm</td></tr>
+      <tr><td>Loop: landmark fusion only</td><td>15.8 mm</td><td>3.4 mm</td></tr>
+      <tr><td>Full SLAM</td><td>14.36 mm (3 seeds: 14.36–14.51)</td><td>3.33 mm</td></tr>
+      <tr><td>Full SLAM, BA without depth residual</td><td>16.7 mm</td><td>38.1 mm</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">Seed-1 single runs unless a range is given. "Pose graph only" and "fusion only" also disable
+    loop-triggered BA. Source: <code>results/optimisation_audit/REPORT.md</code> §2.</p>
+  <div class="prose">
+    <ul>
+      <li>Loop closure removes most of the drift, and <strong>landmark fusion</strong>, not the pose graph, does most of
+        the work.</li>
+      <li>Without loops, BA vs no BA on TUM is <strong>undecidable</strong>: the difference is within seed variance.</li>
+      <li>The BA <strong>depth residual</strong> is essential on Bunny (3.33 vs 38.1&nbsp;mm) and helps slightly on TUM.</li>
+    </ul>
+  </div>
+  <div data-figure="eval-ablation-paths"></div>
+  <div class="fig-row">
+    <div data-figure="eval-loop-accepted"></div>
+    <div data-figure="eval-loop-rejected"></div>
+  </div>
+
+  <h2 id="bunny-ba">Bundle adjustment on the synthetic Bunny</h2>
+  <div class="note caveat"><p>Bunny is a clean synthetic rendering. Improvements here show that BA works as intended;
+    they do not predict real-data gains. On TUM the BA depth-noise model is not consistent with the data
+    (normalised χ² about 2.8, and 78.5% of BA calls stop at the 15-iteration limit).</p></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Measure</th><th>No BA</th><th>With BA</th></tr></thead>
+    <tbody>
+      <tr><td>Landmark error, median</td><td>2.63 mm</td><td>1.15 mm</td></tr>
+      <tr><td>Precision at 2 mm</td><td>0.38</td><td>0.78</td></tr>
+      <tr><td>Chamfer-L1, density-matched</td><td>5.09 mm</td><td>4.14 mm</td></tr>
+      <tr><td>ATE, range over 4 runs</td><td>8.92–11.06 mm</td><td>3.16–3.54 mm</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">Source: <code>results/optimisation_audit/visual_inspection/bunny_ba/BA_VISUAL_ANALYSIS.md</code>.</p>
+  <div data-figure="eval-bunny-ba"></div>
+
+  <h2 id="validation">Engineering validation</h2>
+  <div class="prose">
+    <ul>
+      <li><strong>BA Jacobians</strong> are checked against finite differences, including the Kinect axial
+        depth-noise model (<code>tests/slam/test_bundle_adjustment.cpp</code>). This verifies the derivatives, not
+        whether the noise model fits real data.</li>
+      <li><strong>PnP on planar scenes</strong>: planar scenes are not degenerate for PnP, but the linear DLT is
+        ill-posed on a plane; iterated inlier re-selection fixes it, and the predicted pose sigma is used for rejection
+        (<code>tests/slam/test_pnp_degeneracy.cpp</code>).</li>
+      <li><strong>Depth sampling</strong>: frontend and SLAM use one shared sampling function
+        (<code>tests/slam/test_depth_sampling.cpp</code>). Bilinear landmark depth is opt-in
+        (<code>--slam-landmark-depth-bilinear</code>) and the default is unchanged: fr1_xyz 14.36 → 14.46&nbsp;mm
+        (95% CI of the difference −0.8 to +1.1&nbsp;mm), Bunny 3.33 → 3.07&nbsp;mm.</li>
+    </ul>
+  </div>
+  <div data-figure="eval-pnp-matches"></div>
+
+  <h2 id="failures">Failure analysis</h2>
+  <h3 id="fr1-desk">fr1_desk: tracking lost, not a frontend failure</h3>
+  <p class="prose">Full SLAM is lost for 25% of fr1_desk (143 frames on average). In those same frames, frame-to-frame
+    odometry still estimates a pose for every consecutive pair (median 452 PnP inliers). Features and matching keep
+    working, so the loss lies in SLAM tracking and map management (matching against a reference keyframe, no new
+    keyframes while lost, recovery only by place recognition), not in the frontend.</p>
+  <h3 id="fr1-room">fr1_room: unresolved</h3>
+  <p class="prose">Full SLAM tracks only 40.8% of fr1_room frames. The cause of this tracking failure is still under
+    investigation, and no explanation is claimed here.</p>
+
+  <h2 id="torwic">Stress test: TorWIC (warehouse, separate from TUM)</h2>
+  <div class="note caveat"><p>TorWIC is a much harder dataset and its results are not comparable to TUM. The camera is
+    mounted low; valid depth covers 36–51% of pixels, mostly the floor, while the textured shelving is out of depth
+    range.</p></div>
+  <div class="prose">
+    <ul>
+      <li>Odometry: 34.1–38.3% of frame pairs estimated; Sim(3) ATE 7.3–10.9&nbsp;m.</li>
+      <li>Full SLAM: 0.1% of frames tracked. It effectively fails on this data.</li>
+      <li>COLMAP (CCW_Run_1, RGB only): 1066 of 1066 images registered, Sim(3) ATE 657.7&nbsp;mm, 1216&nbsp;s. Only one
+        frame is common with our SLAM run, so no paired comparison is possible.</li>
+    </ul>
+  </div>
+</main>
+{{FOOTER}}
+</body>
+</html>

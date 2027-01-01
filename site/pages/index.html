@@ -11,45 +11,42 @@
     <h1>Building SLAM from Scratch</h1>
     <p class="subtitle">An engineering journey towards lightweight, edge-deployable visual SLAM.</p>
     {{LINKS}}
-    <p class="lede">This is the log of a C++17 RGB-D visual odometry pipeline whose
-      features, matching, depth association, PnP, RANSAC and pose refinement are implemented in the project
-      itself, on Eigen and the C++ standard library, with no OpenCV in the final code. It records where
-      the project began, what was tried, what worked, what did not, and what remains before it is a SLAM system.</p>
+    <p class="lede">This is the log of a C++17 RGB-D visual SLAM system whose features, matching, depth
+      association, PnP, RANSAC, pose refinement, keyframe map, bundle adjustment, loop closure and pose graph are
+      implemented in the project itself, on Eigen and the C++ standard library, with no OpenCV in the production
+      code. It records what was tried, what worked, what did not, and where the system still fails.</p>
   </div>
 
   <div class="note">
-    <p><strong>Current state in one sentence.</strong> The production system is <em>frame-to-frame RGB-D visual
-      odometry</em>, not yet SLAM: we are yet to implement keyframes, persistent map, bundle adjustment, loop closure and
-      relocalisation. See <a href="roadmap.html">Progress &amp; roadmap</a>.</p>
+    <p><strong>Current state.</strong> <code>scratch_pipeline</code> runs either frame-to-frame RGB-D odometry or,
+      with <code>--mode slam</code>, keyframe-based SLAM with local bundle adjustment, loop closure, landmark fusion
+      and pose-graph optimisation. On TUM fr1_xyz full SLAM reaches 13.86&nbsp;mm Sim(3) ATE against 57.36&nbsp;mm for
+      odometry (single runs, 788 frames). It loses tracking on the fast-motion sequences fr1_desk and fr1_room.
+      See <a href="evaluation.html">Evaluation</a>.</p>
   </div>
 
   <div class="two-col">
     <div>
       <h3 id="implemented">Implemented</h3>
       <ul>
-        <li>OpenCV-free production build</li>
-        <li>Own PNG decoder</li>
-        <li>Pyramid FAST, Harris ranking, rotated BRIEF</li>
-        <li>Mutual + ratio Hamming matching</li>
-        <li>Depth association, 3D–2D correspondences</li>
-        <li>Linear PnP from scratch, RANSAC</li>
-        <li>Local SE(3) pose refinement (LM, Huber)</li>
-        <li>Trajectory accumulation</li>
-        <li>Evaluation, regression and diagnostic tools</li>
+        <li>OpenCV-free production build, own PNG decoder</li>
+        <li>Pyramid FAST, Harris ranking, rotated BRIEF; mutual + ratio matching</li>
+        <li>Depth association, PnP + RANSAC, SE(3) LM refinement (Huber)</li>
+        <li>Keyframes and a persistent landmark map</li>
+        <li>Local bundle adjustment (reprojection + depth residuals)</li>
+        <li>Place recognition, verified loop closure, landmark fusion</li>
+        <li>Pose-graph optimisation; relocalisation on revisits</li>
+        <li>Evaluation, trace and regression tooling</li>
       </ul>
     </div>
     <div>
-      <h3 id="missing">yet to implement</h3>
+      <h3 id="missing">Known limitations</h3>
       <ul>
-        <li>Keyframe management</li>
-        <li>Persistent map and map-point management</li>
-        <li>Bundle adjustment (local or global)</li>
-        <li>Global optimisation / pose graph</li>
-        <li>Loop closure</li>
-        <li>Relocalisation</li>
-        <li>Lens-distortion correction</li>
+        <li>Tracking is lost under fast motion (fr1_desk 25%, fr1_room 59% of frames) and recovers only when a mapped place is revisited</li>
+        <li>BA depth-noise model is not consistent with TUM data</li>
+        <li>Lens-distortion correction is optional, not default</li>
+        <li>No edge-device measurements yet</li>
       </ul>
-      <p class="small">A loop-verified pose graph exists only inside the <a href="experiments.html#rgbd-icp">experimental ICP</a> on synthetic data.</p>
     </div>
   </div>
 
@@ -82,6 +79,7 @@
   <ul class="prose">
     <li><a href="timeline.html">Development timeline</a>: from the SLAM book to the the current configuration.</li>
     <li><a href="architecture.html">System architecture</a>: the production data flow, and the separate experimental ICP.</li>
+    <li><a href="evaluation.html">Evaluation</a>: TUM benchmarks, COLMAP comparison, ablations, failure analysis.</li>
     <li><a href="methods.html">Methods</a>: PnP, RANSAC, LM on SE(3), ICP, conventions — the mathematics as implemented.</li>
     <li><a href="experiments.html">Experiments</a>: 20 records, including negative and superseded ones.</li>
     <li><a href="gallery.html">Results gallery</a>.</li>

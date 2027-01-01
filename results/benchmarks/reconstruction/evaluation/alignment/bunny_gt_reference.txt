@@ -1,5 +1,0 @@
-# bunny_gt_reference: identity (GT poses)
-1 0 0 0
-0 1 0 0
-0 0 1 0
-0 0 0 1
