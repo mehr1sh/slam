@@ -33,12 +33,12 @@ SITE = Path(__file__).resolve().parent
 REPO = SITE.parent
 
 # Tracked trajectory files plotted in the browser (top-down camera centres). Never modified.
-TRAJECTORIES = {
-    "groundtruth.txt": "data/synthetic_bunny/groundtruth.txt",
-    "reference_pnp.txt": "data/synthetic_bunny/pnp_trajectory.txt",
-    "scratch_t0.csv": "tests/fixtures/bunny_t0_scene/trajectory.csv",
-    "icp_pose_graph.txt": "results/benchmarks/rgbd_icp/pose_graph_trajectory.txt",
-    "icp_plane.txt": "results/benchmarks/rgbd_icp/plane_trajectory.txt",
+TRAJECTORIES: dict[str, str] = {
+    # synthetic Bunny trajectories for the interactive chart (gallery.html); lightweight copies kept in the site
+    "bunny_groundtruth.txt": "site/assets/data/traj/bunny_groundtruth.txt",
+    "bunny_reference_pnp.txt": "site/assets/data/traj/bunny_reference_pnp.txt",
+    "bunny_scratch_pnp.csv": "site/assets/data/traj/bunny_scratch_pnp.csv",
+    "bunny_icp_pose_graph.txt": "site/assets/data/traj/bunny_icp_pose_graph.txt",
 }
 
 PAGES = [
@@ -57,7 +57,7 @@ MARKER = ".site-build"
 LINKS = (
     '<div class="link-buttons">'
     f'<a href="{GITHUB}">Code</a>'
-    f'<a href="{GITHUB}/tree/main/docs">Documentation</a>'
+    f'<a href="{GITHUB}#readme">Documentation</a>'
     "</div>"
 )
 

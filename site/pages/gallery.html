@@ -10,31 +10,36 @@
 <main class="wrap">
   <div class="page-head">
     <h1>Results gallery</h1>
-    <p class="lede">Figures produced by the project's own tools, copied unchanged from the repository at build time.
-      Each caption states what is shown, the data and the experiment; each links to the original file. Click an image for
-      full resolution.</p>
+    <p class="lede">All figures on this site, grouped by topic. The current real-world evaluation (TUM RGB-D and TorWIC)
+      comes first, followed by synthetic validation and earlier milestones on the Stanford Bunny testbed. Each caption
+      states what is shown and on which data. Click an image for full resolution.</p>
   </div>
 
-  <h2 id="trajectories-interactive">Trajectories from the tracked data files</h2>
-  <p class="prose">Drawn in your browser from four tracked trajectory files (camera centres, top-down world X–Z), with the
-    position error per frame. Errors are recomputed here from the files; they agree with the documented values
-    (e.g. ICP pose graph 1.20 mm, frozen T0 run 23.9 mm). Synthetic Bunny only.</p>
+  <div id="gallery"><p class="muted">Loading…</p></div>
+
+  <h2 id="trajectories-interactive">Synthetic validation: interactive Bunny trajectories</h2>
+  <div class="note caveat"><p><strong>Earlier milestone.</strong> These trajectories come from the synthetic Bunny testbed
+    used during earlier pipeline development, before the real-world benchmark. They were produced by earlier code and are
+    not comparable with the TUM and TorWIC results.</p></div>
+  <p class="prose">Drawn in your browser from four trajectory files (camera centres, top-down world X–Z), with the
+    position error per frame. Errors are recomputed here from the files (e.g. ICP pose graph 1.20 mm, frozen T0
+    odometry run 23.9 mm). The files are kept with the site in <code>site/assets/data/traj/</code>.</p>
   <div class="chart" id="traj-chart"><p class="muted">Loading…</p></div>
   <p class="small muted">The orange reference trajectory is the legacy book pipeline (OpenCV ORB + <code>solvePnPRansac</code>),
     shown as a labelled baseline; it does not use the same correspondences as the scratch PnP.</p>
 
-  <div id="gallery"><p class="muted">Loading…</p></div>
-
-  <h2 id="blender">Blender scene</h2>
+  <h2 id="blender">Synthetic validation: Blender scene</h2>
   <div class="prose">
-    <p>The interactive visualisation is a Blender file, <code>results/blender/bunny_slam_demo.blend</code>
-      (Blender 5.x); it cannot run in a browser. The image above is a still render of it. To explore it:</p>
+    <p>The Bunny trajectories were also assembled into a Blender scene, <code>results/blender/bunny_slam_demo.blend</code>
+      (Blender 5.x), shown as a still render in the gallery above. It cannot run in a browser, and it was removed from the
+      current tree together with the earlier tooling; it remains in the repository history. To explore it:</p>
 <pre><code>git clone https://github.com/mehr1sh/slam && cd slam
+git worktree add ../slam-earlier 8468da2      # the last commit that holds the scene and its data
+cd ../slam-earlier
 blender -y results/blender/bunny_slam_demo.blend    # -y lets the scene's HUD scripts register
 # Space: play the 36-frame animation · Numpad 0: look through the active camera
 # N-panel → "Trajectories": toggle GT / PnP / ICP / Scratch PnP cameras and curves</code></pre>
-    <p>Keep the repository layout intact (the scene reads its data by relative path). Rebuilding it
-      (<code>bash visualization/rebuild_blender.sh</code>) also regenerates tracked ICP, ORB and frontend results.</p>
+    <p>Keep that checkout's layout intact: the scene reads its data by relative path.</p>
   </div>
 </main>
 {{FOOTER}}

@@ -1,14 +1,14 @@
 /* Top-down (world X–Z) camera-centre plot and per-frame position error, drawn from the tracked trajectory
-   files copied by site/build.py into data/traj/. Read-only; no estimation. */
+   files copied by site/build.py from site/assets/data/traj/ into data/traj/. Read-only; no estimation. */
 document.addEventListener("DOMContentLoaded", async () => {
   const S = window.SLAM;
   const el = document.getElementById("traj-chart");
   if (!el) return;
   const series = [
-    { key: "gt", file: "groundtruth.txt", label: "Ground truth", color: "#2f8f3a", src: "data/synthetic_bunny/groundtruth.txt", dash: "5 3" },
-    { key: "ref", file: "reference_pnp.txt", label: "Legacy reference PnP (OpenCV, book)", color: "#e08a00", src: "data/synthetic_bunny/pnp_trajectory.txt" },
-    { key: "t0", file: "scratch_t0.csv", label: "Production scratch PnP (frozen T0 run)", color: "#1aa6c8", src: "tests/fixtures/bunny_t0_scene/trajectory.csv" },
-    { key: "icp", file: "icp_pose_graph.txt", label: "Experimental ICP + pose graph", color: "#c03fb8", src: "results/benchmarks/rgbd_icp/pose_graph_trajectory.txt" },
+    { key: "gt", file: "bunny_groundtruth.txt", label: "Ground truth", color: "#2f8f3a", src: "site/assets/data/traj/bunny_groundtruth.txt", dash: "5 3" },
+    { key: "ref", file: "bunny_reference_pnp.txt", label: "Legacy reference PnP (OpenCV, book)", color: "#e08a00", src: "site/assets/data/traj/bunny_reference_pnp.txt" },
+    { key: "t0", file: "bunny_scratch_pnp.csv", label: "Scratch PnP odometry (frozen T0 run)", color: "#1aa6c8", src: "site/assets/data/traj/bunny_scratch_pnp.csv" },
+    { key: "icp", file: "bunny_icp_pose_graph.txt", label: "Experimental ICP + pose graph", color: "#c03fb8", src: "site/assets/data/traj/bunny_icp_pose_graph.txt" },
   ];
   const parse = (txt, csv) => {
     const rows = [];

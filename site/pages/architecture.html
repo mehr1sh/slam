@@ -9,90 +9,145 @@
 <main class="wrap">
   <div class="page-head">
     <h1>System architecture</h1>
-    <p class="lede">What runs for every consecutive RGB-D frame pair in the production program
-      <code>scratch_pipeline</code> under the T0 defaults, the SLAM back end added on top of it, and, separately, the experimental ICP pipeline.</p>
+    <p class="lede">What runs for every RGB-D frame and every keyframe in <code>rgbd_slam</code>, and the engineering
+      decisions behind it, each stated as problem, cause and decision.</p>
   </div>
-  <p class="prose">Stages run in production (Eigen and the C++ standard library) unless marked as diagnostic, which does not affect the pose, or as evaluation only, which uses ground truth. Every stage of the ICP pipeline is experimental, not production.</p>
+  <p class="prose">The estimator is one C++17 library (<code>src/</code>, about 2,800 lines without comments) on Eigen and
+    the C++ standard library, with its own PNG decoder and no OpenCV, g2o or Sophus. The same binary and the same
+    configuration run on every sequence; the only per-dataset input is the calibration file.</p>
+  <div data-figure="pipeline-overview"></div>
 
   <div class="side-by-side">
   <section>
-    <h2 id="production">Production pipeline (T0)</h2>
+    <h2 id="tracking">Tracking (every frame)</h2>
     <ol class="pipeline">
-      <li><strong>RGB-D input</strong>. Bunny: <code>NNNNNN.png</code> + <code>_depth.png</code>, <code>intrinsics.txt</code>. TUM: <code>frames.csv</code> + sequence + intrinsics. Code: <code>apps/pipeline_main.cpp</code>.</li>
-      <li><strong>PNG decoding</strong>. Own DEFLATE / zlib / filters; 8-bit RGB, 16-bit depth (metres × 5000). Code: <code>src/pipeline/png.cpp</code>.</li>
-      <li><strong>Grayscale and image pyramid</strong>. BT.601 fixed point; 8 levels × 1.2, centre-aligned bilinear. Code: <code>src/features/pyramid.cpp</code>.</li>
-      <li><strong>FAST + Harris ranking</strong>. FAST-9, threshold 10, 3×3 NMS, border 16; Sobel Harris (7×7, k 0.04); 1400-feature budget split 304 / 254 / 211 / 176 / 146 / 122 / 102 / 85 per level. Code: <code>src/features/fast.cpp, multiscale.cpp</code>.</li>
-      <li><strong>Orientation and rotated BRIEF</strong>. Intensity centroid (r 15); Gaussian σ 2; 256 tests, seeded pattern, rotated by the angle. Code: <code>src/features/orientation.cpp, brief.cpp</code>.</li>
-      <li><strong>Hamming matching</strong>. Mutual nearest neighbour, ratio d1 &lt; 0.87·d2 in both directions. Code: <code>src/features/matcher.cpp</code>.</li>
-      <li><strong>Depth association</strong>. Frame-i depth at the truncated pixel; reject if any 3×3 depth is 0 or spans ≥ 12 mm; back-project X = ((u−cx)Z/fx, (v−cy)Z/fy, Z). Code: <code>src/pipeline/frontend.cpp</code>.</li>
-      <li><strong>3D–2D correspondences</strong>. X in camera i (m) ↔ pixel in frame j.</li>
-      <li><strong>PnP inside RANSAC</strong>. 6-point linear DLT; 650 iterations, 3 px, seed 12345; refit on inliers. Code: <code>src/pipeline/pnp.cpp, ransac.cpp</code>.</li>
-      <li><strong>LM refinement on SE(3)</strong>. Huber δ 2 px; re-select inliers (&lt; 3 px); refine again; fail if &lt; 6 inliers. Code: <code>src/pipeline/refine.cpp, pipeline.cpp</code>.</li>
-      <li><strong>Pose-validity gate</strong> (diagnostic; does not affect the pose). Always evaluated, enforced only with <code>--pose-gate</code>. Code: <code>src/pipeline/validity.cpp</code>.</li>
-      <li><strong>Trajectory accumulation</strong>. T_wc[k+1] = T_wc[k] · T_{k+1←k}⁻¹; a failed pair holds the previous pose. Code: <code>include/slam/pipeline/accumulate.hpp</code>.</li>
-      <li><strong>Evaluation and outputs</strong> (evaluation only; uses ground truth). Errors vs ground truth after all pairs; <code>pairs.csv</code>, <code>trajectory.csv/.txt</code>, <code>correspondences/</code>, <code>keypoints/</code>.</li>
+      <li><strong>Frame</strong>. Decode the 8-bit RGB and 16-bit depth PNGs. Extract 1400 ORB features (FAST-9 on an
+        8-level pyramid, Harris ranking, intensity-centroid orientation, rotated BRIEF). Read each keypoint's depth at the
+        raw pixel, reject depth discontinuities, then undistort the keypoint. Code: <code>src/features.cpp</code>,
+        <code>src/frontend.cpp</code>.</li>
+      <li><strong>Reference tracking</strong>. Match against the reference keyframe (mutual nearest neighbour, ratio
+        0.87). 3D points come from the keyframe's map points or its depth. PnP inside RANSAC, then LM refinement on SE(3)
+        with a Huber loss. A pose is accepted only if its predicted uncertainty is small (1σ ≤ 2&nbsp;cm / 1°). Code:
+        <code>src/pnp.cpp</code>.</li>
+      <li><strong>Weak tracking</strong>. If the result is too weak, the last good frame is promoted to a keyframe and
+        tracking is retried against it.</li>
+      <li><strong>Fallback</strong> (only if both fail). A joint estimator uses depth-less matches as bearings and
+        depth matches as 3D points, against the reference keyframe and then the last tracked frame.</li>
+      <li><strong>Local-map tracking</strong>. Map points of the reference and its covisible keyframes are projected into
+        the frame, matched in a small window and used to refine the pose.</li>
+      <li><strong>Lost</strong>. If everything fails, the frame is relocalised against the keyframe database; otherwise it
+        gets no pose.</li>
     </ol>
-    <p><strong>Side branch: two-view geometry</strong> (diagnostic; does not affect the pose). 8-point F and RANSAC essential matrix on every pair; reported in <code>pairs.csv</code>, never used for the pose (near-degenerate on the Bunny orbit). Code: <code>src/pipeline/essential.cpp</code>.</p>
   </section>
 
   <section>
-    <h2 id="icp">Experimental RGB-D ICP</h2>
-    <p class="small">Separate program (<code>icp_sequence</code>) and library in <code>experiments/rgbd_icp/</code>. It shares
-      <code>feature_core</code> with production but uses OpenCV for image I/O. Evaluated only on the synthetic Bunny;
-      not selected as the production architecture.</p>
+    <h2 id="mapping">Mapping (every keyframe)</h2>
     <ol class="pipeline">
-      <li><strong>Features and matching</strong>. Same feature_core selection and mutual ratio matcher as T0.</li>
-      <li><strong>Lift both frames to 3D</strong>. 3×3 depth stability (12 mm); 3D–3D pairs.</li>
-      <li><strong>3-point RANSAC + rigid SVD</strong>. 9 mm, 650 iterations, ≥ 12 inliers; Kabsch with reflection fix.</li>
-      <li><strong>Point-to-point ICP</strong>. KD-tree NN re-searched each iteration, 24 mm gate, 83 % trim; damped Gauss–Newton, backtracking, motion gate 13° / 7 cm.</li>
-      <li><strong>Point-to-plane ICP</strong>. Target normals; Huber 4 mm IRLS Gauss–Newton.</li>
-      <li><strong>Accept or fall back</strong>. Accepted pair → odometry edge; rejected → reuse last motion (flagged).</li>
-      <li><em>After the sequence:</em> <strong>Loop candidates and verification</strong>. Gap ≥ 25 frames, close by odometry; re-registered; ≥ 35 inliers, ratio ≥ 0.65, agree within 8° / 4.5 cm.</li>
-      <li><strong>Pose graph</strong>. SE(3) log residuals, soft-L1 loss, one anchor per component; used only if it converges and does not increase the cost.</li>
+      <li><strong>Keyframe decision</strong>. On motion (0.10&nbsp;m or 10°), when the tracked fraction falls below 0.6,
+        or after 30 frames; the frame must have at least 60 inliers at a ratio of 0.5.</li>
+      <li><strong>Map points</strong>. Existing points gain observations; new points come from the reference keyframe's
+        depth. Depth-starved keyframes also triangulate depth-less keypoints. Code: <code>src/system.cpp</code>, <code>src/frontend.cpp</code>.</li>
+      <li><strong>Local bundle adjustment</strong> over the covisible keyframes plus the newest 8: reprojection and
+        depth residuals, Huber loss, Schur complement, at most 15 LM iterations, then χ² outlier removal. Keyframes whose
+        pose their observations cannot constrain stay fixed. Code: <code>src/backend.cpp</code>.</li>
+      <li><strong>Loop closure</strong>. Place recognition with a bag of binary words, geometric verification (PnP and
+        agreement with the query's own depth), SE(3) pose-graph optimisation, then fusion of duplicate map points. Code:
+        <code>src/loop_closer.cpp</code>, <code>src/pose_graph.cpp</code>.</li>
+      <li><strong>After the last frame</strong>: one global bundle adjustment over all keyframes.</li>
     </ol>
-    <div data-figure="pipeline-flowchart"></div>
   </section>
   </div>
 
-  <h2 id="slam">SLAM back end (<code>--mode slam</code>)</h2>
+  <h2 id="decisions">Engineering decisions</h2>
+  <h3 id="from-scratch">From scratch, one pipeline</h3>
   <div class="prose">
-    <p>In SLAM mode each frame is matched against a <em>reference keyframe</em> rather than the previous frame;
-      3-D points come from the keyframe's landmarks or its depth. Code: <code>src/slam/</code>.</p>
-    <ol>
-      <li><strong>Tracking</strong>: PnP + RANSAC + LM against the reference keyframe, with a fallback to the previous
-        keyframe and a gate on the predicted pose uncertainty. If both fail, the frame is marked <em>lost</em>.</li>
-      <li><strong>Keyframes and map</strong>: a frame is promoted on motion, tracked-fraction and quality criteria;
-        landmarks are back-projected from its depth.</li>
-      <li><strong>Local bundle adjustment</strong> over the newest 8 keyframes: reprojection plus Kinect depth
-        residuals, Huber loss, Schur complement, at most 15 LM iterations, χ² outlier removal.</li>
-      <li><strong>Loop closure</strong>: bag-of-words place recognition on BRIEF, then geometric verification
-        (forward PnP, a 3-D check against current depth, reverse-PnP agreement). Accepted loops trigger landmark fusion,
-        pose-graph optimisation and BA around both ends.</li>
-      <li><strong>After the last frame</strong>: a final global BA over all keyframes.</li>
-    </ol>
-    <p><strong>While lost</strong>, no keyframes are created and recovery happens only through place recognition,
-      that is, when the camera returns to an already-mapped place. This is the cause of the long failures on
-      fr1_desk and fr1_room (see <a href="evaluation.html#failures">Evaluation</a>).</p>
+    <p><strong>Problem.</strong> Library SLAM components hide projection models, parameterisations and solver
+      conditioning, and dataset-specific switches make failures hard to attribute.
+      <strong>Decision.</strong> Implement features, PnP, the Lie-algebra solvers, bundle adjustment, place recognition
+      and the pose graph in the project, on Eigen only, with a single set of defaults for every dataset.
+      <strong>Why.</strong> Every residual and Jacobian can be inspected and tested (25 unit checks, including
+      finite-difference Jacobian checks), and a change is judged on all sequences at once.</p>
   </div>
-  <div data-figure="slam-architecture"></div>
 
-  <h2 id="families">Code families</h2>
+  <h3 id="indoor">Indoor accuracy</h3>
   <div class="table-wrap"><table>
-    <thead><tr><th>Family</th><th>Where</th><th>Dependencies</th><th>Status</th></tr></thead>
+    <thead><tr><th>Problem</th><th>Cause</th><th>Decision</th></tr></thead>
     <tbody>
-      <tr><td><strong>Production</strong></td><td><code>include/slam/</code>, <code>src/</code>, <code>apps/</code>, <code>tests/</code></td><td>Eigen, C++17</td><td>production: <code>scratch_pipeline</code>, T0</td></tr>
-      <tr><td>Evaluation harness</td><td><code>src/evaluation/</code>, <code>tests/fixtures/</code></td><td>Eigen</td><td>frozen locks, multi-seed experiments</td></tr>
-      <tr><td>Reference</td><td><code>reference/opencv_slambook2/</code>, <code>reference/icp_main_variant/</code></td><td>OpenCV, g2o, Sophus</td><td>reference: book-derived baseline, TUM evaluator</td></tr>
-      <tr><td>Experiments</td><td><code>experiments/</code></td><td>OpenCV (most)</td><td>experimental: RGB-D ICP, ORB benchmarks, depth-edge study</td></tr>
-      <tr><td>Tooling</td><td><code>tools/</code>, <code>visualization/</code></td><td>Python, Blender</td><td>read C++ outputs only; never estimate poses</td></tr>
+      <tr><td>Systematic pose error at the image borders</td><td>Lens distortion was ignored</td><td>Calibration takes
+        <code>k1 k2 p1 p2 k3</code>; depth is read at the raw pixel, then the keypoint is undistorted</td></tr>
+      <tr><td>Wrong 3D points at object borders; good far depth discarded</td><td>Depth mixes foreground and background
+        at discontinuities; a fixed 12&nbsp;mm test is too strict at range</td><td>Reject a keypoint's depth if its 3×3
+        neighbourhood spans more than max(12&nbsp;mm, 5σ(z)), with the Kinect noise model σ(z) = 0.0012 + 0.0019 (z − 0.4)²</td></tr>
+      <tr><td>Drift and lost tracking on fr1_desk and fr1_room</td><td>Tracking used one reference keyframe, so
+        landmark tracks stayed short (81% of map points had only 2 observations)</td><td>Local-map tracking: match the
+        map points of nearby keyframes, and add them to the bundle-adjustment window</td></tr>
+      <tr><td>Loop corrections undone by the next bundle adjustment</td><td>Revisited places created duplicate
+        landmarks, so the loop existed only in the pose graph</td><td>Merge the candidate's map points into the query
+        keyframe along the verified matches</td></tr>
+    </tbody>
+  </table></div>
+  <p class="prose">Together these took TUM coverage to 100% on all five sequences (<a href="evaluation.html#tum">results</a>).</p>
+
+  <h3 id="warehouse">Warehouse depth starvation (TorWIC)</h3>
+  <div class="prose">
+    <p><strong>Diagnosis.</strong> The right Azure Kinect is mounted about 0.38&nbsp;m above the floor. On the first frame
+      of Aisle_CCW_Run_1, 70% of the lower image half (blank concrete floor) has depth, but only 2% of the upper half,
+      where the textured shelving is. Only 7 of 1400 keypoints have usable depth, too few for PnP, so tracking was lost
+      after frame 0 on every run. Matching itself is healthy: over every 10th frame pair of that run, the median pair has 684
+      matches, 607 of them consistent with the essential matrix, and 724 of 777 are consistent even during the first
+      sharp turn. The limit is geometry (where the depth is), not descriptors.</p>
+    <p><strong>Rejected approaches.</strong></p>
+    <ul>
+      <li><em>Spreading keypoints over the image</em>, so that some land on the floor, with a guard against starting the
+        map on a depth-poor frame: tracking still stopped for good after 35 frames (3.3% coverage), and fr1_desk coverage fell from
+        100% to 75.6%.</li>
+      <li><em>Two-frame triangulation of every depth-less keypoint at keyframe creation</em>: rays along a straight aisle
+        are nearly parallel, so the points are unreliable; TorWIC coverage stayed at 0.09% and fr1_room error rose from
+        51.6 to 82.0&nbsp;mm.</li>
+      <li><em>A two-view bootstrap</em> (essential matrix, then PnP), tested offline: it produced at most 14 far-field
+        landmarks and lost tracking within one frame of the first turn.</li>
+    </ul>
+    <p><strong>Chosen solution.</strong></p>
+    <ol>
+      <li><strong>Fallback only when standard tracking fails.</strong> The joint estimator runs only after PnP and the
+        keyframe-promotion retry have failed, so the indoor results do not change: on TUM it fired on 2 frames in total,
+        and four of the five trajectories are identical.</li>
+      <li><strong>Rotation and translation from different points.</strong> Rotation comes from the bearings of all
+        matches (2-point RANSAC and Kabsch), which distant shelf points constrain well; translation given rotation comes
+        from the few near floor points with depth. Both are then refined together: Huber reprojection error of the depth
+        points plus a bearing residual for each depth-less point, whose inverse depth is solved in closed form and
+        eliminated by a Schur complement. With fewer than 2 depth inliers, translation is taken from a constant-velocity
+        prior and only rotation is estimated.</li>
+      <li><strong>Triangulation on demand, with parallax gates.</strong> Only keyframes with fewer than 120 depth
+        keypoints triangulate, against up to 4 earlier keyframes at least 0.10&nbsp;m away. A point is kept only if the
+        symmetric epipolar error is ≤ 1.5&nbsp;px, parallax ≥ 2.5°, depth 0.5–40&nbsp;m and reprojection ≤ 2&nbsp;px in both
+        views. It never fires on TUM.</li>
+      <li><strong>Bundle adjustment locks weak keyframes.</strong> A keyframe is freed only if its observations pass the
+        PnP uncertainty test (1σ ≤ 2&nbsp;cm / 1°). Before this guard, bundle adjustment moved a keyframe tracked to within
+        11&nbsp;mm by 752&nbsp;mm on 6 map points. With it, the worst per-frame rotation error on Aisle_CCW_Run_1 fell from 41°
+        to 4.5° and the path length from 93.7&nbsp;m to 82.2&nbsp;m (ground truth 80.9&nbsp;m).</li>
+    </ol>
+  </div>
+  <div data-figure="warehouse-fallback"></div>
+
+  <h2 id="code">Code layout</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>File</th><th>Content</th></tr></thead>
+    <tbody>
+      <tr><td><code>src/png.cpp</code></td><td>PNG decoder (DEFLATE, filters, 8-bit RGB, 16-bit depth)</td></tr>
+      <tr><td><code>src/features.cpp</code></td><td>FAST, Harris ranking, orientation, rotated BRIEF, Hamming matching</td></tr>
+      <tr><td><code>src/frontend.cpp</code></td><td>Depth sampling, reference and local-map tracking, joint fallback, triangulation, keyframe decision</td></tr>
+      <tr><td><code>src/pnp.cpp</code></td><td>DLT PnP, RANSAC, LM on SE(3), uncertainty test, joint 3D–2D / bearing estimator</td></tr>
+      <tr><td><code>src/backend.cpp</code></td><td>Local and global bundle adjustment</td></tr>
+      <tr><td><code>src/loop_closer.cpp</code>, <code>src/pose_graph.cpp</code></td><td>Place recognition, loop verification, relocalisation, pose graph</td></tr>
+      <tr><td><code>src/map.cpp</code>, <code>src/system.cpp</code>, <code>src/geometry.cpp</code></td><td>Map, covisibility, the per-frame state machine, SE(3) / SO(3) utilities</td></tr>
+      <tr><td><code>apps/main.cpp</code>, <code>tests/test_slam.cpp</code></td><td>Command-line program, unit checks</td></tr>
     </tbody>
   </table></div>
 
   <h2 id="gt">Where ground truth is used</h2>
-  <p class="prose">For evaluation only, after a run has finished. The SLAM mode (<code>--mode slam</code>) never reads
-    ground truth. One known exception: odometry mode currently places its first pose at the ground-truth pose of
-    frame 0 (T_wc[0] = T_gt[0]). This only fixes the starting frame, not any estimate, but it is a defect, and
-    results are reported after Umeyama alignment, which removes it.</p>
+  <p class="prose">Only in the offline evaluation, after a run has finished. The estimator and the RGB–depth
+    associations never read it, and no association or threshold is chosen with it.</p>
 </main>
 {{FOOTER}}
 </body>

@@ -1,589 +1,2295 @@
 {
-  "_comment": "Experiment records. Add one by copying site/templates/experiment.json. 'status': current | completed | experimental | superseded | negative | inconclusive | historical | in-progress. 'categories' must be among the ids in 'categories'. Every number must come from the cited source files.",
-  "categories": [
-    {"id": "features", "label": "Feature extraction"},
-    {"id": "matching", "label": "Matching"},
-    {"id": "pnp", "label": "PnP"},
-    {"id": "ransac", "label": "RANSAC"},
-    {"id": "refinement", "label": "Pose refinement"},
-    {"id": "icp", "label": "ICP"},
-    {"id": "trajectory", "label": "Trajectory evaluation"},
-    {"id": "visualisation", "label": "Visualisation"},
-    {"id": "performance", "label": "Performance benchmarking"},
-    {"id": "edge", "label": "Edge deployment"}
-  ],
-  "entries": [
+ "_comment": "Experiment records. Add one by copying site/templates/experiment.json. 'status': current | completed | negative | superseded. 'categories' must be among the ids in 'categories'. Every number must come from the cited source files or from trajectory files evaluated with the same scripts; 'sources' may cite only tracked repository paths.",
+ "categories": [
+  {
+   "id": "earlier",
+   "label": "Synthetic validation & earlier milestones"
+  },
+  {
+   "id": "indoor",
+   "label": "Indoor (TUM)"
+  },
+  {
+   "id": "warehouse",
+   "label": "Warehouse (TorWIC)"
+  },
+  {
+   "id": "tracking",
+   "label": "Tracking"
+  },
+  {
+   "id": "mapping",
+   "label": "Mapping and BA"
+  },
+  {
+   "id": "baselines",
+   "label": "Baselines"
+  },
+  {
+   "id": "negative",
+   "label": "Rejected approaches"
+  },
+  {
+   "id": "synthetic",
+   "label": "Synthetic data and visualisation"
+  },
+  {
+   "id": "icp",
+   "label": "Experimental ICP"
+  },
+  {
+   "id": "performance",
+   "label": "Runtime"
+  }
+ ],
+ "entries": [
+  {
+   "id": "bunny-dataset",
+   "title": "Synthetic Stanford Bunny RGB-D sequence",
+   "categories": [
+    "earlier",
+    "synthetic"
+   ],
+   "status": "completed",
+   "date": "2026-10-01",
+   "one_line": "36 rendered RGB-D frames with exact ground-truth poses: the controlled evaluation fixture used throughout.",
+   "objective": "Exact ground truth and controlled conditions for pose-estimation development.",
+   "motivation": "Separate algorithm errors from sensor and dataset effects.",
+   "hypothesis": "",
+   "method": "CPU rasterizer renders the Stanford Bunny mesh from a camera orbiting at fixed height; writes RGB, 16-bit depth (×5000) and T_wc.",
+   "dataset": "Generated: <code>data/synthetic_bunny/</code>.",
+   "config": "<code>--num-frames 36 --radius-scale 4 --height-scale 1</code>; 640 × 480; fx 520.9, fy 521.0, cx 325.1, cy 249.7.",
+   "sources": [
     {
-      "id": "t0-integration",
-      "title": "From M0 to T0: choosing the production frontend and solver settings",
-      "categories": ["features", "matching", "ransac", "refinement", "trajectory"],
-      "status": "current",
-      "date": "2026-11-04",
-      "one_line": "Multi-seed comparison on the Bunny and TUM fr1_xyz; T0 is better than the original M0 everywhere at half the runtime, with one known seed-dependent weakness.",
-      "objective": "Select the production configuration of <code>scratch_pipeline</code> from measured evidence.",
-      "motivation": "The original configuration M0 drifted (Bunny ATE 0.15 m) and produced gross poses on TUM; a teammate's frontend (Harris ranking, budget, mutual ratio matching, depth-edge rejection) worked well inside the ICP experiment.",
-      "hypothesis": "Not stated as a formal hypothesis in the repository; the question was which combination of frontend and RANSAC settings minimises ATE without gross poses.",
-      "method": "Run each configuration over several RANSAC seeds with <code>scratch_experiments</code>; report the median raw ATE (RMSE of camera centres after the frame-0 anchor, no fitted alignment), bad / gross pose counts and runtime. Leave-one-out from T0 to attribute the gain to each change.",
-      "dataset": "Synthetic Bunny (35 pairs, 10 seeds); TUM RGB-D fr1_xyz, 100 frames at stride 4 (99 pairs, 5 seeds); full consecutive fr1_xyz (3 seeds).",
-      "config": "M0: FAST 20 + cell fallback, 500/level, nearest neighbour + distance filter, RANSAC 300 it / 8 px, LM, Stage-2 gate on. T0: Harris ranking, budget 1400, FAST 10, mutual + ratio 0.87, 12 mm depth-edge rejection, Huber δ 2 px, inlier re-selection, RANSAC 650 it / 3 px, gate off. T0G: T0 + gate. T0-ransac: T0 with RANSAC 300 it / 8 px. T0C: T0-ransac without the budget.",
-      "sources": [
-        {"path": "results/archive/integration_2026-11/analysis_final2.md"},
-        {"path": "results/archive/integration_2026-11/pipeline_stride4_timing.txt"},
-        {"path": "results/archive/integration_2026-11/raw/"},
-        {"path": "src/pipeline/pipeline.cpp", "label": "ApplyImprovedDefaults"},
-        {"path": "src/evaluation/experiment.cpp", "label": "configuration ids"},
-        {"path": "tools/pipeline_analysis/integration_analysis.py"}
-      ],
-      "results": {
-        "table": {
-          "caption": "Median raw ATE in metres over seeds. s/pair: <code>scratch_pipeline</code>, TUM stride 4, seed 12345, one process on an idle machine.",
-          "columns": ["Configuration", "Bunny ATE", "TUM stride-4 ATE [min–max]", "Stride-4 bad / gross", "Full TUM ATE", "s / pair"],
-          "numeric": [1, 2, 4, 5],
-          "rows": [
-            ["M0 (original)", "0.1515", "0.1219 [0.082–0.190]", "7 / 1", "0.1475", "0.905"],
-            {"highlight": true, "cells": ["T0 (production)", "0.0262", "0.0809 [0.065–0.247]", "3 / 1 (13.4°)", "0.1074", "0.479"]},
-            ["T0G (T0 + gate)", "0.0262", "0.1203", "0 / 0 (36 rejected)", "0.1294", "0.480"],
-            ["T0-ransac (300 it / 8 px)", "0.0560", "0.0712", "0 / 0", "0.1250", "0.471"],
-            ["T0C (300 it / 8 px, no budget)", "0.0520", "0.0647", "0 / 0", "0.1073", "2.862"]
-          ]
-        },
-        "notes": [
-          "Against M0, T0 is better on every sequence: full TUM −27 %, Bunny 0.026 vs 0.152 m, at half the runtime.",
-          "On the full consecutive-frame sequence nothing beats T0: T0C ties (0.1073 m) at 6× the runtime because its O(N²) mutual matcher runs on ≈3800 unbudgeted keypoints.",
-          "T0-ransac has no bad poses and no seed dependence but +16 % full-sequence ATE and twice T0's Bunny ATE."
-        ]
-      },
-      "figures": ["icp-pnp-refinement"],
-      "interpretation": "The gain comes mainly from more corners on the low-contrast object (FAST 10) together with the mutual ratio matcher, which only works with the new features; see the leave-one-out entry. The pose gate was disabled because its thresholds were derived at 8 px. T0 was chosen because it is the most accurate configuration on consecutive frames at the lowest runtime.",
-      "limitations": [
-        "Different seed counts per dataset; medians, not single runs.",
-        "One real sequence (fr1_xyz) only; no lens-distortion model.",
-        "At larger inter-frame motion T0 is seed-dependent: at stride 4, 1 of 495 pair-runs is gross (13.4°); fixture pair 73→74 (93 PnP inputs, 56 inliers under the budget) is bad in 5 of 20 seeds.",
-        "Timings are from one machine; compare ratios, not seconds.",
-        "Measured before the RANSAC refit guard (not yet merged)."
-      ],
-      "conclusion": "T0 is the production default. If large-motion robustness matters more than consecutive-frame accuracy, T0-ransac is the documented alternative.",
-      "reproduce": [
-        "R=results/archive/integration_2026-11/raw",
-        "python3 tools/pipeline_analysis/integration_analysis.py /tmp/analysis_final2 \\",
-        "  fixtures=$R/fixtures_20seeds,$R/fixtures_20seeds_T0C bunny=$R/bunny_10seeds_final,$R/bunny_10seeds_T0C \\",
-        "  stride4=$R/stride4_5seeds,$R/stride4_5seeds_T0C full=$R/full_3seeds,$R/full_3seeds_T0C,$R/full_3seeds_T0-ransac \\",
-        "  > /tmp/analysis_final2.md     # regenerates the tracked tables byte-identically",
-        "./build/scratch_experiments --sequence-frames tests/fixtures/stage1_tum_exports/rgbd_dataset_freiburg1_xyz/n100_stride4/frames.csv \\",
-        "  --tum-sequence \"$SLAM_TUM_ROOT/rgbd_dataset_freiburg1_xyz\" --intrinsics 517.3,516.5,318.6,255.3 \\",
-        "  --configs M0,T0 --seed-count 5 --out results/runs/experiments/stride4_M0_T0"
-      ],
-      "warnings": ["The TUM runs need the external TUM RGB-D dataset (<code>SLAM_TUM_ROOT</code>, see <code>docs/DATA_AND_ARCHIVE.md</code>)."]
+     "archived_path": "data/synthetic_bunny/README.md",
+     "commit": "8468da2"
     },
     {
-      "id": "t0-attribution",
-      "title": "Leave-one-out attribution of the T0 gain",
-      "categories": ["features", "matching", "ransac", "refinement"],
-      "status": "completed",
-      "date": "2026-11-04",
-      "one_line": "Revert one T0 change at a time: FAST 10 is the dominant factor; the matcher cannot be separated from the new features.",
-      "objective": "Find which T0 changes produce the improvement.",
-      "motivation": "Avoid keeping changes that do not help, and understand interactions.",
-      "hypothesis": "",
-      "method": "From T0, revert exactly one change and measure the median Bunny ATE over 10 seeds (and TUM stride 4 where informative).",
-      "dataset": "Synthetic Bunny, 10 seeds; TUM fr1_xyz stride 4, 5 seeds.",
-      "config": "T0 with one change reverted.",
-      "sources": [
-        {"path": "results/archive/integration_2026-11/analysis_final2/attribution.csv"},
-        {"path": "docs/components/pipeline.md", "label": "“What produces the gain”"}
-      ],
-      "results": {
-        "table": {
-          "caption": "Median Bunny ATE (m) with one change reverted; T0 = 0.0262.",
-          "columns": ["Change reverted", "Bunny ATE", "Note"],
-          "numeric": [1],
-          "rows": [
-            ["FAST threshold 10 → 20", "0.074", "dominant factor: more corners on the low-contrast object"],
-            ["RANSAC 650 it / 3 px → 300 it / 8 px", "0.056", "= T0-ransac"],
-            ["Inlier re-selection off", "0.046", ""],
-            ["Mutual ratio matcher → nearest neighbour + distance filter", "0.042", "TUM stride 4: <strong>0.69 m</strong>, 17 gross poses"],
-            ["12 mm depth-edge rejection off", "0.039", ""],
-            ["Huber loss off", "0.027", "negligible on the Bunny"],
-            ["Harris ranking off", "0.0231", "slightly better on the Bunny, but TUM stride 4 0.081 → 0.111 m"],
-            ["Feature budget off", "0.0229", "slightly better on the Bunny; the budget halves runtime but starves hard TUM pairs"]
-          ]
-        },
-        "notes": []
-      },
-      "figures": [],
-      "interpretation": "Changes interact: the new matcher is only safe with the new features. Harris ranking and the budget slightly hurt on the Bunny but help on real data or runtime, which is why they stay.",
-      "limitations": ["Single-change reversion does not capture all interactions.", "Bunny-dominated; TUM values reported only where noted."],
-      "conclusion": "Keep all T0 changes; their costs are documented (the budget starves hard TUM pairs; the absolute 12 mm threshold is not scaled with depth).",
-      "reproduce": ["See the T0 integration entry; attribution.csv is regenerated by integration_analysis.py."],
-      "warnings": []
-    },
-    {
-      "id": "pose-gate",
-      "title": "Stage-2 pose-validity gate at a 3 px RANSAC threshold",
-      "categories": ["ransac", "trajectory"],
-      "status": "negative",
-      "date": "2026-11-04",
-      "one_line": "The gate, derived at 8 px, rejected mostly good poses under T0 and made ATE worse in every case, so it is off by default.",
-      "objective": "Check whether the ground-truth-free validity gate still helps with T0.",
-      "motivation": "The gate removed bad poses under the earlier 8 px configuration.",
-      "hypothesis": "",
-      "method": "Compare T0 with T0G (gate enforced) over the same seeds.",
-      "dataset": "Bunny, TUM stride 4, full TUM fr1_xyz.",
-      "config": "Gate: ≥ 20 distinct inlier locations, ≥ 7 occupied 40 px cells, inlier reprojection median ≤ 0.5 × threshold, 90th percentile ≤ threshold.",
-      "sources": [
-        {"path": "src/pipeline/validity.cpp"},
-        {"path": "include/slam/pipeline/validity.hpp"},
-        {"path": "docs/architecture/DATA_FLOW.md", "label": "§2.16"},
-        {"path": "tools/pipeline_analysis/validity_evidence.py"}
-      ],
-      "results": {
-        "table": null,
-        "notes": [
-          "TUM stride 4: 36 of 495 poses rejected, 33 of them good; ATE 0.0809 → 0.1203 m.",
-          "Full sequence: 16 poses rejected; ATE 0.1074 → 0.1294 m.",
-          "A rejected pair holds the previous pose, so rejecting a good pose costs a whole step of motion."
-        ]
-      },
-      "figures": [],
-      "interpretation": "The reprojection criterion (median ≤ 0.5 × threshold) scales with the RANSAC threshold; at 3 px it becomes far too strict.",
-      "limitations": ["The criteria and the 20-location bound have not yet been re-derived for 3 px."],
-      "conclusion": "Gate evaluated but not enforced (<code>--pose-gate</code> to enable). Re-deriving it without ground truth is an open item.",
-      "reproduce": ["./build/scratch_pipeline --pose-gate --out results/runs/pipeline_T0G"],
-      "warnings": ["<code>--stage2-frontend</code> and <code>--legacy</code> reset all other options; give them first."]
-    },
-    {
-      "id": "refit-guard",
-      "title": "RANSAC refit guard (pair 46→47)",
-      "categories": ["ransac"],
-      "status": "in-progress",
-      "date": "2026-11-14",
-      "one_line": "Keep the inlier refit only if it does not lose RANSAC support. On a local branch, not yet merged.",
-      "objective": "Fix a 22° wrong pose on TUM stride-4 pair 46→47 with the default seed.",
-      "motivation": "The best 6-point model had 52 inliers; the DLT refit on those inliers had 13 and replaced it anyway.",
-      "hypothesis": "",
-      "method": "Score the refit with the selection rule (more inliers; ties → smaller residual sum); replace only if not worse; ignore degenerate or non-finite refits. Test on synthetic invariants, planar/NaN inputs, the 46→47 export and the 20 archived seeds.",
-      "dataset": "TUM fr1_xyz stride-4 fixture pair 46→47; synthetic tests.",
-      "config": "T0.",
-      "sources": [{"path": "src/pipeline/ransac.cpp", "label": "version on main (unguarded refit)"}],
-      "results": {"table": null, "notes": ["46→47, seed 12345: 13 → 52 inliers, 22.2° → 1.47°, gate decision rejected → accepted (from the commit message on the local branch <code>fix/ransac-refit-guard</code>)."]},
-      "figures": [],
-      "interpretation": "A refit on the inliers of a minimal model is not guaranteed to be better; it must be checked by the same criterion.",
-      "limitations": ["Not merged; the integration results predate it.", "Sequence-level effect on ATE not yet re-measured."],
-      "conclusion": "Pending review and merge.",
-      "reproduce": ["(on the branch) ctest --test-dir build -R 'test_ransac_refit|scratch_baseline_lock' --output-on-failure"],
-      "warnings": []
-    },
-    {
-      "id": "pnp-m1",
-      "title": "Milestone 1: linear PnP on one frozen pair",
-      "categories": ["pnp"],
-      "status": "completed",
-      "date": "2026-10-02",
-      "one_line": "The scratch DLT solves pair 0→1 within 1.9° / 1.6 cm on clean correspondences and fails, as expected, with 15 gross mismatches present.",
-      "objective": "Validate the from-scratch linear PnP against ground truth and the reference pipeline.",
-      "motivation": "Understand PnP mathematically and implement it without library calls.",
-      "hypothesis": "",
-      "method": "Run the DLT on the 136 correspondences of pair 0→1 exported by the reference pipeline, and on the 121-point subset its RANSAC kept. Compare with ground truth (10.000°, 0.0872 m) and with the reference RANSAC PnP. Noise-free self-test.",
-      "dataset": "Synthetic Bunny, pair 0→1; frozen reference export.",
-      "config": "No RANSAC, no refinement.",
-      "sources": [
-        {"path": "apps/milestones/main.cpp"},
-        {"path": "src/pipeline/pnp.cpp"},
-        {"path": "tests/fixtures/reference_baseline/correspondences/pair_0_1_correspondences.csv"},
-        {"path": "docs/components/pipeline.md", "label": "sections 1–9"}
-      ],
-      "results": {
-        "table": {
-          "columns": ["", "Scratch DLT, all 136", "Scratch DLT, 121-point subset", "Reference PnP (RANSAC)"],
-          "numeric": [],
-          "rows": [
-            ["Rotation error", "18.645°", "1.875°", "0.978°"],
-            ["Translation error", "0.1626 m", "0.0163 m", "0.0073 m"],
-            ["Reprojection on the 121 points, mean / median", "17.87 / 16.54 px", "2.23 / 2.02 px", "2.02 / 1.75 px"],
-            ["σ₁₂ / σ₁₁ (null-vector distinctness)", "0.87", "—", "—"]
-          ]
-        },
-        "notes": ["Noise-free self-test: 2e-6° and 4e-16 m (the precision floor of the acos-based metric).", "On the subset: ‖RᵀR − I‖ = 9e-16, det R = 1, 121/121 points in front of the camera."]
-      },
-      "figures": [],
-      "interpretation": "The solver is correct; the remaining gap to the reference comes from minimising an algebraic error over 11 parameters instead of the geometric reprojection error over 6, and from the narrow depth range (≈0.13 m at 0.5 m).",
-      "limitations": ["Correspondences and (for the subset) the inlier selection come from the reference pipeline."],
-      "conclusion": "Basis for milestone 2 and RANSAC.",
-      "reproduce": ["pixi run cmake -S . -B build && pixi run cmake --build build -j", "./build/pnp_from_scratch     # writes results/runs/milestones/frame_0_1_pose.txt"],
-      "warnings": []
-    },
-    {
-      "id": "pnp-m2",
-      "title": "Milestone 2: the same linear PnP on all 35 pairs, without outlier rejection",
-      "categories": ["pnp", "trajectory"],
-      "status": "negative",
-      "date": "2026-10-02",
-      "one_line": "Mean per-pair rotation error 58°; five physically invalid poses. Direct motivation for RANSAC.",
-      "objective": "See how an unrobust linear solver behaves over a sequence.",
-      "motivation": "Establish the need for (and baseline of) outlier rejection.",
-      "hypothesis": "",
-      "method": "Run the unchanged solver on every Hamming-filtered match with depth (136 points for 0→1), accumulate into a trajectory; nothing substituted for failed poses.",
-      "dataset": "Synthetic Bunny, 35 frozen reference exports.",
-      "config": "No RANSAC.",
-      "sources": [{"path": "apps/milestones/sequence_main.cpp"}, {"path": "tests/fixtures/reference_baseline/correspondences/"}],
-      "results": {
-        "table": {
-          "columns": ["Quantity", "Value"],
-          "numeric": [],
-          "rows": [
-            ["Pairs solved / failed", "35 / 0"],
-            ["Per-pair rotation error, mean / median / max", "58.14° / 29.29° / 170.23° (19→20)"],
-            ["Per-pair translation error, mean / median / max", "0.293 / 0.252 / 0.726 m"],
-            ["Final trajectory error (frame 35)", "0.477 m, 143.8°"],
-            ["Reference RANSAC PnP, frame 35", "0.277 m, 32.1°"]
-          ]
-        },
-        "notes": ["Pairs 5→6, 17→18, 18→19, 19→20 and 21→22 put most points behind the camera (e.g. 0/206 in front for 17→18).", "7–10 % gross mismatches pull the null vector away: σ₁₂/σ₁₁ is 0.4–0.9 against 0.098 on the clean set."]
-      },
-      "figures": [],
-      "interpretation": "Equal weighting of all equations makes the DLT hostage to a few gross mismatches.",
-      "limitations": [],
-      "conclusion": "Superseded by milestone 3 (RANSAC + refinement).",
-      "reproduce": ["./build/pnp_full_sequence   # -> results/runs/milestones/scratch_pnp_trajectory.csv"],
-      "warnings": []
-    },
-    {
-      "id": "ransac-synthetic",
-      "title": "RANSAC PnP under 30 % gross outliers (unit test)",
-      "categories": ["ransac", "pnp"],
-      "status": "completed",
-      "date": "2026-10-03",
-      "one_line": "Linear PnP alone 28° off; RANSAC 0.47°, as accurate as the solver on the true inliers only.",
-      "objective": "Verify the RANSAC engine in isolation.",
-      "motivation": "Milestone 2's failure.",
-      "hypothesis": "",
-      "method": "Synthetic correspondences with 30 % gross outliers; compare linear PnP, RANSAC PnP and the solver on true inliers; check mask quality and seed determinism.",
-      "dataset": "Synthetic (in-test).",
-      "config": "300 iterations, 8 px (struct defaults at the time).",
-      "sources": [{"path": "tests/pipeline/test_ransac.cpp"}, {"path": "src/pipeline/ransac.cpp"}],
-      "results": {"table": null, "notes": ["Linear PnP 28.2° off; RANSAC 0.47° (solver on the true inliers 0.49°); mask keeps 121/121 inliers and 1/39 outliers."]},
-      "figures": [],
-      "interpretation": "The engine behaves as designed.",
-      "limitations": ["Synthetic outlier model."],
-      "conclusion": "Adopted in milestone 3.",
-      "reproduce": ["ctest --test-dir build -R test_ransac --output-on-failure"],
-      "warnings": []
-    },
-    {
-      "id": "pyramid-vs-single",
-      "title": "Single scale vs 8-level pyramid, then LM refinement",
-      "categories": ["features", "refinement", "trajectory"],
-      "status": "superseded",
-      "date": "2026-10-03",
-      "one_line": "The pyramid quadruples inliers and LM halves per-pair error, yet the trajectory still drifts like the reference: per-pair accuracy is not trajectory accuracy.",
-      "objective": "Close the per-pair gap to the reference pipeline.",
-      "motivation": "Single-scale detection found 108 keypoints in frame 0 against the reference ORB's 366.",
-      "hypothesis": "",
-      "method": "Run <code>scratch_pipeline</code> single scale/linear, pyramid/linear and pyramid + LM on all 35 pairs; compare with the reference.",
-      "dataset": "Synthetic Bunny.",
-      "config": "Historical settings (FAST 20, 500 per level, RANSAC 300 / 8 px), now <code>--legacy</code>.",
-      "sources": [{"path": "docs/components/pipeline.md", "label": "“Result: all 35 pairs”, “Image pyramid”"}, {"path": "src/features/pyramid.cpp"}, {"path": "src/pipeline/refine.cpp"}],
-      "results": {
-        "table": {
-          "columns": ["", "Single scale, linear", "Pyramid, linear", "Pyramid + LM", "Reference"],
-          "numeric": [],
-          "rows": [
-            ["Mean RANSAC inliers per pair (min)", "56.5 (30)", "240.3 (154)", "240.3 (154)", "132.0 (67)"],
-            ["Per-pair rotation error mean / max", "4.74° / 29.66°", "2.07° / 5.58°", "1.16° / 2.56°", "1.39° / 3.28°"],
-            ["Per-pair translation error, mean", "0.042 m", "0.018 m", "0.011 m", "0.012 m"],
-            ["Summed signed rotation error", "+39.3°", "+0.3°", "−30.4°", "−30.4°"],
-            ["Final error (frame 35)", "0.095 m / 9.9°", "0.106 m / 13.5°", "0.284 m / 31.9°", "0.277 m / 32.1°"]
-          ]
-        },
-        "notes": ["The linear runs' smaller final errors are cancellations of mixed-sign per-pair errors, not accuracy."]
-      },
-      "figures": [],
-      "interpretation": "Refined per-pair errors are small but one-signed (under-rotation in 33 of 35 pairs), so they accumulate. The cause is the silhouette features (depth-edge entry).",
-      "limitations": ["Pre-T0 settings."],
-      "conclusion": "Pyramid and LM kept; the drift problem moved to the frontend.",
-      "reproduce": ["./build/scratch_pipeline --legacy --pyramid-levels 1 --no-refine --out results/runs/pipeline_single", "./build/scratch_pipeline --legacy --no-refine --out results/runs/pipeline_linear", "./build/scratch_pipeline --legacy --out results/runs/pipeline_L0"],
-      "warnings": []
-    },
-    {
-      "id": "fast-threshold",
-      "title": "FAST threshold sensitivity on the Bunny",
-      "categories": ["features"],
-      "status": "completed",
-      "date": "2026-10-03",
-      "one_line": "Thresholds 30 / 20 / 12 give 70 / 131 / 275 keypoints and 3.49° / 1.06° / 0.95° mean pair error: the threshold, not the detector, was the limit.",
-      "objective": "Check whether the project FAST detector or its threshold limited accuracy.",
-      "motivation": "The project detector found far fewer corners than ORB on the low-contrast object.",
-      "hypothesis": "",
-      "method": "Reference pipeline with the project's FAST/BRIEF, single scale, only the threshold changed (diagnostic).",
-      "dataset": "Synthetic Bunny.",
-      "config": "Single scale.",
-      "sources": [{"path": "docs/components/pipeline.md", "label": "“Image pyramid”, FAST threshold paragraph"}],
-      "results": {"table": {"columns": ["FAST threshold", "Keypoints / frame", "Mean PnP pair error"], "numeric": [0, 1, 2], "rows": [["30", "70", "3.49°"], ["20", "131", "1.06°"], ["12", "275", "0.95°"]]}, "notes": ["T0 later uses threshold 10 with Harris ranking and a budget; reverting it to 20 is the largest single loss in the leave-one-out study."]},
-      "figures": [],
-      "interpretation": "Low-contrast synthetic shading needs a low threshold.",
-      "limitations": ["Single scale, reference pipeline, diagnostic only."],
-      "conclusion": "Informed the T0 choice of 10.",
-      "reproduce": [],
-      "warnings": []
-    },
-    {
-      "id": "depth-edge",
-      "title": "Depth-edge correspondences and the systematic under-rotation",
-      "categories": ["matching", "trajectory"],
-      "status": "negative",
-      "date": "2026-10-03",
-      "one_line": "71 % of correspondences sit on depth edges and bias rotation; rejecting them all removes the bias but breaks two pairs.",
-      "objective": "Explain the −30.4° summed rotation deficit.",
-      "motivation": "Both scratch and reference pipelines under-rotated on almost every pair.",
-      "hypothesis": "Silhouette corners are view-dependent contour features, not fixed 3D points.",
-      "method": "Classify each depth correspondence as edge or interior (radius ⌈3·s⌉; jump threshold τ(Z) = (Z/fx)·tan 80° ≈ 5.3 mm at 0.486 m), measure misses under the true motion, then re-run on interior points only (read-only experiment).",
-      "dataset": "Synthetic Bunny, pre-T0 pyramid + refinement run.",
-      "config": "Read-only; production unchanged.",
-      "sources": [{"path": "experiments/depth_edge/depth_edge_experiment.cpp"}, {"path": "tools/pipeline_analysis/depth_edge_audit.py"}, {"path": "docs/components/pipeline.md", "label": "“Depth edges”"}],
-      "results": {"table": {"columns": ["", "All points", "Interior only"], "numeric": [], "rows": [["Summed signed rotation error (33 solvable pairs)", "−28.0°", "−2.8°"], ["Mean pair rotation error", "1.157°", "1.018°"], ["Inlier reprojection error", "1.98 px", "1.37 px"], ["Pairs 8→9 and 28→29", "solved", "fail (46 / 42 inputs; 8→9 82.7° off)"]]}, "notes": ["Edge points miss their frame-j match by 2.76 mm median (interior 1.17 mm); 22.5 % exceed 5 mm (interior 4.9 %)."]},
-      "figures": [],
-      "interpretation": "The hypothesis is confirmed, but plain rejection is unsafe without a fallback.",
-      "limitations": ["Thresholds chosen from geometry, evaluated on one synthetic sequence."],
-      "conclusion": "Production T0 uses a milder rule instead: reject a source point whose 3×3 depth neighbourhood spans ≥ 12 mm (absolute, not depth-scaled).",
-      "reproduce": ["./build/depth_edge_experiment          # read-only -> results/runs/depth_edge/", "python3 tools/pipeline_analysis/depth_edge_audit.py"],
-      "warnings": []
-    },
-    {
-      "id": "descriptor-bias",
-      "title": "Bit bias of the random rotated-BRIEF pattern",
-      "categories": ["matching", "features"],
-      "status": "completed",
-      "date": "2026-10-03",
-      "one_line": "144 of 256 project BRIEF bits are strongly biased (ORB: 29), so unrelated descriptors are closer and a fixed distance filter is weaker.",
-      "objective": "Compare descriptor distance distributions with ORB.",
-      "motivation": "Many-to-one matches at the ear tips in pair 0→1.",
-      "hypothesis": "",
-      "method": "Hamming distances of unrelated and best-matching descriptors, scratch vs reference ORB, pair 0→1.",
-      "dataset": "Synthetic Bunny, pair 0→1.",
-      "config": "Distance filter max(2·d_min, 30).",
-      "sources": [{"path": "tools/pipeline_analysis/descriptor_figure.py"}, {"path": "tests/fixtures/reference_baseline/reference_orb_distances_0_1.csv"}, {"path": "docs/components/pipeline.md", "label": "“Descriptor bit bias”"}],
-      "results": {"table": {"columns": ["", "Scratch BRIEF", "ORB"], "numeric": [], "rows": [["Median distance, unrelated pairs", "69", "109"], ["Unrelated pairs ≤ 30", "5.28 %", "0.48 %"], ["Median best-match distance", "16", "29"], ["Bits with P(1) outside 0.2–0.8", "144", "29"]]}, "notes": []},
-      "figures": [],
-      "interpretation": "ORB's learned pattern was chosen for balanced, uncorrelated bits; the project pattern is random Gaussian.",
-      "limitations": ["One pair."],
-      "conclusion": "Recorded as a known weakness of the descriptor. The T0 matcher (mutual + ratio 0.87) no longer uses an absolute distance threshold; a learned or decorrelated pattern has not been tried.",
-      "reproduce": ["python3 tools/pipeline_analysis/descriptor_figure.py"],
-      "warnings": []
-    },
-    {
-      "id": "essential-diagnostic",
-      "title": "Essential matrix on an orbiting camera",
-      "categories": ["pnp", "trajectory"],
-      "status": "negative",
-      "date": "2026-10-03",
-      "one_line": "The two-view stage returns R ≈ I on the Bunny because rotation and translation almost cancel in the image; it stays a diagnostic.",
-      "objective": "Use 2D–2D geometry as a cross-check of PnP.",
-      "motivation": "Book chapter 7 / classic monocular initialisation.",
-      "hypothesis": "",
-      "method": "Normalised 8-point + RANSAC (2000 it, 2 px Sampson) on every pair; exact-data and wide-scene tests.",
-      "dataset": "Synthetic Bunny; synthetic wide scene (test).",
-      "config": "Diagnostic only; not accumulated.",
-      "sources": [{"path": "src/pipeline/essential.cpp"}, {"path": "tests/pipeline/test_essential.cpp"}, {"path": "docs/components/pipeline.md", "label": "“Essential-matrix stage”"}],
-      "results": {"table": null, "notes": ["Bunny: ≈10° rotation error, translation direction ≈90° off.", "Mean image motion 4.3 px between frames vs ≈91 px for the rotation alone; with 1 px noise even all 76 points give 3.6° error.", "Exact data: 0.000°; wide scene with RANSAC: 0.14°."]},
-      "figures": [],
-      "interpretation": "Near-degenerate geometry, not a code error. PnP avoids it by using depth.",
-      "limitations": [],
-      "conclusion": "Kept as a diagnostic in <code>pairs.csv</code>.",
-      "reproduce": ["ctest --test-dir build -R test_essential --output-on-failure"],
-      "warnings": []
-    },
-    {
-      "id": "reference-diagnostics",
-      "title": "Trajectory error diagnostics of the reference pipeline",
-      "categories": ["trajectory", "icp", "pnp"],
-      "status": "completed",
-      "date": "2026-10-02",
-      "one_line": "No bug: the drift of both reference solvers comes from correspondence quality (feature lag at silhouettes) and, for ICP, from gross 3D mismatches.",
-      "objective": "Decide whether the reference trajectory error is a transform bug, a solver problem or a data problem.",
-      "motivation": "Reference PnP ends 32.1° off and ICP 64.9° off after one orbit.",
-      "hypothesis": "",
-      "method": "GT replay with negative controls; perfect-correspondence solver tests; flow ratio by feature location; reprojection and ICP residuals at the true motion; SVD vs g2o; depth consistency; leave-one-out over pairs; Blender consistency. Some re-solves select correspondences using ground truth and are labelled diagnostic.",
-      "dataset": "Synthetic Bunny; reference (OpenCV ORB, solvePnPRansac, book SVD+g2o ICP).",
-      "config": "Algorithms and data unchanged.",
-      "sources": [{"path": "results/reports/diagnostics/REPORT.md"}, {"path": "results/reports/diagnostics/transform_convention.md"}, {"path": "results/reports/diagnostics/worst_pairs.md"}, {"path": "tools/evaluation/run_diagnostics.py"}],
-      "results": {
-        "table": {"columns": ["Category", "Verdict"], "numeric": [], "rows": [["Confirmed bug", "none"], ["Transform / convention", "excluded (GT replay 5e-16 m; perfect-correspondence PnP/ICP 5e-6°)"], ["Correspondence quality", "primary cause of the systematic drift (flow ratio 0.918 mean; r = +0.70 with PnP rotation ratio)"], ["Algorithmic limitation", "primary cause of ICP's large steps (no robust loss; LS optimum has lower RMS than the truth in 35/35 pairs)"], ["Depth quality", "minor (median inconsistency 1.1 mm)"], ["Residual interior lag (0.978)", "inconclusive; renderer aliasing suspected, untested"]]},
-        "notes": ["Diagnostic: re-solving PnP on correspondences consistent with GT to < 1 px gives 9.944° (error 0.28°); ICP on pairs with < 5 mm residual at GT: 0.71° mean error vs 2.81°."]
-      },
-      "figures": [],
-      "interpretation": "Correct solvers fed with biased correspondences; the errors have one sign and add up.",
-      "limitations": ["About the reference pipeline, not production.", "The report's figures are not tracked."],
-      "conclusion": "The report recommended a robust ICP, a feature-location ablation, an aliasing test and sub-pixel depth lookup. The first two relate to later work (the robust RGB-D ICP experiment, the depth-edge audit and T0's 12 mm rule); the aliasing test and sub-pixel depth lookup have not been done.",
-      "reproduce": ["pixi run build", "pixi run -e results diagnostics    # tools/evaluation/run_diagnostics.py -> results/reports/diagnostics/"],
-      "warnings": ["Writes into <code>results/reports/diagnostics/</code> (tracked). The tracked reference trajectories are not reproduced by the current reference build (35 of 36 rows differ), so the byte checks of <code>run_diagnostics.py</code> fail."]
-    },
-    {
-      "id": "frontend-audit",
-      "title": "Frontend audit: Harris ranking, quotas and mutual ratio matching, step by step",
-      "categories": ["features", "matching", "visualisation"],
-      "status": "completed",
-      "date": "2026-10-24",
-      "one_line": "Visual and numerical audit of each T0 selection step on pairs 0→1 and 15→16, validated against the estimator's own exports.",
-      "objective": "Show what each frontend selection step does and prove the figures match production.",
-      "motivation": "Make the T0 frontend inspectable rather than a black box.",
-      "hypothesis": "",
-      "method": "<code>feature_audit</code> calls the production functions four times per frame (FAST order / Harris order × quotas off / on), recomputes every match decision and aborts if it diverges from <code>MatchMutualRatio</code>. A validator checks stage 03 against <code>scratch_pipeline</code>'s keypoints (to 0.001 px) and correspondences.",
-      "dataset": "Synthetic Bunny, pairs 0→1 and 15→16.",
-      "config": "FAST 10, 8 levels × 1.2, budget 1400, ratio 0.87.",
-      "sources": [{"path": "apps/feature_audit.cpp"}, {"path": "docs/components/frontend_visuals.md"}, {"path": "results/reports/figures/frontend/"}, {"path": "tools/figures/validate_frontend_audit.py"}],
-      "results": {"table": {"columns": ["Pair", "FAST candidates i / j", "After Harris + quotas i / j", "Raw nearest", "Forward ratio", "Final mutual"], "numeric": [3, 4, 5], "rows": [["0 → 1", "838 / 815", "838 / 815", "838", "468", "246"], ["15 → 16", "1573 / 1624", "1313 / 1324", "1313", "730", "407"]]}, "notes": ["Harris ranking changes order, not membership; only through the quotas does it change which corners survive.", "For frame 15, 1192 keypoints are chosen by both orderings and 121 by only one."]},
-      "figures": ["frontend-stages-15", "frontend-quotas-15", "frontend-pyramid-quotas-15", "frontend-quotas-0", "frontend-matching-15", "frontend-matching-0", "frontend-filter-counts-15"],
-      "interpretation": "Descriptor checks alone do not guarantee correct physical matches; depth-edge rejection and RANSAC follow.",
-      "limitations": ["Validates against the estimator's own exports, not against an independent detector."],
-      "conclusion": "The audit figures are trustworthy views of the production frontend.",
-      "reproduce": ["bash tools/figures/visualize_frontend.sh 15 16"],
-      "warnings": ["Rewrites the tracked files in <code>results/reports/figures/frontend/pair_15_16/</code> (byte-identical when the code is unchanged). The CTest <code>feature_audit_pair_0_1</code> rewrites <code>pair_0_1/</code> on every ctest run."]
-    },
-    {
-      "id": "orb-benchmark",
-      "title": "Project ORB-style extractor vs OpenCV ORB",
-      "categories": ["features", "performance"],
-      "status": "completed",
-      "date": "2026-10-24",
-      "one_line": "Indistinguishable accuracy with a shared backend, but extraction is ~18× slower than OpenCV ORB — the clearest computational bottleneck for edge deployment.",
-      "objective": "Compare the extractors at matched public settings with everything after extraction held identical.",
-      "motivation": "Is the from-scratch extractor good enough, and what does it cost?",
-      "hypothesis": "",
-      "method": "Same grey conversion, budget 1400, 8 levels × 1.2, FAST 10, border 16, Harris ranking, 256-bit descriptors; same mutual ratio matcher, depth gates, RANSAC seeds, dense clouds and Gauss–Newton ICP. Single-threaded OpenCV; extraction = median of 3 timed runs after a warm-up; method order alternates. GT read only after estimation.",
-      "dataset": "Synthetic Bunny, 36 frames, 35 pairs.",
-      "config": "OpenCV 4.6.0, C++17, <code>cv::ORB::create(1400, 1.2f, 8, 16, 0, 2, HARRIS_SCORE, 31, 10)</code>.",
-      "sources": [{"path": "experiments/orb_opencv/orb_benchmark.cpp"}, {"path": "results/reports/figures/orb_benchmark/summary.csv"}, {"path": "results/reports/figures/orb_benchmark/protocol.txt"}, {"path": "results/reports/figures/orb_benchmark/RESULTS.md"}, {"path": "docs/components/orb_benchmark.md"}],
-      "results": {"table": {"columns": ["Metric", "Project implementation", "OpenCV ORB"], "numeric": [1, 2], "rows": [["Solved pairs", "35/35", "35/35"], ["Mean features", "1013.9", "993.9"], ["Mean mutual-ratio matches", "275.6", "286.3"], ["Mean RANSAC inliers", "208.5", "207.7"], ["Ground-truth precision (valid-depth matches)", "97.00 %", "97.07 %"], ["ATE (no loop closure)", "1.688 mm", "1.692 mm"], {"highlight": true, "cells": ["Median extraction time", "81.345 ms", "4.405 ms"]}, ["Mean matching time", "170.3 ms", "213.8 ms"]]}, "notes": ["Matching and the ICP backend are shared, so this compares extractors only. It is not an ORB-SLAM comparison.", "The project row reproduces the ICP plane stage exactly (ATE 0.00168843638096 m)."]},
-      "figures": ["orb-summary", "orb-timing", "orb-keypoints-15", "orb-keypoints-15-l0"],
-      "interpretation": "Accuracy parity indicates the extractor is functionally sound; the 18× time gap shows it is unoptimised. The cause has not been profiled yet (candidates to measure: Harris response per candidate, Gaussian smoothing, bilinear pyramid, scalar BRIEF sampling). At 81 ms, extraction alone exceeds a 30 fps frame budget on the development machine, and the shared brute-force matcher (O(N²), 170 ms mean per pair) is slower still.",
-      "limitations": ["One clean synthetic sequence.", "Timings depend on hardware and load; the extraction ratio does not carry over to end-to-end time.", "Implementations differ in scores, smoothing and sampling patterns; descriptors are never compared across methods."],
-      "conclusion": "Correct but slow: extraction and matching are the first targets of the computational optimisation phase.",
-      "reproduce": ["pixi run icp-build", "./build-icp/orb_benchmark data/synthetic_bunny results/runs/orb_benchmark --repeats 3     # scratch directory", "python3 tools/figures/render_orb_benchmark.py --results results/runs/orb_benchmark"],
-      "warnings": ["With its default output, <code>orb_benchmark</code> overwrites the tracked <code>results/reports/figures/orb_benchmark/</code>."]
-    },
-    {
-      "id": "orb-extractor-standalone",
-      "title": "Standalone extractor benchmark package (smoke test only)",
-      "categories": ["features", "performance"],
-      "status": "historical",
-      "date": "2026-10-31",
-      "one_line": "Packaging of an older copy of the scratch extractor with homography benchmarks; only a two-image smoke test is tracked.",
-      "objective": "Repeatability / precision on Oxford Affine and HPatches.",
-      "motivation": "Evaluate the extractor in isolation on standard datasets.",
-      "hypothesis": "",
-      "method": "Python driver calling the C++ extractor; OpenCV as reference extractor and common matcher.",
-      "dataset": "Tracked: one Bunny render rotated by 15° and 45°.",
-      "config": "Older feature code: no Harris ranking or per-level quotas.",
-      "sources": [{"path": "experiments/orb_extractor_benchmark/README.md"}, {"path": "experiments/orb_extractor_benchmark/sample_results/summary.csv"}],
-      "results": {"table": {"columns": ["Extractor", "Pairs", "Mean match precision", "Mean repeatability", "Mean extraction (ms, image 1)"], "numeric": [1, 2, 3, 4], "rows": [["OpenCV", "2", "0.937", "0.534", "2.06"], ["Scratch (older code)", "2", "0.947", "0.539", "30.56"]]}, "notes": []},
-      "figures": [],
-      "interpretation": "Two pairs are a smoke test, not a benchmark.",
-      "limitations": ["No Oxford/HPatches results are tracked.", "Uses outdated feature code."],
-      "conclusion": "Superseded by the matched-settings benchmark above.",
-      "reproduce": ["cd experiments/orb_extractor_benchmark && cat README.md"],
-      "warnings": []
-    },
-    {
-      "id": "rgbd-icp",
-      "title": "Experimental RGB-D ICP with loop verification and pose graph",
-      "categories": ["icp", "trajectory", "refinement"],
-      "status": "experimental",
-      "date": "2026-10-24",
-      "one_line": "Feature RANSAC → point-to-point → point-to-plane ICP → verified loop + pose graph: 245 mm → 1.2 mm ATE on the synthetic Bunny. Not production.",
-      "objective": "Evaluate dense 3D–3D registration as an alternative to 3D–2D PnP on the controlled sequence.",
-      "motivation": "The diagnostics showed the book ICP had no outlier rejection; RGB-D gives dense geometry that PnP ignores.",
-      "hypothesis": "",
-      "method": "Per pair: mutual-ratio feature matches lifted to 3D (3×3 depth stability), 3-point RANSAC with rigid SVD (9 mm, 650 it, ≥ 12 inliers), dense clouds (stride 3, ≤ 2800 points, normals by central differences), point-to-point Gauss–Newton then Huber point-to-plane Gauss–Newton with nearest neighbours re-searched every iteration (KD-tree, 24 mm gate, 83 % trim), motion gate 13° / 7 cm, backtracking. After the sequence: loop candidates (gap ≥ 25 frames, < 0.12 m and < 32° by odometry, ≤ 8 tried), each re-registered and accepted only with ≥ 35 inliers, ratio ≥ 0.65 and agreement within 8° / 4.5 cm; pose graph with soft-L1 loss and one anchor per component, used only if it converges and does not increase the cost.",
-      "dataset": "Synthetic Bunny, 36 frames, 35 pairs.",
-      "config": "Fixed in code (<code>Config</code>, <code>rgbd_icp.hpp</code>); seed 42 + pair index.",
-      "sources": [{"path": "experiments/rgbd_icp/src/rgbd_icp.cpp"}, {"path": "experiments/rgbd_icp/apps/icp_sequence.cpp"}, {"path": "experiments/rgbd_icp/include/tracking/rgbd_icp.hpp"}, {"path": "results/benchmarks/rgbd_icp/summary_metrics.csv"}, {"path": "results/benchmarks/rgbd_icp/pair_metrics.csv"}, {"path": "results/benchmarks/rgbd_icp/loop_edges.csv"}, {"path": "results/benchmarks/rgbd_icp/iteration_history.csv"}, {"path": "docs/components/rgbd_icp.md"}],
-      "results": {
-        "table": {"caption": "Cumulative stages: each row starts from the previous one. Not isolated ablations.", "columns": ["Stage", "ATE RMSE", "Mean RPE rot", "Mean RPE trans", "Final position error", "Final rotation error"], "numeric": [1, 2, 3, 4, 5], "rows": [["Feature-pair SVD", "245.49 mm", "1.569°", "12.86 mm", "370.77 mm", "41.41°"], ["RANSAC + SVD", "156.31 mm", "0.872°", "7.61 mm", "236.33 mm", "27.05°"], ["+ Point-to-point GN", "45.82 mm", "0.706°", "3.62 mm", "57.29 mm", "8.74°"], ["+ Point-to-plane Huber GN", "1.688 mm", "0.0280°", "0.204 mm", "1.187 mm", "0.183°"], {"highlight": true, "cells": ["+ Verified loop + pose graph", "1.200 mm", "0.0274°", "0.205 mm", "0.103 mm", "0.020°"]}]},
-        "notes": [
-          "35/35 pairs accepted, 0 failed; one loop edge, 0 → 35; selected trajectory: pose_graph.",
-          "Means per pair: 275.6 mutual matches, 214.5 valid 3D pairs, 208.5 RANSAC inliers.",
-          "Stop reasons: point stage CONVERGED 16, ITERATION_LIMIT 19; plane stage CONVERGED 33, ITERATION_LIMIT 2.",
-          "Pair 15→16: point stage 16 updates with 13 changes of the assignment set; plane stage 6 updates with 3 changes."
-        ]
-      },
-      "figures": ["icp-trajectory-stages", "icp-position-errors", "icp-cloud-alignment", "icp-iteration-updates", "icp-nn-refresh", "pipeline-flowchart"],
-      "interpretation": "On clean synthetic depth, point-to-plane ICP with robust weighting is far more accurate than feature-based estimates; the loop closure removes most of the remaining end-point error. This says little about real sensors.",
-      "limitations": [
-        "Only the 36-frame synthetic orbit has been measured; no real RGB-D data (noise, distortion, dynamics).",
-        "Separate from the production PnP pipeline; not selected as the production architecture. No final ICP decision has been made.",
-        "Loop search is tailored to this orbit (not place recognition).",
-        "Point stage often stops at its iteration limit (19/35) and is accepted by support / RMSE gates.",
-        "Single-threaded; no timing recorded. Image I/O uses OpenCV."
-      ],
-      "conclusion": "A promising experiment and the source of the T0 frontend; production integration would need real-data validation, timing, and a decision between ICP variants.",
-      "reproduce": ["pixi run icp-build && ctest --test-dir build-icp --output-on-failure", "./build-icp/icp_sequence data/synthetic_bunny results/runs/icp_run     # scratch directory"],
-      "warnings": ["<code>pixi run icp</code> writes to the tracked <code>results/benchmarks/rgbd_icp/</code>, which the Blender scene reads."]
-    },
-    {
-      "id": "bunny-dataset",
-      "title": "Synthetic Stanford Bunny RGB-D sequence",
-      "categories": ["trajectory", "visualisation"],
-      "status": "completed",
-      "date": "2026-10-01",
-      "one_line": "36 rendered RGB-D frames with exact ground-truth poses: the controlled evaluation fixture used throughout.",
-      "objective": "Exact ground truth and controlled conditions for pose-estimation development.",
-      "motivation": "Separate algorithm errors from sensor and dataset effects.",
-      "hypothesis": "",
-      "method": "CPU rasterizer renders the Stanford Bunny mesh from a camera orbiting at fixed height; writes RGB, 16-bit depth (×5000) and T_wc.",
-      "dataset": "Generated: <code>data/synthetic_bunny/</code>.",
-      "config": "<code>--num-frames 36 --radius-scale 4 --height-scale 1</code>; 640 × 480; fx 520.9, fy 521.0, cx 325.1, cy 249.7.",
-      "sources": [{"path": "data/synthetic_bunny/README.md"}, {"path": "reference/opencv_slambook2/tests/synthetic/render_bunny_test.cpp"}],
-      "results": {"table": null, "notes": ["Every pair: 10.000° rotation, 0.0872 m translation.", "Reproduced byte-for-byte by the renderer."]},
-      "figures": ["bunny-rgb-0", "bunny-depth-0", "bunny-rgb-18", "bunny-depth-18"],
-      "interpretation": "Ideal for debugging and attribution; its silhouette-dominated features are unrepresentative of real scenes.",
-      "limitations": ["Synthetic, noise-free, small object on black background."],
-      "conclusion": "An evaluation dataset, not a deployment target.",
-      "reproduce": ["(cd build && ./render_bunny_test ../data/meshes/bunny/bun_zipper.ply /tmp/bunny_render --num-frames 36 --radius-scale 4 --height-scale 1)"],
-      "warnings": ["Never render into <code>data/</code>; compare a scratch copy instead."]
-    },
-    {
-      "id": "blender-visualisation",
-      "title": "Blender trajectory scene and its consistency check",
-      "categories": ["visualisation", "trajectory"],
-      "status": "completed",
-      "date": "2026-10-01",
-      "one_line": "Animated scene with GT, legacy reference PnP, experimental ICP and production scratch PnP cameras; a checker proves the scene shows exactly the data.",
-      "objective": "See camera motion and drift, and rule out the viewer as a source of error.",
-      "motivation": "Numbers alone hide where and how a trajectory drifts.",
-      "hypothesis": "",
-      "method": "Python scene builder reads C++ outputs only, converts SLAM (OpenCV) camera axes to Blender with one function (<code>slam_coords.py</code>), keyframes 36 poses per method, draws curves and a HUD. A fingerprinted data bridge and <code>check_blender_consistency.py</code> compare scene against data.",
-      "dataset": "Synthetic Bunny.",
-      "config": "Green GT (<code>groundtruth.txt</code>); orange legacy PnP (<code>pnp_trajectory.txt</code>, OpenCV solvePnPRansac, frozen); magenta experimental ICP (<code>results/benchmarks/rgbd_icp/pose_graph_trajectory.txt</code>); cyan scratch PnP (frozen T0 run, <code>tests/fixtures/bunny_t0_scene/trajectory.csv</code>).",
-      "sources": [{"path": "visualization/README.md"}, {"path": "visualization/scripts/build_scene.py"}, {"path": "visualization/scripts/slam_coords.py"}, {"path": "visualization/check_blender_consistency.py"}, {"path": "results/blender/bunny_slam_demo.blend"}],
-      "results": {"table": null, "notes": ["Camera position matches the data within 3e-8 m, rotation exactly; HUD values equal the CSV (Blender 5.2.0).", "Production T0 camera ends 0.040 m / 3.86° from GT in the frozen run."]},
-      "figures": ["blender-overview"],
-      "interpretation": "The viewer is not a source of error; drift seen in Blender is in the data.",
-      "limitations": ["The .blend file is not a browser visualisation; open it in Blender (see Reproduce)."],
-      "conclusion": "Primary qualitative view of all trajectories.",
-      "reproduce": ["blender -y results/blender/bunny_slam_demo.blend     # Space plays; Numpad 0 looks through the active camera; N-panel “Trajectories” toggles methods"],
-      "warnings": ["<code>bash visualization/rebuild_blender.sh</code> rebuilds the tracked scene and regenerates tracked ICP, ORB and frontend results."]
-    },
-    {
-      "id": "runtime",
-      "title": "Runtime of the production configurations",
-      "categories": ["performance"],
-      "status": "completed",
-      "date": "2026-11-04",
-      "one_line": "Wall-clock seconds per frame pair on TUM stride 4: T0 0.479 s, M0 0.905 s, T0C 2.862 s. No per-stage profile exists yet.",
-      "objective": "Record the cost of each configuration.",
-      "motivation": "Runtime is a selection criterion and the starting point for edge optimisation.",
-      "hypothesis": "",
-      "method": "One sequential run per configuration, same machine, no other load, seed 12345; time per pair = total / 99.",
-      "dataset": "TUM fr1_xyz, 100 frames at stride 4.",
-      "config": "M0, T0, T0G, T0C, T0-ransac.",
-      "sources": [{"path": "results/archive/integration_2026-11/pipeline_stride4_timing.txt"}, {"path": "results/archive/integration_2026-11/README.md"}],
-      "results": {"table": {"columns": ["Configuration", "Total (99 pairs)", "Per pair"], "numeric": [1, 2], "rows": [["M0", "89.58 s", "0.905 s"], {"highlight": true, "cells": ["T0", "47.44 s", "0.479 s"]}, ["T0G", "47.52 s", "0.480 s"], ["T0-ransac", "46.65 s", "0.471 s"], ["T0C", "283.34 s", "2.862 s"]]}, "notes": []},
-      "figures": [],
-      "interpretation": "About two frame pairs per second on the development machine (single process): far from real time. The feature budget halves runtime; removing it (T0C) costs 6× because the mutual matcher is brute force, O(N²) in the number of keypoints.",
-      "limitations": ["Whole-program wall clock only; no per-stage profile, no memory measurement, no edge hardware."],
-      "conclusion": "Profiling is the first roadmap item.",
-      "reproduce": ["See the commands in results/archive/integration_2026-11/README.md (pre-reorganisation paths)."],
-      "warnings": []
+     "path": "reference/opencv_slambook2/tests/synthetic/render_bunny_test.cpp"
     }
-  ]
+   ],
+   "results": {
+    "table": null,
+    "notes": [
+     "Every pair: 10.000° rotation, 0.0872 m translation.",
+     "Reproduced byte-for-byte by the renderer."
+    ]
+   },
+   "figures": [
+    "bunny-rgb-0",
+    "bunny-depth-0",
+    "bunny-rgb-18",
+    "bunny-depth-18"
+   ],
+   "interpretation": "Ideal for debugging and attribution; its silhouette-dominated features are unrepresentative of real scenes.",
+   "limitations": [
+    "Synthetic, noise-free, small object on black background."
+   ],
+   "conclusion": "An evaluation dataset, not a deployment target.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "(cd build && ./render_bunny_test ../data/meshes/bunny/bun_zipper.ply /tmp/bunny_render --num-frames 36 --radius-scale 4 --height-scale 1)"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>).",
+    "Never render into <code>data/</code>; compare a scratch copy instead."
+   ]
+  },
+  {
+   "id": "blender-visualisation",
+   "title": "Blender trajectory scene and its consistency check",
+   "categories": [
+    "earlier",
+    "synthetic"
+   ],
+   "status": "completed",
+   "date": "2026-10-01",
+   "one_line": "Animated scene with GT, legacy reference PnP, experimental ICP and production scratch PnP cameras; a checker proves the scene shows exactly the data.",
+   "objective": "See camera motion and drift, and rule out the viewer as a source of error.",
+   "motivation": "Numbers alone hide where and how a trajectory drifts.",
+   "hypothesis": "",
+   "method": "Python scene builder reads C++ outputs only, converts SLAM (OpenCV) camera axes to Blender with one function (<code>slam_coords.py</code>), keyframes 36 poses per method, draws curves and a HUD. A fingerprinted data bridge and <code>check_blender_consistency.py</code> compare scene against data.",
+   "dataset": "Synthetic Bunny.",
+   "config": "Green GT (<code>groundtruth.txt</code>); orange legacy PnP (<code>pnp_trajectory.txt</code>, OpenCV solvePnPRansac, frozen); magenta experimental ICP (<code>results/benchmarks/rgbd_icp/pose_graph_trajectory.txt</code>); cyan scratch PnP (frozen T0 run, <code>tests/fixtures/bunny_t0_scene/trajectory.csv</code>).",
+   "sources": [
+    {
+     "archived_path": "visualization/README.md",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "visualization/scripts/build_scene.py",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "visualization/scripts/slam_coords.py",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "visualization/check_blender_consistency.py",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "results/blender/bunny_slam_demo.blend",
+     "commit": "8468da2"
+    }
+   ],
+   "results": {
+    "table": null,
+    "notes": [
+     "Camera position matches the data within 3e-8 m, rotation exactly; HUD values equal the CSV (Blender 5.2.0).",
+     "Production T0 camera ends 0.040 m / 3.86° from GT in the frozen run."
+    ]
+   },
+   "figures": [
+    "blender-overview"
+   ],
+   "interpretation": "The viewer is not a source of error; drift seen in Blender is in the data.",
+   "limitations": [
+    "The .blend file is not a browser visualisation; open it in Blender (see Reproduce)."
+   ],
+   "conclusion": "Primary qualitative view of all trajectories.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "blender -y results/blender/bunny_slam_demo.blend     # Space plays; Numpad 0 looks through the active camera; N-panel “Trajectories” toggles methods"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>).",
+    "<code>bash visualization/rebuild_blender.sh</code> rebuilds the tracked scene and regenerates tracked ICP, ORB and frontend results."
+   ]
+  },
+  {
+   "id": "pnp-m1",
+   "title": "Milestone 1: linear PnP on one frozen pair",
+   "categories": [
+    "earlier",
+    "tracking"
+   ],
+   "status": "completed",
+   "date": "2026-10-02",
+   "one_line": "The scratch DLT solves pair 0→1 within 1.9° / 1.6 cm on clean correspondences and fails, as expected, with 15 gross mismatches present.",
+   "objective": "Validate the from-scratch linear PnP against ground truth and the reference pipeline.",
+   "motivation": "Understand PnP mathematically and implement it without library calls.",
+   "hypothesis": "",
+   "method": "Run the DLT on the 136 correspondences of pair 0→1 exported by the reference pipeline, and on the 121-point subset its RANSAC kept. Compare with ground truth (10.000°, 0.0872 m) and with the reference RANSAC PnP. Noise-free self-test.",
+   "dataset": "Synthetic Bunny, pair 0→1; frozen reference export.",
+   "config": "No RANSAC, no refinement.",
+   "sources": [
+    {
+     "archived_path": "apps/milestones/main.cpp",
+     "commit": "de7e8cf"
+    },
+    {
+     "archived_path": "src/pipeline/pnp.cpp",
+     "commit": "de7e8cf"
+    },
+    {
+     "archived_path": "tests/fixtures/reference_baseline/correspondences/pair_0_1_correspondences.csv",
+     "commit": "de7e8cf"
+    },
+    {
+     "label": "sections 1–9",
+     "archived_path": "docs/components/pipeline.md",
+     "commit": "8468da2"
+    }
+   ],
+   "results": {
+    "table": {
+     "columns": [
+      "",
+      "Scratch DLT, all 136",
+      "Scratch DLT, 121-point subset",
+      "Reference PnP (RANSAC)"
+     ],
+     "numeric": [],
+     "rows": [
+      [
+       "Rotation error",
+       "18.645°",
+       "1.875°",
+       "0.978°"
+      ],
+      [
+       "Translation error",
+       "0.1626 m",
+       "0.0163 m",
+       "0.0073 m"
+      ],
+      [
+       "Reprojection on the 121 points, mean / median",
+       "17.87 / 16.54 px",
+       "2.23 / 2.02 px",
+       "2.02 / 1.75 px"
+      ],
+      [
+       "σ₁₂ / σ₁₁ (null-vector distinctness)",
+       "0.87",
+       "—",
+       "—"
+      ]
+     ]
+    },
+    "notes": [
+     "Noise-free self-test: 2e-6° and 4e-16 m (the precision floor of the acos-based metric).",
+     "On the subset: ‖RᵀR − I‖ = 9e-16, det R = 1, 121/121 points in front of the camera."
+    ]
+   },
+   "figures": [],
+   "interpretation": "The solver is correct; the remaining gap to the reference comes from minimising an algebraic error over 11 parameters instead of the geometric reprojection error over 6, and from the narrow depth range (≈0.13 m at 0.5 m).",
+   "limitations": [
+    "Correspondences and (for the subset) the inlier selection come from the reference pipeline."
+   ],
+   "conclusion": "Basis for milestone 2 and RANSAC.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "pixi run cmake -S . -B build && pixi run cmake --build build -j",
+    "./build/pnp_from_scratch     # writes results/runs/milestones/frame_0_1_pose.txt"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>)."
+   ]
+  },
+  {
+   "id": "pnp-m2",
+   "title": "Milestone 2: the same linear PnP on all 35 pairs, without outlier rejection",
+   "categories": [
+    "earlier",
+    "tracking",
+    "synthetic"
+   ],
+   "status": "negative",
+   "date": "2026-10-02",
+   "one_line": "Mean per-pair rotation error 58°; five physically invalid poses. Direct motivation for RANSAC.",
+   "objective": "See how an unrobust linear solver behaves over a sequence.",
+   "motivation": "Establish the need for (and baseline of) outlier rejection.",
+   "hypothesis": "",
+   "method": "Run the unchanged solver on every Hamming-filtered match with depth (136 points for 0→1), accumulate into a trajectory; nothing substituted for failed poses.",
+   "dataset": "Synthetic Bunny, 35 frozen reference exports.",
+   "config": "No RANSAC.",
+   "sources": [
+    {
+     "archived_path": "apps/milestones/sequence_main.cpp",
+     "commit": "de7e8cf"
+    },
+    {
+     "archived_path": "tests/fixtures/reference_baseline/correspondences/",
+     "commit": "de7e8cf"
+    }
+   ],
+   "results": {
+    "table": {
+     "columns": [
+      "Quantity",
+      "Value"
+     ],
+     "numeric": [],
+     "rows": [
+      [
+       "Pairs solved / failed",
+       "35 / 0"
+      ],
+      [
+       "Per-pair rotation error, mean / median / max",
+       "58.14° / 29.29° / 170.23° (19→20)"
+      ],
+      [
+       "Per-pair translation error, mean / median / max",
+       "0.293 / 0.252 / 0.726 m"
+      ],
+      [
+       "Final trajectory error (frame 35)",
+       "0.477 m, 143.8°"
+      ],
+      [
+       "Reference RANSAC PnP, frame 35",
+       "0.277 m, 32.1°"
+      ]
+     ]
+    },
+    "notes": [
+     "Pairs 5→6, 17→18, 18→19, 19→20 and 21→22 put most points behind the camera (e.g. 0/206 in front for 17→18).",
+     "7–10 % gross mismatches pull the null vector away: σ₁₂/σ₁₁ is 0.4–0.9 against 0.098 on the clean set."
+    ]
+   },
+   "figures": [],
+   "interpretation": "Equal weighting of all equations makes the DLT hostage to a few gross mismatches.",
+   "limitations": [],
+   "conclusion": "Superseded by milestone 3 (RANSAC + refinement).",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "./build/pnp_full_sequence   # -> results/runs/milestones/scratch_pnp_trajectory.csv"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>)."
+   ]
+  },
+  {
+   "id": "reference-diagnostics",
+   "title": "Trajectory error diagnostics of the reference pipeline",
+   "categories": [
+    "earlier",
+    "synthetic",
+    "icp",
+    "tracking"
+   ],
+   "status": "completed",
+   "date": "2026-10-02",
+   "one_line": "No bug: the drift of both reference solvers comes from correspondence quality (feature lag at silhouettes) and, for ICP, from gross 3D mismatches.",
+   "objective": "Decide whether the reference trajectory error is a transform bug, a solver problem or a data problem.",
+   "motivation": "Reference PnP ends 32.1° off and ICP 64.9° off after one orbit.",
+   "hypothesis": "",
+   "method": "GT replay with negative controls; perfect-correspondence solver tests; flow ratio by feature location; reprojection and ICP residuals at the true motion; SVD vs g2o; depth consistency; leave-one-out over pairs; Blender consistency. Some re-solves select correspondences using ground truth and are labelled diagnostic.",
+   "dataset": "Synthetic Bunny; reference (OpenCV ORB, solvePnPRansac, book SVD+g2o ICP).",
+   "config": "Algorithms and data unchanged.",
+   "sources": [
+    {
+     "archived_path": "results/reports/diagnostics/REPORT.md",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "results/reports/diagnostics/transform_convention.md",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "results/reports/diagnostics/worst_pairs.md",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "tools/evaluation/run_diagnostics.py",
+     "commit": "8468da2"
+    }
+   ],
+   "results": {
+    "table": {
+     "columns": [
+      "Category",
+      "Verdict"
+     ],
+     "numeric": [],
+     "rows": [
+      [
+       "Confirmed bug",
+       "none"
+      ],
+      [
+       "Transform / convention",
+       "excluded (GT replay 5e-16 m; perfect-correspondence PnP/ICP 5e-6°)"
+      ],
+      [
+       "Correspondence quality",
+       "primary cause of the systematic drift (flow ratio 0.918 mean; r = +0.70 with PnP rotation ratio)"
+      ],
+      [
+       "Algorithmic limitation",
+       "primary cause of ICP's large steps (no robust loss; LS optimum has lower RMS than the truth in 35/35 pairs)"
+      ],
+      [
+       "Depth quality",
+       "minor (median inconsistency 1.1 mm)"
+      ],
+      [
+       "Residual interior lag (0.978)",
+       "inconclusive; renderer aliasing suspected, untested"
+      ]
+     ]
+    },
+    "notes": [
+     "Diagnostic: re-solving PnP on correspondences consistent with GT to < 1 px gives 9.944° (error 0.28°); ICP on pairs with < 5 mm residual at GT: 0.71° mean error vs 2.81°."
+    ]
+   },
+   "figures": [],
+   "interpretation": "Correct solvers fed with biased correspondences; the errors have one sign and add up.",
+   "limitations": [
+    "About the reference pipeline, not production.",
+    "The report's figures are not tracked."
+   ],
+   "conclusion": "The report recommended a robust ICP, a feature-location ablation, an aliasing test and sub-pixel depth lookup. The first two relate to later work (the robust RGB-D ICP experiment, the depth-edge audit and T0's 12 mm rule); the aliasing test and sub-pixel depth lookup have not been done.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "pixi run build",
+    "pixi run -e results diagnostics    # tools/evaluation/run_diagnostics.py -> results/reports/diagnostics/"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>).",
+    "Writes into <code>results/reports/diagnostics/</code> (tracked). The tracked reference trajectories are not reproduced by the current reference build (35 of 36 rows differ), so the byte checks of <code>run_diagnostics.py</code> fail."
+   ]
+  },
+  {
+   "id": "ransac-synthetic",
+   "title": "RANSAC PnP under 30 % gross outliers (unit test)",
+   "categories": [
+    "earlier",
+    "tracking"
+   ],
+   "status": "completed",
+   "date": "2026-10-03",
+   "one_line": "Linear PnP alone 28° off; RANSAC 0.47°, as accurate as the solver on the true inliers only.",
+   "objective": "Verify the RANSAC engine in isolation.",
+   "motivation": "Milestone 2's failure.",
+   "hypothesis": "",
+   "method": "Synthetic correspondences with 30 % gross outliers; compare linear PnP, RANSAC PnP and the solver on true inliers; check mask quality and seed determinism.",
+   "dataset": "Synthetic (in-test).",
+   "config": "300 iterations, 8 px (struct defaults at the time).",
+   "sources": [
+    {
+     "archived_path": "tests/pipeline/test_ransac.cpp",
+     "commit": "de7e8cf"
+    },
+    {
+     "archived_path": "src/pipeline/ransac.cpp",
+     "commit": "de7e8cf"
+    }
+   ],
+   "results": {
+    "table": null,
+    "notes": [
+     "Linear PnP 28.2° off; RANSAC 0.47° (solver on the true inliers 0.49°); mask keeps 121/121 inliers and 1/39 outliers."
+    ]
+   },
+   "figures": [],
+   "interpretation": "The engine behaves as designed.",
+   "limitations": [
+    "Synthetic outlier model."
+   ],
+   "conclusion": "Adopted in milestone 3.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "ctest --test-dir build -R test_ransac --output-on-failure"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>)."
+   ]
+  },
+  {
+   "id": "pyramid-vs-single",
+   "title": "Single scale vs 8-level pyramid, then LM refinement",
+   "categories": [
+    "earlier",
+    "tracking",
+    "synthetic"
+   ],
+   "status": "superseded",
+   "date": "2026-10-03",
+   "one_line": "The pyramid quadruples inliers and LM halves per-pair error, yet the trajectory still drifts like the reference: per-pair accuracy is not trajectory accuracy.",
+   "objective": "Close the per-pair gap to the reference pipeline.",
+   "motivation": "Single-scale detection found 108 keypoints in frame 0 against the reference ORB's 366.",
+   "hypothesis": "",
+   "method": "Run <code>scratch_pipeline</code> single scale/linear, pyramid/linear and pyramid + LM on all 35 pairs; compare with the reference.",
+   "dataset": "Synthetic Bunny.",
+   "config": "Historical settings (FAST 20, 500 per level, RANSAC 300 / 8 px), now <code>--legacy</code>.",
+   "sources": [
+    {
+     "label": "“Result: all 35 pairs”, “Image pyramid”",
+     "archived_path": "docs/components/pipeline.md",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "src/features/pyramid.cpp",
+     "commit": "de7e8cf"
+    },
+    {
+     "archived_path": "src/pipeline/refine.cpp",
+     "commit": "de7e8cf"
+    }
+   ],
+   "results": {
+    "table": {
+     "columns": [
+      "",
+      "Single scale, linear",
+      "Pyramid, linear",
+      "Pyramid + LM",
+      "Reference"
+     ],
+     "numeric": [],
+     "rows": [
+      [
+       "Mean RANSAC inliers per pair (min)",
+       "56.5 (30)",
+       "240.3 (154)",
+       "240.3 (154)",
+       "132.0 (67)"
+      ],
+      [
+       "Per-pair rotation error mean / max",
+       "4.74° / 29.66°",
+       "2.07° / 5.58°",
+       "1.16° / 2.56°",
+       "1.39° / 3.28°"
+      ],
+      [
+       "Per-pair translation error, mean",
+       "0.042 m",
+       "0.018 m",
+       "0.011 m",
+       "0.012 m"
+      ],
+      [
+       "Summed signed rotation error",
+       "+39.3°",
+       "+0.3°",
+       "−30.4°",
+       "−30.4°"
+      ],
+      [
+       "Final error (frame 35)",
+       "0.095 m / 9.9°",
+       "0.106 m / 13.5°",
+       "0.284 m / 31.9°",
+       "0.277 m / 32.1°"
+      ]
+     ]
+    },
+    "notes": [
+     "The linear runs' smaller final errors are cancellations of mixed-sign per-pair errors, not accuracy."
+    ]
+   },
+   "figures": [],
+   "interpretation": "Refined per-pair errors are small but one-signed (under-rotation in 33 of 35 pairs), so they accumulate. The cause is the silhouette features (depth-edge entry).",
+   "limitations": [
+    "Pre-T0 settings."
+   ],
+   "conclusion": "Pyramid and LM kept; the drift problem moved to the frontend.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "./build/scratch_pipeline --legacy --pyramid-levels 1 --no-refine --out results/runs/pipeline_single",
+    "./build/scratch_pipeline --legacy --no-refine --out results/runs/pipeline_linear",
+    "./build/scratch_pipeline --legacy --out results/runs/pipeline_L0"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>)."
+   ]
+  },
+  {
+   "id": "fast-threshold",
+   "title": "FAST threshold sensitivity on the Bunny",
+   "categories": [
+    "earlier",
+    "tracking"
+   ],
+   "status": "completed",
+   "date": "2026-10-03",
+   "one_line": "Thresholds 30 / 20 / 12 give 70 / 131 / 275 keypoints and 3.49° / 1.06° / 0.95° mean pair error: the threshold, not the detector, was the limit.",
+   "objective": "Check whether the project FAST detector or its threshold limited accuracy.",
+   "motivation": "The project detector found far fewer corners than ORB on the low-contrast object.",
+   "hypothesis": "",
+   "method": "Reference pipeline with the project's FAST/BRIEF, single scale, only the threshold changed (diagnostic).",
+   "dataset": "Synthetic Bunny.",
+   "config": "Single scale.",
+   "sources": [
+    {
+     "label": "“Image pyramid”, FAST threshold paragraph",
+     "archived_path": "docs/components/pipeline.md",
+     "commit": "8468da2"
+    }
+   ],
+   "results": {
+    "table": {
+     "columns": [
+      "FAST threshold",
+      "Keypoints / frame",
+      "Mean PnP pair error"
+     ],
+     "numeric": [
+      0,
+      1,
+      2
+     ],
+     "rows": [
+      [
+       "30",
+       "70",
+       "3.49°"
+      ],
+      [
+       "20",
+       "131",
+       "1.06°"
+      ],
+      [
+       "12",
+       "275",
+       "0.95°"
+      ]
+     ]
+    },
+    "notes": [
+     "T0 later uses threshold 10 with Harris ranking and a budget; reverting it to 20 is the largest single loss in the leave-one-out study."
+    ]
+   },
+   "figures": [],
+   "interpretation": "Low-contrast synthetic shading needs a low threshold.",
+   "limitations": [
+    "Single scale, reference pipeline, diagnostic only."
+   ],
+   "conclusion": "Informed the T0 choice of 10.",
+   "reproduce": [],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>)."
+   ]
+  },
+  {
+   "id": "depth-edge",
+   "title": "Depth-edge correspondences and the systematic under-rotation",
+   "categories": [
+    "earlier",
+    "tracking",
+    "synthetic"
+   ],
+   "status": "negative",
+   "date": "2026-10-03",
+   "one_line": "71 % of correspondences sit on depth edges and bias rotation; rejecting them all removes the bias but breaks two pairs.",
+   "objective": "Explain the −30.4° summed rotation deficit.",
+   "motivation": "Both scratch and reference pipelines under-rotated on almost every pair.",
+   "hypothesis": "Silhouette corners are view-dependent contour features, not fixed 3D points.",
+   "method": "Classify each depth correspondence as edge or interior (radius ⌈3·s⌉; jump threshold τ(Z) = (Z/fx)·tan 80° ≈ 5.3 mm at 0.486 m), measure misses under the true motion, then re-run on interior points only (read-only experiment).",
+   "dataset": "Synthetic Bunny, pre-T0 pyramid + refinement run.",
+   "config": "Read-only; production unchanged.",
+   "sources": [
+    {
+     "archived_path": "experiments/depth_edge/depth_edge_experiment.cpp",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "tools/pipeline_analysis/depth_edge_audit.py",
+     "commit": "8468da2"
+    },
+    {
+     "label": "“Depth edges”",
+     "archived_path": "docs/components/pipeline.md",
+     "commit": "8468da2"
+    }
+   ],
+   "results": {
+    "table": {
+     "columns": [
+      "",
+      "All points",
+      "Interior only"
+     ],
+     "numeric": [],
+     "rows": [
+      [
+       "Summed signed rotation error (33 solvable pairs)",
+       "−28.0°",
+       "−2.8°"
+      ],
+      [
+       "Mean pair rotation error",
+       "1.157°",
+       "1.018°"
+      ],
+      [
+       "Inlier reprojection error",
+       "1.98 px",
+       "1.37 px"
+      ],
+      [
+       "Pairs 8→9 and 28→29",
+       "solved",
+       "fail (46 / 42 inputs; 8→9 82.7° off)"
+      ]
+     ]
+    },
+    "notes": [
+     "Edge points miss their frame-j match by 2.76 mm median (interior 1.17 mm); 22.5 % exceed 5 mm (interior 4.9 %)."
+    ]
+   },
+   "figures": [],
+   "interpretation": "The hypothesis is confirmed, but plain rejection is unsafe without a fallback.",
+   "limitations": [
+    "Thresholds chosen from geometry, evaluated on one synthetic sequence."
+   ],
+   "conclusion": "Production T0 uses a milder rule instead: reject a source point whose 3×3 depth neighbourhood spans ≥ 12 mm (absolute, not depth-scaled).",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "./build/depth_edge_experiment          # read-only -> results/runs/depth_edge/",
+    "python3 tools/pipeline_analysis/depth_edge_audit.py"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>)."
+   ]
+  },
+  {
+   "id": "descriptor-bias",
+   "title": "Bit bias of the random rotated-BRIEF pattern",
+   "categories": [
+    "earlier",
+    "tracking"
+   ],
+   "status": "completed",
+   "date": "2026-10-03",
+   "one_line": "144 of 256 project BRIEF bits are strongly biased (ORB: 29), so unrelated descriptors are closer and a fixed distance filter is weaker.",
+   "objective": "Compare descriptor distance distributions with ORB.",
+   "motivation": "Many-to-one matches at the ear tips in pair 0→1.",
+   "hypothesis": "",
+   "method": "Hamming distances of unrelated and best-matching descriptors, scratch vs reference ORB, pair 0→1.",
+   "dataset": "Synthetic Bunny, pair 0→1.",
+   "config": "Distance filter max(2·d_min, 30).",
+   "sources": [
+    {
+     "archived_path": "tools/pipeline_analysis/descriptor_figure.py",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "tests/fixtures/reference_baseline/reference_orb_distances_0_1.csv",
+     "commit": "de7e8cf"
+    },
+    {
+     "label": "“Descriptor bit bias”",
+     "archived_path": "docs/components/pipeline.md",
+     "commit": "8468da2"
+    }
+   ],
+   "results": {
+    "table": {
+     "columns": [
+      "",
+      "Scratch BRIEF",
+      "ORB"
+     ],
+     "numeric": [],
+     "rows": [
+      [
+       "Median distance, unrelated pairs",
+       "69",
+       "109"
+      ],
+      [
+       "Unrelated pairs ≤ 30",
+       "5.28 %",
+       "0.48 %"
+      ],
+      [
+       "Median best-match distance",
+       "16",
+       "29"
+      ],
+      [
+       "Bits with P(1) outside 0.2–0.8",
+       "144",
+       "29"
+      ]
+     ]
+    },
+    "notes": []
+   },
+   "figures": [],
+   "interpretation": "ORB's learned pattern was chosen for balanced, uncorrelated bits; the project pattern is random Gaussian.",
+   "limitations": [
+    "One pair."
+   ],
+   "conclusion": "Recorded as a known weakness of the descriptor. The T0 matcher (mutual + ratio 0.87) no longer uses an absolute distance threshold; a learned or decorrelated pattern has not been tried.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "python3 tools/pipeline_analysis/descriptor_figure.py"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>)."
+   ]
+  },
+  {
+   "id": "essential-diagnostic",
+   "title": "Essential matrix on an orbiting camera",
+   "categories": [
+    "earlier",
+    "tracking",
+    "synthetic"
+   ],
+   "status": "negative",
+   "date": "2026-10-03",
+   "one_line": "The two-view stage returns R ≈ I on the Bunny because rotation and translation almost cancel in the image; it stays a diagnostic.",
+   "objective": "Use 2D–2D geometry as a cross-check of PnP.",
+   "motivation": "Book chapter 7 / classic monocular initialisation.",
+   "hypothesis": "",
+   "method": "Normalised 8-point + RANSAC (2000 it, 2 px Sampson) on every pair; exact-data and wide-scene tests.",
+   "dataset": "Synthetic Bunny; synthetic wide scene (test).",
+   "config": "Diagnostic only; not accumulated.",
+   "sources": [
+    {
+     "archived_path": "src/pipeline/essential.cpp",
+     "commit": "de7e8cf"
+    },
+    {
+     "archived_path": "tests/pipeline/test_essential.cpp",
+     "commit": "de7e8cf"
+    },
+    {
+     "label": "“Essential-matrix stage”",
+     "archived_path": "docs/components/pipeline.md",
+     "commit": "8468da2"
+    }
+   ],
+   "results": {
+    "table": null,
+    "notes": [
+     "Bunny: ≈10° rotation error, translation direction ≈90° off.",
+     "Mean image motion 4.3 px between frames vs ≈91 px for the rotation alone; with 1 px noise even all 76 points give 3.6° error.",
+     "Exact data: 0.000°; wide scene with RANSAC: 0.14°."
+    ]
+   },
+   "figures": [],
+   "interpretation": "Near-degenerate geometry, not a code error. PnP avoids it by using depth.",
+   "limitations": [],
+   "conclusion": "Kept as a diagnostic in <code>pairs.csv</code>.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "ctest --test-dir build -R test_essential --output-on-failure"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>)."
+   ]
+  },
+  {
+   "id": "frontend-audit",
+   "title": "Frontend audit: Harris ranking, quotas and mutual ratio matching, step by step",
+   "categories": [
+    "earlier",
+    "tracking",
+    "synthetic"
+   ],
+   "status": "completed",
+   "date": "2026-10-24",
+   "one_line": "Visual and numerical audit of each T0 selection step on pairs 0→1 and 15→16, validated against the estimator's own exports.",
+   "objective": "Show what each frontend selection step does and prove the figures match production.",
+   "motivation": "Make the T0 frontend inspectable rather than a black box.",
+   "hypothesis": "",
+   "method": "<code>feature_audit</code> calls the production functions four times per frame (FAST order / Harris order × quotas off / on), recomputes every match decision and aborts if it diverges from <code>MatchMutualRatio</code>. A validator checks stage 03 against <code>scratch_pipeline</code>'s keypoints (to 0.001 px) and correspondences.",
+   "dataset": "Synthetic Bunny, pairs 0→1 and 15→16.",
+   "config": "FAST 10, 8 levels × 1.2, budget 1400, ratio 0.87.",
+   "sources": [
+    {
+     "archived_path": "apps/feature_audit.cpp",
+     "commit": "de7e8cf"
+    },
+    {
+     "archived_path": "docs/components/frontend_visuals.md",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "results/reports/figures/frontend/",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "tools/figures/validate_frontend_audit.py",
+     "commit": "8468da2"
+    }
+   ],
+   "results": {
+    "table": {
+     "columns": [
+      "Pair",
+      "FAST candidates i / j",
+      "After Harris + quotas i / j",
+      "Raw nearest",
+      "Forward ratio",
+      "Final mutual"
+     ],
+     "numeric": [
+      3,
+      4,
+      5
+     ],
+     "rows": [
+      [
+       "0 → 1",
+       "838 / 815",
+       "838 / 815",
+       "838",
+       "468",
+       "246"
+      ],
+      [
+       "15 → 16",
+       "1573 / 1624",
+       "1313 / 1324",
+       "1313",
+       "730",
+       "407"
+      ]
+     ]
+    },
+    "notes": [
+     "Harris ranking changes order, not membership; only through the quotas does it change which corners survive.",
+     "For frame 15, 1192 keypoints are chosen by both orderings and 121 by only one."
+    ]
+   },
+   "figures": [
+    "frontend-stages-15",
+    "frontend-quotas-15",
+    "frontend-pyramid-quotas-15",
+    "frontend-quotas-0",
+    "frontend-matching-15",
+    "frontend-matching-0",
+    "frontend-filter-counts-15"
+   ],
+   "interpretation": "Descriptor checks alone do not guarantee correct physical matches; depth-edge rejection and RANSAC follow.",
+   "limitations": [
+    "Validates against the estimator's own exports, not against an independent detector."
+   ],
+   "conclusion": "The audit figures are trustworthy views of the production frontend.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "bash tools/figures/visualize_frontend.sh 15 16"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>).",
+    "Rewrites the tracked files in <code>results/reports/figures/frontend/pair_15_16/</code> (byte-identical when the code is unchanged). The CTest <code>feature_audit_pair_0_1</code> rewrites <code>pair_0_1/</code> on every ctest run."
+   ]
+  },
+  {
+   "id": "orb-benchmark",
+   "title": "Project ORB-style extractor vs OpenCV ORB",
+   "categories": [
+    "earlier",
+    "tracking",
+    "performance"
+   ],
+   "status": "completed",
+   "date": "2026-10-24",
+   "one_line": "Indistinguishable accuracy with a shared backend, but extraction is ~18× slower than OpenCV ORB — the clearest computational bottleneck for edge deployment.",
+   "objective": "Compare the extractors at matched public settings with everything after extraction held identical.",
+   "motivation": "Is the from-scratch extractor good enough, and what does it cost?",
+   "hypothesis": "",
+   "method": "Same grey conversion, budget 1400, 8 levels × 1.2, FAST 10, border 16, Harris ranking, 256-bit descriptors; same mutual ratio matcher, depth gates, RANSAC seeds, dense clouds and Gauss–Newton ICP. Single-threaded OpenCV; extraction = median of 3 timed runs after a warm-up; method order alternates. GT read only after estimation.",
+   "dataset": "Synthetic Bunny, 36 frames, 35 pairs.",
+   "config": "OpenCV 4.6.0, C++17, <code>cv::ORB::create(1400, 1.2f, 8, 16, 0, 2, HARRIS_SCORE, 31, 10)</code>.",
+   "sources": [
+    {
+     "archived_path": "experiments/orb_opencv/orb_benchmark.cpp",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "results/reports/figures/orb_benchmark/summary.csv",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "results/reports/figures/orb_benchmark/protocol.txt",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "results/reports/figures/orb_benchmark/RESULTS.md",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "docs/components/orb_benchmark.md",
+     "commit": "8468da2"
+    }
+   ],
+   "results": {
+    "table": {
+     "columns": [
+      "Metric",
+      "Project implementation",
+      "OpenCV ORB"
+     ],
+     "numeric": [
+      1,
+      2
+     ],
+     "rows": [
+      [
+       "Solved pairs",
+       "35/35",
+       "35/35"
+      ],
+      [
+       "Mean features",
+       "1013.9",
+       "993.9"
+      ],
+      [
+       "Mean mutual-ratio matches",
+       "275.6",
+       "286.3"
+      ],
+      [
+       "Mean RANSAC inliers",
+       "208.5",
+       "207.7"
+      ],
+      [
+       "Ground-truth precision (valid-depth matches)",
+       "97.00 %",
+       "97.07 %"
+      ],
+      [
+       "ATE (no loop closure)",
+       "1.688 mm",
+       "1.692 mm"
+      ],
+      {
+       "highlight": true,
+       "cells": [
+        "Median extraction time",
+        "81.345 ms",
+        "4.405 ms"
+       ]
+      },
+      [
+       "Mean matching time",
+       "170.3 ms",
+       "213.8 ms"
+      ]
+     ]
+    },
+    "notes": [
+     "Matching and the ICP backend are shared, so this compares extractors only. It is not an ORB-SLAM comparison.",
+     "The project row reproduces the ICP plane stage exactly (ATE 0.00168843638096 m)."
+    ]
+   },
+   "figures": [
+    "orb-summary",
+    "orb-timing",
+    "orb-keypoints-15",
+    "orb-keypoints-15-l0"
+   ],
+   "interpretation": "Accuracy parity indicates the extractor is functionally sound; the 18× time gap shows it is unoptimised. The cause has not been profiled yet (candidates to measure: Harris response per candidate, Gaussian smoothing, bilinear pyramid, scalar BRIEF sampling). At 81 ms, extraction alone exceeds a 30 fps frame budget on the development machine, and the shared brute-force matcher (O(N²), 170 ms mean per pair) is slower still.",
+   "limitations": [
+    "One clean synthetic sequence.",
+    "Timings depend on hardware and load; the extraction ratio does not carry over to end-to-end time.",
+    "Implementations differ in scores, smoothing and sampling patterns; descriptors are never compared across methods."
+   ],
+   "conclusion": "Correct but slow: extraction and matching are the first targets of the computational optimisation phase.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "pixi run icp-build",
+    "./build-icp/orb_benchmark data/synthetic_bunny results/runs/orb_benchmark --repeats 3     # scratch directory",
+    "python3 tools/figures/render_orb_benchmark.py --results results/runs/orb_benchmark"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>).",
+    "With its default output, <code>orb_benchmark</code> overwrites the tracked <code>results/reports/figures/orb_benchmark/</code>."
+   ]
+  },
+  {
+   "id": "rgbd-icp",
+   "title": "Experimental RGB-D ICP with loop verification and pose graph",
+   "categories": [
+    "earlier",
+    "icp",
+    "synthetic",
+    "tracking"
+   ],
+   "status": "experimental",
+   "date": "2026-10-24",
+   "one_line": "Feature RANSAC → point-to-point → point-to-plane ICP → verified loop + pose graph: 245 mm → 1.2 mm ATE on the synthetic Bunny. Not production.",
+   "objective": "Evaluate dense 3D–3D registration as an alternative to 3D–2D PnP on the controlled sequence.",
+   "motivation": "The diagnostics showed the book ICP had no outlier rejection; RGB-D gives dense geometry that PnP ignores.",
+   "hypothesis": "",
+   "method": "Per pair: mutual-ratio feature matches lifted to 3D (3×3 depth stability), 3-point RANSAC with rigid SVD (9 mm, 650 it, ≥ 12 inliers), dense clouds (stride 3, ≤ 2800 points, normals by central differences), point-to-point Gauss–Newton then Huber point-to-plane Gauss–Newton with nearest neighbours re-searched every iteration (KD-tree, 24 mm gate, 83 % trim), motion limit 13° / 7 cm, backtracking. After the sequence: loop candidates (gap ≥ 25 frames, < 0.12 m and < 32° by odometry, ≤ 8 tried), each re-registered and accepted only with ≥ 35 inliers, ratio ≥ 0.65 and agreement within 8° / 4.5 cm; pose graph with soft-L1 loss and one anchor per component, used only if it converges and does not increase the cost.",
+   "dataset": "Synthetic Bunny, 36 frames, 35 pairs.",
+   "config": "Fixed in code (<code>Config</code>, <code>rgbd_icp.hpp</code>); seed 42 + pair index.",
+   "sources": [
+    {
+     "archived_path": "experiments/rgbd_icp/src/rgbd_icp.cpp",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "experiments/rgbd_icp/apps/icp_sequence.cpp",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "experiments/rgbd_icp/include/tracking/rgbd_icp.hpp",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "results/benchmarks/rgbd_icp/summary_metrics.csv",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "results/benchmarks/rgbd_icp/pair_metrics.csv",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "results/benchmarks/rgbd_icp/loop_edges.csv",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "results/benchmarks/rgbd_icp/iteration_history.csv",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "docs/components/rgbd_icp.md",
+     "commit": "8468da2"
+    }
+   ],
+   "results": {
+    "table": {
+     "caption": "Cumulative stages: each row starts from the previous one. Not isolated ablations.",
+     "columns": [
+      "Stage",
+      "ATE RMSE",
+      "Mean RPE rot",
+      "Mean RPE trans",
+      "Final position error",
+      "Final rotation error"
+     ],
+     "numeric": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "rows": [
+      [
+       "Feature-pair SVD",
+       "245.49 mm",
+       "1.569°",
+       "12.86 mm",
+       "370.77 mm",
+       "41.41°"
+      ],
+      [
+       "RANSAC + SVD",
+       "156.31 mm",
+       "0.872°",
+       "7.61 mm",
+       "236.33 mm",
+       "27.05°"
+      ],
+      [
+       "+ Point-to-point GN",
+       "45.82 mm",
+       "0.706°",
+       "3.62 mm",
+       "57.29 mm",
+       "8.74°"
+      ],
+      [
+       "+ Point-to-plane Huber GN",
+       "1.688 mm",
+       "0.0280°",
+       "0.204 mm",
+       "1.187 mm",
+       "0.183°"
+      ],
+      {
+       "highlight": true,
+       "cells": [
+        "+ Verified loop + pose graph",
+        "1.200 mm",
+        "0.0274°",
+        "0.205 mm",
+        "0.103 mm",
+        "0.020°"
+       ]
+      }
+     ]
+    },
+    "notes": [
+     "35/35 pairs accepted, 0 failed; one loop edge, 0 → 35; selected trajectory: pose_graph.",
+     "Means per pair: 275.6 mutual matches, 214.5 valid 3D pairs, 208.5 RANSAC inliers.",
+     "Stop reasons: point stage CONVERGED 16, ITERATION_LIMIT 19; plane stage CONVERGED 33, ITERATION_LIMIT 2.",
+     "Pair 15→16: point stage 16 updates with 13 changes of the assignment set; plane stage 6 updates with 3 changes."
+    ]
+   },
+   "figures": [
+    "icp-trajectory-stages",
+    "icp-position-errors",
+    "icp-cloud-alignment",
+    "icp-iteration-updates",
+    "icp-nn-refresh",
+    "pipeline-flowchart"
+   ],
+   "interpretation": "On clean synthetic depth, point-to-plane ICP with robust weighting is far more accurate than feature-based estimates; the loop closure removes most of the remaining end-point error. This says little about real sensors.",
+   "limitations": [
+    "Only the 36-frame synthetic orbit has been measured; no real RGB-D data (noise, distortion, dynamics).",
+    "Separate from the production PnP pipeline; not selected as the production architecture. No final ICP decision has been made.",
+    "Loop search is tailored to this orbit (not place recognition).",
+    "Point stage often stops at its iteration limit (19/35) and is accepted by support / RMSE gates.",
+    "Single-threaded; no timing recorded. Image I/O uses OpenCV."
+   ],
+   "conclusion": "A promising experiment and the source of the T0 frontend; production integration would need real-data validation, timing, and a decision between ICP variants.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "pixi run icp-build && ctest --test-dir build-icp --output-on-failure",
+    "./build-icp/icp_sequence data/synthetic_bunny results/runs/icp_run     # scratch directory"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>).",
+    "<code>pixi run icp</code> writes to the tracked <code>results/benchmarks/rgbd_icp/</code>, which the Blender scene reads."
+   ]
+  },
+  {
+   "id": "orb-extractor-standalone",
+   "title": "Standalone extractor benchmark package (smoke test only)",
+   "categories": [
+    "earlier",
+    "tracking",
+    "performance"
+   ],
+   "status": "historical",
+   "date": "2026-10-31",
+   "one_line": "Packaging of an older copy of the scratch extractor with homography benchmarks; only a two-image smoke test is tracked.",
+   "objective": "Repeatability / precision on Oxford Affine and HPatches.",
+   "motivation": "Evaluate the extractor in isolation on standard datasets.",
+   "hypothesis": "",
+   "method": "Python driver calling the C++ extractor; OpenCV as reference extractor and common matcher.",
+   "dataset": "Tracked: one Bunny render rotated by 15° and 45°.",
+   "config": "Older feature code: no Harris ranking or per-level quotas.",
+   "sources": [
+    {
+     "archived_path": "experiments/orb_extractor_benchmark/README.md",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "experiments/orb_extractor_benchmark/sample_results/summary.csv",
+     "commit": "8468da2"
+    }
+   ],
+   "results": {
+    "table": {
+     "columns": [
+      "Extractor",
+      "Pairs",
+      "Mean match precision",
+      "Mean repeatability",
+      "Mean extraction (ms, image 1)"
+     ],
+     "numeric": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "rows": [
+      [
+       "OpenCV",
+       "2",
+       "0.937",
+       "0.534",
+       "2.06"
+      ],
+      [
+       "Scratch (older code)",
+       "2",
+       "0.947",
+       "0.539",
+       "30.56"
+      ]
+     ]
+    },
+    "notes": []
+   },
+   "figures": [],
+   "interpretation": "Two pairs are a smoke test, not a benchmark.",
+   "limitations": [
+    "No Oxford/HPatches results are tracked.",
+    "Uses outdated feature code."
+   ],
+   "conclusion": "Superseded by the matched-settings benchmark above.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "cd experiments/orb_extractor_benchmark && cat README.md"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>)."
+   ]
+  },
+  {
+   "id": "t0-integration",
+   "title": "From M0 to T0: choosing the production frontend and solver settings",
+   "categories": [
+    "earlier",
+    "tracking",
+    "synthetic"
+   ],
+   "status": "current",
+   "date": "2026-11-04",
+   "one_line": "Multi-seed comparison on the Bunny and TUM fr1_xyz; T0 is better than the original M0 everywhere at half the runtime, with one known seed-dependent weakness.",
+   "objective": "Select the production configuration of <code>scratch_pipeline</code> from measured evidence.",
+   "motivation": "The original configuration M0 drifted (Bunny ATE 0.15 m) and produced gross poses on TUM; a teammate's frontend (Harris ranking, budget, mutual ratio matching, depth-edge rejection) worked well inside the ICP experiment.",
+   "hypothesis": "Not stated as a formal hypothesis in the repository; the question was which combination of frontend and RANSAC settings minimises ATE without gross poses.",
+   "method": "Run each configuration over several RANSAC seeds with <code>scratch_experiments</code>; report the median raw ATE (RMSE of camera centres after the frame-0 anchor, no fitted alignment), bad / gross pose counts and runtime. Leave-one-out from T0 to attribute the gain to each change.",
+   "dataset": "Synthetic Bunny (35 pairs, 10 seeds); TUM RGB-D fr1_xyz, 100 frames at stride 4 (99 pairs, 5 seeds); full consecutive fr1_xyz (3 seeds).",
+   "config": "M0: FAST 20 + cell fallback, 500/level, nearest neighbour + distance filter, RANSAC 300 it / 8 px, LM, Stage-2 gate on. T0: Harris ranking, budget 1400, FAST 10, mutual + ratio 0.87, 12 mm depth-edge rejection, Huber δ 2 px, inlier re-selection, RANSAC 650 it / 3 px, gate off. T0G: T0 + gate. T0-ransac: T0 with RANSAC 300 it / 8 px. T0C: T0-ransac without the budget.",
+   "sources": [
+    {
+     "archived_path": "results/archive/integration_2026-11/analysis_final2.md",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "results/archive/integration_2026-11/pipeline_stride4_timing.txt",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "results/archive/integration_2026-11/raw/",
+     "commit": "8468da2"
+    },
+    {
+     "label": "ApplyImprovedDefaults",
+     "archived_path": "src/pipeline/pipeline.cpp",
+     "commit": "de7e8cf"
+    },
+    {
+     "label": "configuration ids",
+     "archived_path": "src/evaluation/experiment.cpp",
+     "commit": "de7e8cf"
+    },
+    {
+     "archived_path": "tools/pipeline_analysis/integration_analysis.py",
+     "commit": "8468da2"
+    }
+   ],
+   "results": {
+    "table": {
+     "caption": "Median raw ATE in metres over seeds. s/pair: <code>scratch_pipeline</code>, TUM stride 4, seed 12345, one process on an idle machine.",
+     "columns": [
+      "Configuration",
+      "Bunny ATE",
+      "TUM stride-4 ATE [min–max]",
+      "Stride-4 bad / gross",
+      "Full TUM ATE",
+      "s / pair"
+     ],
+     "numeric": [
+      1,
+      2,
+      4,
+      5
+     ],
+     "rows": [
+      [
+       "M0 (original)",
+       "0.1515",
+       "0.1219 [0.082–0.190]",
+       "7 / 1",
+       "0.1475",
+       "0.905"
+      ],
+      {
+       "highlight": true,
+       "cells": [
+        "T0 (production)",
+        "0.0262",
+        "0.0809 [0.065–0.247]",
+        "3 / 1 (13.4°)",
+        "0.1074",
+        "0.479"
+       ]
+      },
+      [
+       "T0G (T0 + gate)",
+       "0.0262",
+       "0.1203",
+       "0 / 0 (36 rejected)",
+       "0.1294",
+       "0.480"
+      ],
+      [
+       "T0-ransac (300 it / 8 px)",
+       "0.0560",
+       "0.0712",
+       "0 / 0",
+       "0.1250",
+       "0.471"
+      ],
+      [
+       "T0C (300 it / 8 px, no budget)",
+       "0.0520",
+       "0.0647",
+       "0 / 0",
+       "0.1073",
+       "2.862"
+      ]
+     ]
+    },
+    "notes": [
+     "Against M0, T0 is better on every sequence: full TUM −27 %, Bunny 0.026 vs 0.152 m, at half the runtime.",
+     "On the full consecutive-frame sequence nothing beats T0: T0C ties (0.1073 m) at 6× the runtime because its O(N²) mutual matcher runs on ≈3800 unbudgeted keypoints.",
+     "T0-ransac has no bad poses and no seed dependence but +16 % full-sequence ATE and twice T0's Bunny ATE."
+    ]
+   },
+   "figures": [
+    "icp-pnp-refinement"
+   ],
+   "interpretation": "The gain comes mainly from more corners on the low-contrast object (FAST 10) together with the mutual ratio matcher, which only works with the new features; see the leave-one-out entry. The pose gate was disabled because its thresholds were derived at 8 px. T0 was chosen because it is the most accurate configuration on consecutive frames at the lowest runtime.",
+   "limitations": [
+    "Different seed counts per dataset; medians, not single runs.",
+    "One real sequence (fr1_xyz) only; no lens-distortion model.",
+    "At larger inter-frame motion T0 is seed-dependent: at stride 4, 1 of 495 pair-runs is gross (13.4°); fixture pair 73→74 (93 PnP inputs, 56 inliers under the budget) is bad in 5 of 20 seeds.",
+    "Timings are from one machine; compare ratios, not seconds.",
+    "Measured before the RANSAC refit guard (not yet merged)."
+   ],
+   "conclusion": "T0 is the production default. If large-motion robustness matters more than consecutive-frame accuracy, T0-ransac is the documented alternative.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "R=results/archive/integration_2026-11/raw",
+    "python3 tools/pipeline_analysis/integration_analysis.py /tmp/analysis_final2 \\",
+    "  fixtures=$R/fixtures_20seeds,$R/fixtures_20seeds_T0C bunny=$R/bunny_10seeds_final,$R/bunny_10seeds_T0C \\",
+    "  stride4=$R/stride4_5seeds,$R/stride4_5seeds_T0C full=$R/full_3seeds,$R/full_3seeds_T0C,$R/full_3seeds_T0-ransac \\",
+    "  > /tmp/analysis_final2.md     # regenerates the tracked tables byte-identically",
+    "./build/scratch_experiments --sequence-frames tests/fixtures/stage1_tum_exports/rgbd_dataset_freiburg1_xyz/n100_stride4/frames.csv \\",
+    "  --tum-sequence \"$SLAM_TUM_ROOT/rgbd_dataset_freiburg1_xyz\" --intrinsics 517.3,516.5,318.6,255.3 \\",
+    "  --configs M0,T0 --seed-count 5 --out results/runs/experiments/stride4_M0_T0"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>).",
+    "The TUM runs need the external TUM RGB-D dataset (<code>SLAM_TUM_ROOT</code>, see <code>docs/DATA_AND_ARCHIVE.md</code>)."
+   ]
+  },
+  {
+   "id": "t0-attribution",
+   "title": "Leave-one-out attribution of the T0 gain",
+   "categories": [
+    "earlier",
+    "tracking"
+   ],
+   "status": "completed",
+   "date": "2026-11-04",
+   "one_line": "Revert one T0 change at a time: FAST 10 is the dominant factor; the matcher cannot be separated from the new features.",
+   "objective": "Find which T0 changes produce the improvement.",
+   "motivation": "Avoid keeping changes that do not help, and understand interactions.",
+   "hypothesis": "",
+   "method": "From T0, revert exactly one change and measure the median Bunny ATE over 10 seeds (and TUM stride 4 where informative).",
+   "dataset": "Synthetic Bunny, 10 seeds; TUM fr1_xyz stride 4, 5 seeds.",
+   "config": "T0 with one change reverted.",
+   "sources": [
+    {
+     "archived_path": "results/archive/integration_2026-11/analysis_final2/attribution.csv",
+     "commit": "8468da2"
+    },
+    {
+     "label": "“What produces the gain”",
+     "archived_path": "docs/components/pipeline.md",
+     "commit": "8468da2"
+    }
+   ],
+   "results": {
+    "table": {
+     "caption": "Median Bunny ATE (m) with one change reverted; T0 = 0.0262.",
+     "columns": [
+      "Change reverted",
+      "Bunny ATE",
+      "Note"
+     ],
+     "numeric": [
+      1
+     ],
+     "rows": [
+      [
+       "FAST threshold 10 → 20",
+       "0.074",
+       "dominant factor: more corners on the low-contrast object"
+      ],
+      [
+       "RANSAC 650 it / 3 px → 300 it / 8 px",
+       "0.056",
+       "= T0-ransac"
+      ],
+      [
+       "Inlier re-selection off",
+       "0.046",
+       ""
+      ],
+      [
+       "Mutual ratio matcher → nearest neighbour + distance filter",
+       "0.042",
+       "TUM stride 4: <strong>0.69 m</strong>, 17 gross poses"
+      ],
+      [
+       "12 mm depth-edge rejection off",
+       "0.039",
+       ""
+      ],
+      [
+       "Huber loss off",
+       "0.027",
+       "negligible on the Bunny"
+      ],
+      [
+       "Harris ranking off",
+       "0.0231",
+       "slightly better on the Bunny, but TUM stride 4 0.081 → 0.111 m"
+      ],
+      [
+       "Feature budget off",
+       "0.0229",
+       "slightly better on the Bunny; the budget halves runtime but starves hard TUM pairs"
+      ]
+     ]
+    },
+    "notes": []
+   },
+   "figures": [],
+   "interpretation": "Changes interact: the new matcher is only safe with the new features. Harris ranking and the budget slightly hurt on the Bunny but help on real data or runtime, which is why they stay.",
+   "limitations": [
+    "Single-change reversion does not capture all interactions.",
+    "Bunny-dominated; TUM values reported only where noted."
+   ],
+   "conclusion": "Keep all T0 changes; their costs are documented (the budget starves hard TUM pairs; the absolute 12 mm threshold is not scaled with depth).",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "See the T0 integration entry; attribution.csv is regenerated by integration_analysis.py."
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>)."
+   ]
+  },
+  {
+   "id": "pose-gate",
+   "title": "Stage-2 pose-validity gate at a 3 px RANSAC threshold",
+   "categories": [
+    "earlier",
+    "tracking",
+    "synthetic"
+   ],
+   "status": "negative",
+   "date": "2026-11-04",
+   "one_line": "The gate, derived at 8 px, rejected mostly good poses under T0 and made ATE worse in every case, so it is off by default.",
+   "objective": "Check whether the ground-truth-free validity gate still helps with T0.",
+   "motivation": "The gate removed bad poses under the earlier 8 px configuration.",
+   "hypothesis": "",
+   "method": "Compare T0 with T0G (gate enforced) over the same seeds.",
+   "dataset": "Bunny, TUM stride 4, full TUM fr1_xyz.",
+   "config": "Gate: ≥ 20 distinct inlier locations, ≥ 7 occupied 40 px cells, inlier reprojection median ≤ 0.5 × threshold, 90th percentile ≤ threshold.",
+   "sources": [
+    {
+     "archived_path": "src/pipeline/validity.cpp",
+     "commit": "de7e8cf"
+    },
+    {
+     "archived_path": "include/slam/pipeline/validity.hpp",
+     "commit": "de7e8cf"
+    },
+    {
+     "label": "§2.16",
+     "archived_path": "docs/architecture/DATA_FLOW.md",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "tools/pipeline_analysis/validity_evidence.py",
+     "commit": "8468da2"
+    }
+   ],
+   "results": {
+    "table": null,
+    "notes": [
+     "TUM stride 4: 36 of 495 poses rejected, 33 of them good; ATE 0.0809 → 0.1203 m.",
+     "Full sequence: 16 poses rejected; ATE 0.1074 → 0.1294 m.",
+     "A rejected pair holds the previous pose, so rejecting a good pose costs a whole step of motion."
+    ]
+   },
+   "figures": [],
+   "interpretation": "The reprojection criterion (median ≤ 0.5 × threshold) scales with the RANSAC threshold; at 3 px it becomes far too strict.",
+   "limitations": [
+    "The criteria and the 20-location bound have not yet been re-derived for 3 px."
+   ],
+   "conclusion": "Gate evaluated but not enforced (<code>--pose-gate</code> to enable). Re-deriving it without ground truth is an open item.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "./build/scratch_pipeline --pose-gate --out results/runs/pipeline_T0G"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>).",
+    "<code>--stage2-frontend</code> and <code>--legacy</code> reset all other options; give them first."
+   ]
+  },
+  {
+   "id": "runtime",
+   "title": "Runtime of the production configurations",
+   "categories": [
+    "earlier",
+    "performance"
+   ],
+   "status": "completed",
+   "date": "2026-11-04",
+   "one_line": "Wall-clock seconds per frame pair on TUM stride 4: T0 0.479 s, M0 0.905 s, T0C 2.862 s. No per-stage profile exists yet.",
+   "objective": "Record the cost of each configuration.",
+   "motivation": "Runtime is a selection criterion and the starting point for edge optimisation.",
+   "hypothesis": "",
+   "method": "One sequential run per configuration, same machine, no other load, seed 12345; time per pair = total / 99.",
+   "dataset": "TUM fr1_xyz, 100 frames at stride 4.",
+   "config": "M0, T0, T0G, T0C, T0-ransac.",
+   "sources": [
+    {
+     "archived_path": "results/archive/integration_2026-11/pipeline_stride4_timing.txt",
+     "commit": "8468da2"
+    },
+    {
+     "archived_path": "results/archive/integration_2026-11/README.md",
+     "commit": "8468da2"
+    }
+   ],
+   "results": {
+    "table": {
+     "columns": [
+      "Configuration",
+      "Total (99 pairs)",
+      "Per pair"
+     ],
+     "numeric": [
+      1,
+      2
+     ],
+     "rows": [
+      [
+       "M0",
+       "89.58 s",
+       "0.905 s"
+      ],
+      {
+       "highlight": true,
+       "cells": [
+        "T0",
+        "47.44 s",
+        "0.479 s"
+       ]
+      },
+      [
+       "T0G",
+       "47.52 s",
+       "0.480 s"
+      ],
+      [
+       "T0-ransac",
+       "46.65 s",
+       "0.471 s"
+      ],
+      [
+       "T0C",
+       "283.34 s",
+       "2.862 s"
+      ]
+     ]
+    },
+    "notes": []
+   },
+   "figures": [],
+   "interpretation": "About two frame pairs per second on the development machine (single process): far from real time. The feature budget halves runtime; removing it (T0C) costs 6× because the mutual matcher is brute force, O(N²) in the number of keypoints.",
+   "limitations": [
+    "Whole-program wall clock only; no per-stage profile, no memory measurement, no edge hardware."
+   ],
+   "conclusion": "Profiling is the first roadmap item.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "See the commands in results/archive/integration_2026-11/README.md (pre-reorganisation paths)."
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>)."
+   ]
+  },
+  {
+   "id": "refit-guard",
+   "title": "RANSAC refit guard (pair 46→47)",
+   "categories": [
+    "earlier",
+    "tracking"
+   ],
+   "status": "in-progress",
+   "date": "2026-11-14",
+   "one_line": "Keep the inlier refit only if it does not lose RANSAC support. On a local branch, not yet merged.",
+   "objective": "Fix a 22° wrong pose on TUM stride-4 pair 46→47 with the default seed.",
+   "motivation": "The best 6-point model had 52 inliers; the DLT refit on those inliers had 13 and replaced it anyway.",
+   "hypothesis": "",
+   "method": "Score the refit with the selection rule (more inliers; ties → smaller residual sum); replace only if not worse; ignore degenerate or non-finite refits. Test on synthetic invariants, planar/NaN inputs, the 46→47 export and the 20 archived seeds.",
+   "dataset": "TUM fr1_xyz stride-4 fixture pair 46→47; synthetic tests.",
+   "config": "T0.",
+   "sources": [
+    {
+     "label": "version on main (unguarded refit)",
+     "archived_path": "src/pipeline/ransac.cpp",
+     "commit": "de7e8cf"
+    }
+   ],
+   "results": {
+    "table": null,
+    "notes": [
+     "46→47, seed 12345: 13 → 52 inliers, 22.2° → 1.47°, gate decision rejected → accepted (from the commit message on the local branch <code>fix/ransac-refit-guard</code>)."
+    ]
+   },
+   "figures": [],
+   "interpretation": "A refit on the inliers of a minimal model is not guaranteed to be better; it must be checked by the same criterion.",
+   "limitations": [
+    "Not merged; the integration results predate it.",
+    "Sequence-level effect on ATE not yet re-measured."
+   ],
+   "conclusion": "Pending review and merge.",
+   "reproduce": [
+    "# earlier tooling: run from a checkout of commit 8468da2 (git worktree add ../slam-earlier 8468da2); not in the current tree",
+    "(on the branch) ctest --test-dir build -R 'test_ransac_refit|scratch_baseline_lock' --output-on-failure"
+   ],
+   "warnings": [
+    "Earlier milestone from pipeline development, before the current real-world evaluation (most runs use the synthetic Bunny testbed). The code and settings described here have since been replaced, so these numbers are not comparable with the benchmark table on the Evaluation page. Cited files were removed from the working tree and remain in the repository history (commit <code>8468da2</code>)."
+   ]
+  },
+  {
+   "id": "tum-benchmark",
+   "title": "TUM RGB-D benchmark: Our System vs ORB-SLAM3 and COLMAP",
+   "categories": [
+    "indoor",
+    "baselines"
+   ],
+   "status": "current",
+   "one_line": "100% coverage on all five sequences, mean SE(3) ATE 24.2 mm; more accurate than ORB-SLAM3 on fr1_room, less accurate on the other four.",
+   "objective": "Measure accuracy and robustness on the standard indoor benchmark against two established systems, with one evaluator for all methods.",
+   "motivation": "ORB-SLAM3 is the reference online RGB-D system; COLMAP's offline reconstruction shows what joint optimisation of all images can reach.",
+   "hypothesis": "A from-scratch pipeline with local-map tracking, local BA and loop closure can track every TUM sequence completely, within tens of millimetres of ORB-SLAM3.",
+   "method": "Run each method once per sequence. Associate RGB and depth one-to-one within 20 ms; match estimates to ground truth one-to-one within 20 ms; ATE after one global Horn/Umeyama alignment (SE(3) for RGB-D, Sim(3) for COLMAP); RPE over 1 s pairs.",
+   "dataset": "TUM RGB-D fr1_xyz, fr1_desk, fr1_room, fr2_xyz, fr3_long_office_household.",
+   "config": "Our System: default configuration, per-camera calibration file with lens distortion. ORB-SLAM3 v1.0 RGB-D, built from source, stock TUM settings, run locally. COLMAP: archived offline monocular runs, re-evaluated.",
+   "sources": [
+    {
+     "path": "results/EOD_SUMMARY.md"
+    },
+    {
+     "path": "calibration/tum_freiburg1.txt"
+    }
+   ],
+   "results": {
+    "table": {
+     "caption": "SE(3) ATE in mm (COLMAP: Sim(3)); coverage in parentheses where below 100%. Bold: lowest ATE among runs covering at least 80% of frames.",
+     "columns": [
+      "Sequence",
+      "Our System",
+      "ORB-SLAM3",
+      "COLMAP"
+     ],
+     "numeric": [
+      1,
+      2,
+      3
+     ],
+     "rows": [
+      [
+       "fr1_xyz",
+       "13.3",
+       "10.1",
+       "<strong>9.1</strong>"
+      ],
+      [
+       "fr1_desk",
+       "24.9",
+       "17.7",
+       "<strong>14.4</strong>"
+      ],
+      [
+       "fr1_room",
+       "<strong>51.6</strong>",
+       "64.5",
+       "<em>17.8 (35.1%)</em>"
+      ],
+      [
+       "fr2_xyz",
+       "10.2",
+       "4.1",
+       "<strong>2.7</strong>"
+      ],
+      [
+       "fr3_long_office_household",
+       "21.2",
+       "<strong>10.0</strong>",
+       "30.4"
+      ]
+     ]
+    },
+    "notes": [
+     "1 s RPE, Our System: 22.7, 31.0, 42.2, 4.5, 11.8 mm; ORB-SLAM3: 17.1, 25.0, 49.2, 3.6, 8.4 mm.",
+     "ORB-SLAM3 built one map per sequence, with one loop closure on fr1_room and one on fr3."
+    ]
+   },
+   "figures": [
+    "tum-trajectories"
+   ],
+   "interpretation": "Our System tracks every sequence completely. ORB-SLAM3 is 3–11 mm more accurate on four sequences; on fr1_room, a full loop around an office, Our System is 12.9 mm more accurate. COLMAP is the most accurate wherever it reconstructs the whole sequence, but it is offline and fragments on fr1_room.",
+   "limitations": [
+    "Single runs; ORB-SLAM3 varies from run to run.",
+    "COLMAP runs are archived, not re-run."
+   ],
+   "conclusion": "Complete, accurate indoor tracking; a remaining gap of a few millimetres to ORB-SLAM3 on four of five sequences.",
+   "reproduce": [
+    "./build/rgbd_slam ~/datasets/tum/rgbd_dataset_freiburg1_room associations.txt calibration/tum_freiburg1.txt out/fr1_room"
+   ]
+  },
+  {
+   "id": "indoor-fixes",
+   "title": "Indoor fixes: lens distortion, depth edges, local-map tracking, map-point fusion",
+   "categories": [
+    "indoor",
+    "tracking",
+    "mapping"
+   ],
+   "status": "completed",
+   "one_line": "Four targeted changes took fr1_desk and fr1_room from partial to 100% coverage and cut the error on every fully tracked sequence.",
+   "objective": "Remove the causes of drift and lost tracking found in the Initial Baseline.",
+   "motivation": "The Initial Baseline tracked only 76.6% of fr1_desk and 40.7% of fr1_room, and drifted on fr1_xyz and fr3.",
+   "hypothesis": "The errors come from modelling defects (distortion, depth at discontinuities) and from short landmark tracks, not from the solvers.",
+   "method": "Diagnose each defect on the evaluation output (per-frame errors, observation counts per map point, loop statistics), fix it, and re-run all five sequences with the same evaluator.",
+   "dataset": "The five TUM RGB-D sequences.",
+   "config": "Lens distortion k1 k2 p1 p2 k3 from the calibration file; depth-edge test max(12 mm, 5σ(z)); local-map tracking of the reference's covisible keyframes (up to two hops, viewing angle ≤ 60°, window 2 × 3 px × 1.2^level); BA window = covisible keyframes ∪ newest 8; map-point merge after each loop correction.",
+   "sources": [
+    {
+     "path": "results/EOD_SUMMARY.md"
+    },
+    {
+     "path": "src/frontend.cpp",
+     "label": "TrackLocalMap, SampleDepth"
+    },
+    {
+     "path": "src/loop_closer.cpp",
+     "label": "map-point fusion"
+    }
+   ],
+   "results": {
+    "table": {
+     "caption": "SE(3) ATE in mm (coverage).",
+     "columns": [
+      "Sequence",
+      "Initial Baseline",
+      "Our System"
+     ],
+     "numeric": [
+      1,
+      2
+     ],
+     "rows": [
+      [
+       "fr1_xyz",
+       "46.8 (100%)",
+       "13.3 (100%)"
+      ],
+      [
+       "fr1_desk",
+       "33.9 (76.6%)",
+       "24.9 (100%)"
+      ],
+      [
+       "fr1_room",
+       "35.0 (40.7%)",
+       "51.6 (100%)"
+      ],
+      [
+       "fr2_xyz",
+       "12.0 (100%)",
+       "10.2 (100%)"
+      ],
+      [
+       "fr3_long_office_household",
+       "51.2 (100%)",
+       "21.2 (100%)"
+      ]
+     ]
+    },
+    "notes": [
+     "fr1_desk and fr1_room Initial Baseline errors cover only the tracked part and are not comparable.",
+     "On the 550 frames that both runs of fr1_room estimated, the error fell from 35.0 to 27.7 mm.",
+     "Before local-map tracking, 81% of map points had only 2 observations and only 18% of PnP inliers were existing map points."
+    ]
+   },
+   "figures": [
+    "indoor-fixes"
+   ],
+   "interpretation": "Short landmark tracks were the main cause of drift: loop closure and the final BA were doing all the correction. Local-map tracking lengthens the tracks, so fewer loops are needed (0–6 per sequence instead of 17–89 in the Initial Baseline).",
+   "limitations": [
+    "Local-map observations are noisier than reference inliers: the fr1_room reprojection RMS before the final BA rose from 1.44 to 2.09 px."
+   ],
+   "conclusion": "Adopted. All five sequences are tracked completely."
+  },
+  {
+   "id": "component-ablation",
+   "title": "Component ablation on fr1_xyz",
+   "categories": [
+    "indoor",
+    "mapping"
+   ],
+   "status": "current",
+   "one_line": "The keyframe map removes most of the odometry drift (47.8 → 11.8 mm); local BA and loop closure change little on this sequence.",
+   "objective": "Attribute the accuracy of the full system to its components.",
+   "motivation": "A component is worth its complexity only if it measurably helps.",
+   "hypothesis": "Each stage (map, BA, loop closure) reduces the error.",
+   "method": "Four configurations of the same library: frame-to-frame odometry with the library's frontend; the keyframe map with BA iterations set to zero and BA outlier removal disabled, loop detection disabled; the map with local BA, loop detection disabled; the full default system. One run each (deterministic).",
+   "dataset": "TUM RGB-D fr1_xyz, 792 frames.",
+   "config": "Default configuration except the switches listed; produced by a small driver linked against the unchanged library.",
+   "sources": [
+    {
+     "path": "include/slam/config.hpp"
+    },
+    {
+     "path": "src/system.cpp"
+    }
+   ],
+   "results": {
+    "table": {
+     "caption": "SE(3) ATE and 1 s RPE; 100% coverage in every mode.",
+     "columns": [
+      "Configuration",
+      "ATE",
+      "RPE 1 s"
+     ],
+     "numeric": [
+      1,
+      2
+     ],
+     "rows": [
+      [
+       "Odometry",
+       "47.8 mm",
+       "31.1 mm"
+      ],
+      [
+       "SLAM, no BA, no loop closure",
+       "11.8 mm",
+       "18.7 mm"
+      ],
+      [
+       "SLAM + local BA, no loop closure",
+       "13.9 mm",
+       "23.6 mm"
+      ],
+      {
+       "highlight": true,
+       "cells": [
+        "Full SLAM (+ loop closure)",
+        "13.3 mm",
+        "22.7 mm"
+       ]
+      }
+     ]
+    },
+    "notes": [
+     "The full configuration reproduces the benchmark trajectory byte for byte.",
+     "Loop closure fires twice in the full run."
+    ]
+   },
+   "figures": [
+    "ablation-bars",
+    "ablation-trajectories"
+   ],
+   "interpretation": "On a short, slow sequence with dense near-range depth, the map with local-map tracking is already accurate; local BA slightly raises the error and loop closure recovers part of it.",
+   "limitations": [
+    "One sequence; the effect of BA and loop closure depends on trajectory length and depth quality.",
+    "The driver is not part of the repository."
+   ],
+   "conclusion": "The map is the component that matters most on fr1_xyz; BA and loop closure should be judged on longer sequences."
+  },
+  {
+   "id": "torwic-diagnosis",
+   "title": "Why tracking failed in the warehouse",
+   "categories": [
+    "warehouse",
+    "tracking"
+   ],
+   "status": "completed",
+   "one_line": "The textured shelving is beyond the depth camera's range and the floor with depth has no texture: 7 of 1400 keypoints have usable depth on the first frame.",
+   "objective": "Find why the system, complete on TUM, lost tracking after frame 0 on all four TorWIC runs.",
+   "motivation": "A change is justified only once the cause is known.",
+   "hypothesis": "Not formulated in advance; candidate causes were calibration, RGB–depth association, descriptors and depth coverage.",
+   "method": "Offline measurements on the right camera stream with programs linked against the unchanged library: keypoints with valid depth, depth coverage per image half, floor-plane fit, match and essential-matrix inlier counts per frame pair.",
+   "dataset": "TorWIC Aisle_CCW_Run_1 and Aisle_CW_Run_1, right Azure Kinect only (image_right, depth_right, calibration, timestamps).",
+   "config": "Calibration fx, fy, cx, cy = 613.10, 613.90, 638.09, 378.31 with five Brown–Conrady coefficients; depth scale 1000.",
+   "sources": [
+    {
+     "path": "results/EOD_SUMMARY.md"
+    },
+    {
+     "path": "calibration/torwic_right.txt"
+    }
+   ],
+   "results": {
+    "table": {
+     "caption": "Aisle_CCW_Run_1 unless noted.",
+     "columns": [
+      "Measurement",
+      "Value"
+     ],
+     "rows": [
+      [
+       "Keypoints with usable depth, first frame",
+       "7 of 1400 (9 with any raw depth)"
+      ],
+      [
+       "Depth coverage, first frame",
+       "upper half 2%, lower half 70%"
+      ],
+      [
+       "Camera height / pitch (floor-plane fit)",
+       "0.38 m / 4.5° down"
+      ],
+      [
+       "Depth readings within 3.0 m (every 20th frame)",
+       "95%"
+      ],
+      [
+       "Keypoints with depth, every 10th frame, median",
+       "38 (CW_Run_1: 29)"
+      ],
+      [
+       "Sampled frames with fewer than 6",
+       "17 of 104 (CW_Run_1: 18 of 104)"
+      ],
+      [
+       "Matches per frame pair, median (every 10th pair)",
+       "684, of which 607 fit the essential matrix"
+      ]
+     ]
+    },
+    "notes": [
+     "Frame 1 against frame 0 gives 7 PnP correspondences; the pose is rejected by the uncertainty test. The system has no re-initialisation, so it never recovers, although later pairs track well on their own (for example 289 of 293 inliers at 1.05 px on frames 100 → 101)."
+    ]
+   },
+   "figures": [
+    "warehouse-sensor-geometry",
+    "orb-keypoints-depth",
+    "feature-correspondences"
+   ],
+   "interpretation": "Matching is healthy, so descriptors are not the limit. The limit is geometry: where the depth camera has readings (the near floor) and where the texture is (distant shelving) do not overlap.",
+   "limitations": [
+    "The RGB–depth registration was not checked directly; the consistent essential-matrix fits are indirect evidence that calibration and association are sound."
+   ],
+   "conclusion": "Tracking must use depth-less matches, at least for rotation, when depth is scarce."
+  },
+  {
+   "id": "rejected-warehouse",
+   "title": "Rejected warehouse approaches",
+   "categories": [
+    "warehouse",
+    "negative"
+   ],
+   "status": "negative",
+   "one_line": "Spreading keypoints, two-frame triangulation and a two-view bootstrap all failed on the warehouse, and the first two also hurt the indoor results.",
+   "objective": "Test the simplest changes that could give the tracker enough 3D points in the warehouse.",
+   "motivation": "Each approach was judged by the same gate: TorWIC coverage plus no regression on TUM.",
+   "hypothesis": "More evenly spread keypoints, or triangulated points, would give PnP enough correspondences.",
+   "method": "Each change applied alone to the indoor system, all nine sequences re-run; the two-view bootstrap was tested offline on Aisle_CCW_Run_1 against ground truth.",
+   "dataset": "TorWIC Aisle_CCW_Run_1; the five TUM sequences.",
+   "config": "(1) 10 × 6 spatial keypoint bucketing plus no keyframe from a frame with fewer than 30 depth points. (2) The guard plus DLT two-view triangulation of depth-less keypoints at keyframe creation. (3) Wide-baseline essential matrix with LM refinement, two-view bootstrap, then PnP.",
+   "sources": [
+    {
+     "path": "results/EOD_SUMMARY.md"
+    }
+   ],
+   "results": {
+    "table": {
+     "columns": [
+      "Approach",
+      "TorWIC Aisle_CCW_Run_1",
+      "TUM effect"
+     ],
+     "rows": [
+      [
+       "Spread keypoints + start guard",
+       "3.3% coverage (35 poses, then lost for good)",
+       "fr1_desk coverage 100% → 75.6%"
+      ],
+      [
+       "Two-frame triangulation at keyframe creation",
+       "0.09% coverage",
+       "fr1_room ATE 51.6 → 82.0 mm"
+      ],
+      [
+       "Two-view bootstrap (offline)",
+       "at most 14 far-field landmarks; tracks at most 1 frame through the first turn",
+       "not applicable"
+      ]
+     ]
+    },
+    "notes": [
+     "Two-view rotation on frame pairs 5 apart is accurate (median error 0.38° after refinement), but metric scale from depth was available on only 43 of 116 pairs."
+    ]
+   },
+   "interpretation": "Forward motion along a straight aisle gives nearly parallel rays to distant points, so two views rarely triangulate them; more keypoints on a textureless floor do not add depth-valid matches.",
+   "limitations": [
+    "Each approach was tried once, as specified in advance; none was tuned."
+   ],
+   "conclusion": "All three reverted. The bearings of distant points are useful for rotation, which led to the joint fallback estimator."
+  },
+  {
+   "id": "warehouse-fallback",
+   "title": "Joint depth / bearing fallback, demand-driven triangulation and the BA guard",
+   "categories": [
+    "warehouse",
+    "tracking",
+    "mapping"
+   ],
+   "status": "current",
+   "one_line": "Tracking on all four warehouse runs at 99.8–100% coverage, with no change on TUM; locking weak keyframes in BA removed the large rotation jumps.",
+   "objective": "Track depth-starved frames without changing the indoor behaviour.",
+   "motivation": "Distant shelf points have no depth but constrain rotation well; the few near floor points with depth fix metric translation.",
+   "hypothesis": "Combining bearings and depth points in one estimator, used only when standard tracking fails, keeps the warehouse tracked.",
+   "method": "Joint estimator (rotation from bearings, translation from depth points, joint LM with inverse depths eliminated by a Schur complement); triangulation only on keyframes with fewer than 120 depth keypoints; then, after a first evaluation, a guard that frees a keyframe in BA only if its observations pass the PnP uncertainty test.",
+   "dataset": "All four TorWIC runs (right camera only) and the five TUM sequences.",
+   "config": "Triangulation gates: baseline ≥ 0.10 m, epipolar ≤ 1.5 px, parallax ≥ 2.5°, depth 0.5–40 m, reprojection ≤ 2 px. Uncertainty test: 1σ ≤ 2 cm / 1°. Bearing weight 0.25.",
+   "sources": [
+    {
+     "path": "results/EOD_SUMMARY.md"
+    },
+    {
+     "path": "src/pnp.cpp",
+     "label": "EstimatePoseJoint"
+    },
+    {
+     "path": "src/frontend.cpp",
+     "label": "TrackJoint, TriangulateKeyFramePoints"
+    },
+    {
+     "path": "src/backend.cpp",
+     "label": "BundleAdjustment"
+    }
+   ],
+   "results": {
+    "table": {
+     "caption": "Aisle_CCW_Run_1, without and with the BA guard.",
+     "columns": [
+      "Measure",
+      "Without guard",
+      "With guard"
+     ],
+     "numeric": [
+      1,
+      2
+     ],
+     "rows": [
+      [
+       "Worst per-frame rotation error",
+       "41°",
+       "4.5°"
+      ],
+      [
+       "1 s rotation RPE",
+       "4.34°",
+       "1.45°"
+      ],
+      [
+       "Path length (ground truth 80.9 m)",
+       "93.7 m",
+       "82.2 m"
+      ],
+      [
+       "SE(3) ATE",
+       "2.47 m",
+       "5.06 m"
+      ]
+     ]
+    },
+    "notes": [
+     "Without the guard, BA moved a keyframe tracked to within 11 mm by 752 mm on 6 map points.",
+     "The fallback carries 35–50% of warehouse frames. On TUM it fired on 2 frames in total; four trajectories are byte-identical and fr1_desk gained its 2 previously lost frames (+0.04 mm)."
+    ]
+   },
+   "figures": [
+    "warehouse-fallback",
+    "torwic-trajectories"
+   ],
+   "interpretation": "The guard fixed the rotation jumps and the path length, but ATE on this run rose, because the remaining per-frame translation noise accumulates without loop closure.",
+   "limitations": [
+    "Accuracy is open-loop: 17% of fallback frames on Aisle_CCW_Run_1 have fewer than 6 floor-depth inliers, and 6% fewer than 2 (translation from the prior).",
+    "Adds about 435 lines of estimator code."
+   ],
+   "conclusion": "Adopted: the only variant that tracks the warehouse. The bearing constraints are not yet optimised over several keyframes."
+  },
+  {
+   "id": "torwic-benchmark",
+   "title": "TorWIC benchmark: four aisle loops, right camera only",
+   "categories": [
+    "warehouse",
+    "baselines"
+   ],
+   "status": "current",
+   "one_line": "99.8–100% coverage with metric scale on all runs; more accurate than ORB-SLAM3 on Aisle_CW_Run_1, 2.5–5.1 m ATE on the other three.",
+   "objective": "Measure the final system in the warehouse against ORB-SLAM3 and, where available, COLMAP.",
+   "motivation": "The warehouse tests robustness to sparse depth and repetitive structure.",
+   "hypothesis": "Not stated.",
+   "method": "Same evaluator and 20 ms association as TUM; camera ground truth from traj_gt with the camera extrinsics. ORB-SLAM3 reported on its largest map.",
+   "dataset": "TorWIC Aisle_CCW_Run_1/2, Aisle_CW_Run_1/2, 10 Hz, 1037–1156 frames, 79.1–80.9 m paths.",
+   "config": "Default configuration and the TorWIC calibration file. ORB-SLAM3 stock RGB-D settings with the TorWIC camera parameters.",
+   "sources": [
+    {
+     "path": "results/EOD_SUMMARY.md"
+    },
+    {
+     "path": "calibration/torwic_right.txt"
+    }
+   ],
+   "results": {
+    "table": {
+     "caption": "SE(3) ATE in m (COLMAP: Sim(3)), coverage in parentheses. Bold: lowest ATE among runs covering at least 80%.",
+     "columns": [
+      "Run",
+      "Our System",
+      "ORB-SLAM3 (largest map)",
+      "COLMAP"
+     ],
+     "rows": [
+      [
+       "Aisle_CCW_Run_1",
+       "5.06 (100%)",
+       "1.94 (90.9%, 3 maps)",
+       "<strong>0.66</strong> (100%)"
+      ],
+      [
+       "Aisle_CCW_Run_2",
+       "3.54 (99.8%)",
+       "<strong>1.22</strong> (86.0%, 4 maps)",
+       "–"
+      ],
+      [
+       "Aisle_CW_Run_1",
+       "<strong>0.74</strong> (99.9%)",
+       "0.86 (86.1%, 6 maps)",
+       "–"
+      ],
+      [
+       "Aisle_CW_Run_2",
+       "2.46 (100%)",
+       "<em>0.25 (43.9%, 10 maps)</em>",
+       "–"
+      ]
+     ]
+    },
+    "notes": [
+     "Fitted Sim(3) scale of Our System: 0.995–1.036.",
+     "1 s RPE: Our System 81–470 mm, ORB-SLAM3 45–52 mm.",
+     "Runtime: 20–26 min per run for Our System, 137–154 s for ORB-SLAM3."
+    ]
+   },
+   "figures": [
+    "torwic-trajectories",
+    "warehouse-gaps"
+   ],
+   "interpretation": "Our System keeps one continuous trajectory where ORB-SLAM3 breaks into 3–10 maps, and its scale is correct, but its frame-to-frame translation is noisy and no loop closes, so the error grows along the loop.",
+   "limitations": [
+    "ORB-SLAM3 is evaluated on a different, smaller frame set (its largest map).",
+    "COLMAP exists for one run only."
+   ],
+   "conclusion": "Robust but not yet accurate in the warehouse; the next steps target translation noise and loop closure."
+  },
+  {
+   "id": "colmap-comparison",
+   "title": "Offline COLMAP reconstruction as a reference",
+   "categories": [
+    "baselines",
+    "indoor",
+    "warehouse"
+   ],
+   "status": "completed",
+   "one_line": "COLMAP is the most accurate where it registers the whole sequence, but it is offline, unscaled and fragments on fr1_room.",
+   "objective": "Compare the online system with an offline global structure-from-motion reconstruction.",
+   "motivation": "Shows the accuracy that joint optimisation of all images can reach, and where it breaks.",
+   "hypothesis": "Not stated.",
+   "method": "Archived COLMAP runs (RGB only, calibration fixed), re-evaluated with our evaluator under Sim(3) alignment; the largest model when reconstruction splits.",
+   "dataset": "The five TUM sequences and TorWIC Aisle_CCW_Run_1.",
+   "config": "COLMAP sparse reconstruction; 12 minutes to 7 hours per sequence.",
+   "sources": [
+    {
+     "path": "results/EOD_SUMMARY.md"
+    }
+   ],
+   "results": {
+    "notes": [
+     "fr1_room: 6 disconnected models; the largest covers 35.1% of frames at 17.8 mm Sim(3). On exactly those frames Our System has 29.3 mm SE(3) ATE, with one map for all 1352 frames.",
+     "Aisle_CCW_Run_1: all 1066 images registered, 0.66 m Sim(3) ATE with a fitted scale of 3.25."
+    ]
+   },
+   "figures": [
+    "colmap-comparison"
+   ],
+   "interpretation": "COLMAP solves a different problem: offline, with all images available, and only up to scale. It is a reference for trajectory shape, not a competitor for online metric tracking.",
+   "limitations": [
+    "Archived runs, not repeated.",
+    "Three of the four warehouse runs have no COLMAP reconstruction."
+   ],
+   "conclusion": "Kept as a reference; completing the remaining warehouse reconstructions is a next step."
+  }
+ ]
 }
