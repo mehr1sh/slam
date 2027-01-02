@@ -9,11 +9,14 @@
 <main class="wrap">
   <div class="page-head">
     <h1>Experiments</h1>
-    <p class="lede">Every documented experiment, including failed, negative, superseded and unfinished ones. 
+    <p class="lede">The experiments behind each engineering decision, including rejected approaches, in chronological
+      order: synthetic validation and earlier milestones first, then the current real-world evaluation.</p>
   </div>
-  <div class="note caveat"><p><strong>Read numbers in context.</strong> Bunny results are from a clean synthetic
-    sequence and are not real-world performance. Real-data results are TUM RGB-D fr1_xyz only, without a distortion model.
-    Multi-seed results are medians, with different seed counts per dataset.</p></div>
+  <div class="note caveat"><p><strong>Read numbers in context.</strong> Entries tagged <em>Synthetic validation &amp;
+    earlier milestones</em> were run during earlier pipeline development, mostly on the synthetic Bunny testbed, with code
+    that has since been replaced; use the <em>Category</em> filter to show them alone. The current real-world entries are
+    single runs of a deterministic system, evaluated with one protocol (<a href="evaluation.html#method">methodology</a>).
+    TUM results are in millimetres, TorWIC results in metres; TorWIC uses the right camera only.</p></div>
   <div id="exp-filters"></div>
   <p class="exp-count" id="exp-count" aria-live="polite"></p>
   <noscript><div class="note caveat"><p>This list is rendered from <a href="data/experiments.json">data/experiments.json</a> with JavaScript.</p></div></noscript>

@@ -1,7 +1,7 @@
 {
   "id": "short-kebab-id",
   "title": "What was tested",
-  "categories": ["features"],
+  "categories": ["indoor"],
   "status": "completed",
   "date": "YYYY-MM-DD",
   "one_line": "One-sentence result, including negative results.",

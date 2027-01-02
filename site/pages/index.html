@@ -9,80 +9,72 @@
 <main class="wrap">
   <div class="page-head">
     <h1>Building SLAM from Scratch</h1>
-    <p class="subtitle">An engineering journey towards lightweight, edge-deployable visual SLAM.</p>
+    <p class="subtitle">A from-scratch RGB-D visual SLAM system in C++ and Eigen.</p>
     {{LINKS}}
-    <p class="lede">This is the log of a C++17 RGB-D visual SLAM system whose features, matching, depth
-      association, PnP, RANSAC, pose refinement, keyframe map, bundle adjustment, loop closure and pose graph are
-      implemented in the project itself, on Eigen and the C++ standard library, with no OpenCV in the production
-      code. It records what was tried, what worked, what did not, and where the system still fails.</p>
+    <p class="lede">We built an RGB-D visual SLAM system on classical multi-view geometry, without OpenCV, g2o or any
+      SLAM library: features, matching, PnP, the SE(3) solvers, bundle adjustment, place recognition, loop closure and the
+      pose graph are implemented in the project on Eigen and the C++ standard library. One pipeline with one set of
+      defaults runs on indoor rooms (TUM RGB-D) and on depth-starved warehouse aisles (TorWIC).</p>
   </div>
 
   <div class="note">
-    <p><strong>Current state.</strong> <code>scratch_pipeline</code> runs either frame-to-frame RGB-D odometry or,
-      with <code>--mode slam</code>, keyframe-based SLAM with local bundle adjustment, loop closure, landmark fusion
-      and pose-graph optimisation. On TUM fr1_xyz full SLAM reaches 13.86&nbsp;mm Sim(3) ATE against 57.36&nbsp;mm for
-      odometry (single runs, 788 frames). It loses tracking on the fast-motion sequences fr1_desk and fr1_room.
-      See <a href="evaluation.html">Evaluation</a>.</p>
+    <p><strong>Results at a glance.</strong> On all five TUM RGB-D sequences Our System tracks 100% of frames with a mean
+      SE(3) ATE of 24.2&nbsp;mm, and on fr1_room it is more accurate than a local ORB-SLAM3 run (51.6 vs 64.5&nbsp;mm). On all
+      four TorWIC right-camera warehouse loops it tracks 99.8–100% of frames with metric scale (fitted scale
+      0.995–1.036); on Aisle_CW_Run_1 it is more accurate than ORB-SLAM3 (0.74&nbsp;m at 99.9% coverage vs 0.86&nbsp;m at
+      86.1%). See <a href="evaluation.html">Evaluation</a>.</p>
   </div>
 
   <div class="two-col">
     <div>
-      <h3 id="implemented">Implemented</h3>
+      <h3 id="implemented">What the system does</h3>
       <ul>
-        <li>OpenCV-free production build, own PNG decoder</li>
-        <li>Pyramid FAST, Harris ranking, rotated BRIEF; mutual + ratio matching</li>
-        <li>Depth association, PnP + RANSAC, SE(3) LM refinement (Huber)</li>
-        <li>Keyframes and a persistent landmark map</li>
-        <li>Local bundle adjustment (reprojection + depth residuals)</li>
-        <li>Place recognition, verified loop closure, landmark fusion</li>
-        <li>Pose-graph optimisation; relocalisation on revisits</li>
-        <li>Evaluation, trace and regression tooling</li>
+        <li>ORB-style features (FAST, Harris ranking, rotated BRIEF), own PNG decoder</li>
+        <li>PnP + RANSAC, LM on SE(3) with Huber loss and an uncertainty test</li>
+        <li>Lens undistortion and depth-edge rejection with a range-dependent noise model</li>
+        <li>Keyframe map with local-map tracking and local bundle adjustment (reprojection + depth)</li>
+        <li>Joint bearing / depth fallback tracker and parallax-gated triangulation for depth-starved frames</li>
+        <li>Bag-of-words place recognition, verified loop closure, pose graph, map-point fusion, relocalisation</li>
       </ul>
     </div>
     <div>
       <h3 id="missing">Known limitations</h3>
       <ul>
-        <li>Tracking is lost under fast motion (fr1_desk 25%, fr1_room 59% of frames) and recovers only when a mapped place is revisited</li>
-        <li>BA depth-noise model is not consistent with TUM data</li>
-        <li>Lens-distortion correction is optional, not default</li>
-        <li>No edge-device measurements yet</li>
+        <li>Warehouse 1&nbsp;s translation error is 81–470&nbsp;mm (ORB-SLAM3: 45–52&nbsp;mm)</li>
+        <li>No loop closes in the warehouse aisles, so 3 of 4 runs drift to 2.5–5.1&nbsp;m ATE</li>
+        <li>Slow on TorWIC: 20–26 minutes per run, against about 2.5 minutes for ORB-SLAM3</li>
+        <li>ORB-SLAM3 is more accurate on four of the five TUM sequences</li>
       </ul>
     </div>
   </div>
 
-  <h2 id="why">Why from scratch, and why without OpenCV</h2>
+  <h2 id="why">Why from scratch</h2>
   <div class="prose">
-    <p>The long-term goal is visual SLAM on resource-constrained edge devices. Writing each algorithm in the
-      project serves three purposes:</p>
     <ol>
-      <li><strong>Understanding.</strong> Every step has a derivation in the documentation and a test; failures
-        are diagnosed rather than tuned around (for example, the <a href="experiments.html#depth-edge">depth-edge
-        bias</a> and the <a href="experiments.html#reference-diagnostics">“no bug” diagnostics</a>).</li>
-      <li><strong>Control over cost.</strong> A small, dependency-free code base can be profiled, trimmed and
-        ported. <code>ldd</code> of the production binaries lists only the C++ runtime.</li>
-      <li><strong>Portability.</strong> Only Eigen and the C++ standard library are needed, which keeps a future
-        ARM build simple.</li>
+      <li><strong>Control.</strong> Every projection, residual, Jacobian and damping term is in the project, so a failure
+        can be traced to a cause rather than tuned around. The warehouse failure, for example, was traced to where the
+        depth camera has valid readings, not to the matcher or the calibration.</li>
+      <li><strong>One pipeline.</strong> There are no dataset-specific modes: a change is accepted only if it holds on the
+        indoor and the warehouse sequences together.</li>
+      <li><strong>Small footprint.</strong> The production build depends only on Eigen and the C++ standard library,
+        which keeps profiling and porting simple.</li>
     </ol>
-    <p>Not every directory is OpenCV-free: the slambook2-derived <a href="timeline.html#book-fundamentals">reference
-      implementation</a>, most experiments and the TUM evaluator use OpenCV deliberately, as baselines and tools.</p>
-    <p>Being from scratch has a price: the project's feature extractor is as accurate
-      as OpenCV ORB in a controlled benchmark but about 18× slower. Closing that gap might be the next phase.</p>
   </div>
 
   <h2 id="visual">At a glance</h2>
-  <div class="fig-row">
-    <div data-figure="blender-overview"></div>
-    <div data-figure="icp-trajectory-stages"></div>
-  </div>
+  <div data-figure="tum-trajectories"></div>
+  <div data-figure="torwic-trajectories"></div>
 
   <h2 id="start">Where to start reading</h2>
   <ul class="prose">
-    <li><a href="timeline.html">Development timeline</a>: from the SLAM book to the the current configuration.</li>
-    <li><a href="architecture.html">System architecture</a>: the production data flow, and the separate experimental ICP.</li>
-    <li><a href="evaluation.html">Evaluation</a>: TUM benchmarks, COLMAP comparison, ablations, failure analysis.</li>
-    <li><a href="methods.html">Methods</a>: PnP, RANSAC, LM on SE(3), ICP, conventions — the mathematics as implemented.</li>
-    <li><a href="experiments.html">Experiments</a>: 20 records, including negative and superseded ones.</li>
-    <li><a href="gallery.html">Results gallery</a>.</li>
+    <li><a href="architecture.html">Architecture</a>: the pipeline and the engineering decisions behind it.</li>
+    <li><a href="evaluation.html">Evaluation</a>: the nine-sequence benchmark, ablation, warehouse and COLMAP results,
+      plus earlier <a href="evaluation.html#synthetic">synthetic validation</a> on the Stanford Bunny.</li>
+    <li><a href="methods.html">Methods</a>: the mathematics as implemented.</li>
+    <li><a href="experiments.html">Experiments</a>: the experiments behind each decision, including rejected ones.</li>
+    <li><a href="timeline.html">Timeline</a>: how the system developed.</li>
+    <li><a href="gallery.html">Gallery</a>: all figures in one place.</li>
+    <li><a href="roadmap.html">Limitations and next steps</a>.</li>
   </ul>
 </main>
 {{FOOTER}}

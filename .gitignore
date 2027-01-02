@@ -23,3 +23,6 @@ output/
 *.swp
 *~
 .DS_Store
+
+# Local presentation build (not versioned)
+tmp_presentation/

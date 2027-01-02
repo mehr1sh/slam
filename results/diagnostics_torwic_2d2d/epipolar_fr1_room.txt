@@ -1,0 +1,3 @@
+pairs 20  candidate matches 1863  accepted by v4 gates 1138  rejected by epipolar <=1.5 px gate 280 (24.6%)
+median symmetric epipolar distance of accepted 0.79 px
+depth check (older keyframe has sensor depth): epipolar-pass n=466 median |dz|/z 0.041 ; epipolar-fail n=150 median |dz|/z 0.059

@@ -1,0 +1,6 @@
+sequence,input_frames,tracked_frames,coverage_pct,lost_frames,relocalisations,keyframes,loop_corrections,gt_associated_poses,ate_rmse_mm,runtime_s,exit_code,loss_intervals
+fr1_xyz,792,792,100.0,0,0,71,46,790,15.0,318,0,-
+fr1_desk,573,573,100.0,0,0,98,13,573,25.5,278,0,-
+fr1_room,1352,1352,100.0,0,0,214,21,1352,64.6,622,0,-
+fr2_xyz,3615,3615,100.0,0,0,123,55,3615,9.5,1391,0,-
+fr3_long_office_household,2488,2488,100.0,0,0,217,16,2486,19.5,1019,0,-

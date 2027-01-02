@@ -1,0 +1,64 @@
+# rgbd_slam log (first 3 and last 3 lines, plus every LOST / relocalisation / loop line); exit code 0, 1391 s
+frame 0: keyframe 0 (world origin)
+frame 30: keyframe 1 (257 inliers, 249 map points)
+frame 60: keyframe 2 (196 inliers, 340 map points)
+...
+frame 360: loop closed, keyframe 12 -> keyframe 4
+frame 390: loop closed, keyframe 13 -> keyframe 0
+frame 539: loop closed, keyframe 18 -> keyframe 2
+frame 774: loop closed, keyframe 26 -> keyframe 0
+frame 834: loop closed, keyframe 28 -> keyframe 18
+frame 924: loop closed, keyframe 31 -> keyframe 1
+frame 984: loop closed, keyframe 33 -> keyframe 7
+frame 1044: loop closed, keyframe 35 -> keyframe 26
+frame 1074: loop closed, keyframe 36 -> keyframe 15
+frame 1314: loop closed, keyframe 44 -> keyframe 2
+frame 1344: loop closed, keyframe 45 -> keyframe 30
+frame 1374: loop closed, keyframe 46 -> keyframe 16
+frame 1404: loop closed, keyframe 47 -> keyframe 21
+frame 1434: loop closed, keyframe 48 -> keyframe 4
+frame 1464: loop closed, keyframe 49 -> keyframe 26
+frame 1494: loop closed, keyframe 50 -> keyframe 29
+frame 1644: loop closed, keyframe 55 -> keyframe 2
+frame 1794: loop closed, keyframe 60 -> keyframe 4
+frame 1824: loop closed, keyframe 61 -> keyframe 30
+frame 1854: loop closed, keyframe 62 -> keyframe 16
+frame 1974: loop closed, keyframe 66 -> keyframe 36
+frame 2004: loop closed, keyframe 67 -> keyframe 50
+frame 2064: loop closed, keyframe 69 -> keyframe 0
+frame 2124: loop closed, keyframe 71 -> keyframe 16
+frame 2154: loop closed, keyframe 72 -> keyframe 3
+frame 2184: loop closed, keyframe 73 -> keyframe 28
+frame 2214: loop closed, keyframe 74 -> keyframe 7
+frame 2330: loop closed, keyframe 78 -> keyframe 17
+frame 2390: loop closed, keyframe 80 -> keyframe 22
+frame 2420: loop closed, keyframe 81 -> keyframe 0
+frame 2450: loop closed, keyframe 82 -> keyframe 67
+frame 2509: loop closed, keyframe 84 -> keyframe 59
+frame 2539: loop closed, keyframe 85 -> keyframe 22
+frame 2569: loop closed, keyframe 86 -> keyframe 18
+frame 2599: loop closed, keyframe 87 -> keyframe 13
+frame 2629: loop closed, keyframe 88 -> keyframe 30
+frame 2659: loop closed, keyframe 89 -> keyframe 35
+frame 3003: loop closed, keyframe 101 -> keyframe 1
+frame 3025: loop closed, keyframe 102 -> keyframe 35
+frame 3055: loop closed, keyframe 103 -> keyframe 46
+frame 3079: loop closed, keyframe 104 -> keyframe 21
+frame 3104: loop closed, keyframe 105 -> keyframe 68
+frame 3134: loop closed, keyframe 106 -> keyframe 89
+frame 3164: loop closed, keyframe 107 -> keyframe 2
+frame 3194: loop closed, keyframe 108 -> keyframe 42
+frame 3224: loop closed, keyframe 109 -> keyframe 81
+frame 3254: loop closed, keyframe 110 -> keyframe 28
+frame 3284: loop closed, keyframe 111 -> keyframe 77
+frame 3314: loop closed, keyframe 112 -> keyframe 52
+frame 3344: loop closed, keyframe 113 -> keyframe 27
+frame 3374: loop closed, keyframe 114 -> keyframe 22
+frame 3404: loop closed, keyframe 115 -> keyframe 72
+frame 3434: loop closed, keyframe 116 -> keyframe 16
+frame 3494: loop closed, keyframe 118 -> keyframe 28
+frame 3614: loop closed, keyframe 122 -> keyframe 80
+...
+frame 3614: keyframe 122 (659 inliers, 19904 map points)
+final bundle adjustment: 8 iterations, reprojection RMS 0.874987 -> 0.758065 px
+3615 frames, 123 keyframes, 19895 map points, 55 loops; results in "out"

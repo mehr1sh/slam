@@ -1,0 +1,5 @@
+sequence,alignment,input_frames,poses,coverage_pct,gt_associated,ate_mm,scale,rpe1s_trans_mm,rpe1s_rot_deg,rpe_pairs
+fr1_desk,SE3,573,573,100.0000,573,24.8766,1.0000,31.0011,1.7280,544
+fr1_room,SE3,1352,1352,100.0000,1352,51.6256,1.0000,42.2089,2.0172,1323
+Aisle_CCW_Run_1,SE3,1066,1066,100.0000,1066,2465.9108,1.0000,375.2080,4.3415,1056
+Aisle_CCW_Run_1,SIM3,1066,1066,100.0000,1066,2372.9072,1.0615,391.4242,4.3415,1056

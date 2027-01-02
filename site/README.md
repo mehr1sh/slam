@@ -15,36 +15,31 @@ Open it over HTTP, not from disk (the pages fetch `data/*.json`). All links are 
 works under `/slam/`.
 
 `build.py` expands the partials in `partials/` into `pages/*.html`, copies `assets/` and `data/`, copies each
-figure listed in `data/figures.json` **from its repository path** (nothing is duplicated in Git except the
-three generated images in `assets/img/`), copies the plotted trajectory files, writes `data/build.json`
-(commit, build time) and **fails if any cited repository `path` does not exist** or a figure id is unknown.
+figure listed in `data/figures.json` from its repository path (all figures live in `site/assets/img/`), and
+**fails if any cited repository `path` does not exist** or a figure id is unknown. Cite only tracked files: the CI
+build checks out the repository and sees nothing else.
 
 ## Layout
 
 | path | content |
 |---|---|
 | `pages/` | one HTML file per page, with `{{HEAD title}}`, `{{NAV}}`, `{{FOOTER}}` placeholders |
-| `data/timeline.json` | chronological development log |
+| `data/timeline.json` | development log |
 | `data/experiments.json` | experiment records and categories |
-| `data/figures.json` | curated figures: repository path, caption, group, experiment |
-| `data/roadmap.json` | progress and roadmap items with status and evidence |
+| `data/figures.json` | figures: repository path, caption, group, experiment |
+| `data/roadmap.json` | current limitations, what exists, proposed next steps |
 | `templates/` | copy-and-fill templates for a timeline entry and an experiment |
-| `assets/img/` | images made for the site: depth previews (`tools/depth_preview.py`) and a Blender still |
+| `assets/img/` | the figures shown on the site |
 | `tools/depth_preview.py` | 16-bit depth PNG → viewable 8-bit preview |
 
 ## Adding content
 
 - **Experiment:** copy `templates/experiment.json` into the `entries` array of `data/experiments.json`.
-  Use category ids from its `categories` list; status one of current, completed, experimental, superseded,
-  negative, inconclusive, historical, in-progress. Cite every number's source file under `sources`.
-- **Timeline entry:** copy `templates/timeline-entry.json` into `data/timeline.json`, in date order.
-  Commits not on GitHub get `"published": false`.
-- **Figure:** add an object to `data/figures.json` with the repository `path` of a tracked image; reference its
-  `id` from an entry's `figures`.
+  Use category ids from its `categories` list. Cite every number's source file under `sources`.
+- **Timeline entry:** copy `templates/timeline-entry.json` into `data/timeline.json`, in order.
+- **Figure:** put the image in `assets/img/`, add an object to `data/figures.json` with its `path`, and reference its
+  `id` from a page (`<div data-figure="id"></div>`) or from an entry's `figures`.
 - **Roadmap:** mark an item `completed` only with an `evidence` path.
 
-Rules: no invented results; label synthetic (Bunny) vs real (TUM) data; keep experimental ICP separate from
-production; include negative and superseded results.
-
-Regenerate the Blender still (read-only render of the tracked scene):
-`blender -b results/blender/bunny_slam_demo.blend --python tools/figures/render_trajectory_overview.py -- site/assets/img/blender_trajectories_overview.png`
+Rules: no invented results; state the alignment (SE(3) or Sim(3)), coverage and frame set with every number; report
+negative results; use only the TorWIC right-camera streams.

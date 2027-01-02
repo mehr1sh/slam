@@ -1,0 +1,3 @@
+sequence,alignment,input_frames,poses,coverage_pct,gt_associated,ate_mm,scale,rpe1s_trans_mm,rpe1s_rot_deg,rpe_pairs
+Aisle_CCW_Run_1,SE3,1066,35,3.2833,35,10.8373,1.0000,13.9713,0.3011,23
+Aisle_CCW_Run_1,SIM3,1066,35,3.2833,35,10.7556,1.0580,13.8681,0.3011,23

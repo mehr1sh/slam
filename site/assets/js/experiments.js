@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const state = { cat: params.get("cat") || "", q: params.get("q") || "" };
 
     filters.innerHTML = `
-      <input type="search" id="exp-q" placeholder="Search experiments (e.g. RANSAC, depth edge, timing)" aria-label="Search experiments" value="${S.esc(state.q)}">
+      <input type="search" id="exp-q" placeholder="Search experiments (e.g. depth, triangulation, ORB-SLAM3)" aria-label="Search experiments" value="${S.esc(state.q)}">
       <div class="filters" role="group" aria-label="Category"><span class="filter-label">Category</span>
         <button class="chip" data-cat="" aria-pressed="${!state.cat}">All</button>
         ${data.categories.map((c) => `<button class="chip" data-cat="${c.id}" aria-pressed="${state.cat === c.id}">${S.esc(c.label)}</button>`).join("")}

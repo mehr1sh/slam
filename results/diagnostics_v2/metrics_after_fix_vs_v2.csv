@@ -1,0 +1,6 @@
+sequence,coverage_after_fix,coverage_v2,ate_after_fix_mm,ate_v2_mm,rpe_t_after_fix_mm,rpe_t_v2_mm,rpe_r_after_fix_deg,rpe_r_v2_deg,loops_after_fix,loops_v2,preBA_rms_after_fix_px,preBA_rms_v2_px,v2_lost,v2_relocalised
+fr1_xyz,100.00,100.00,15.05,13.35,23.91,22.65,1.124,1.032,46,2,1.05588,1.05535,1,0
+fr1_desk,100.00,99.65,25.46,24.84,32.41,30.96,1.696,1.717,13,0,1.02848,1.01939,3,0
+fr1_room,100.00,100.00,64.60,51.63,40.24,42.21,1.941,2.017,21,6,1.43899,2.08835,1,0
+fr2_xyz,100.00,100.00,9.46,10.20,4.64,4.46,0.334,0.329,55,0,0.874987,0.962218,1,0
+fr3_long_office_household,100.00,100.00,19.47,21.19,13.18,11.79,0.514,0.495,16,1,0.888762,0.967033,1,0

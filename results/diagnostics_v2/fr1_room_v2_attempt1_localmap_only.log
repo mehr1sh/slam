@@ -1,0 +1,11 @@
+frame 0: keyframe 0 (world origin)
+frame 992: loop closed, keyframe 157 -> keyframe 4
+frame 1001: loop closed, keyframe 158 -> keyframe 13
+frame 1054: loop closed, keyframe 169 -> keyframe 18
+frame 1116: loop closed, keyframe 178 -> keyframe 27
+frame 1132: loop closed, keyframe 181 -> keyframe 28
+frame 1207: loop closed, keyframe 195 -> keyframe 41
+frame 1212: loop closed, keyframe 196 -> keyframe 42
+tracking: 1351 frames tracked, mean 269 reference-keyframe inliers and 60 local-map inliers per frame
+final bundle adjustment: 15 iterations, reprojection RMS 1.91298 -> 0.983682 px
+1352 frames, 213 keyframes, 19658 map points, 7 loops; results in "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/tum_final_v2/fr1_room"

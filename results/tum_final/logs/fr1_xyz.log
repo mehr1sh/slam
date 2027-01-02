@@ -1,0 +1,66 @@
+# rgbd_slam log (first 3 and last 3 lines, plus every LOST / relocalisation / loop line); exit code 0, 310 s
+frame 0: keyframe 0 (world origin)
+frame 8: keyframe 1 (221 inliers, 168 map points)
+frame 14: keyframe 2 (348 inliers, 360 map points)
+...
+frame 88: loop closed, keyframe 9 -> keyframe 0
+frame 95: loop closed, keyframe 10 -> keyframe 1
+frame 101: loop closed, keyframe 11 -> keyframe 2
+frame 109: loop closed, keyframe 12 -> keyframe 2
+frame 121: loop closed, keyframe 13 -> keyframe 3
+frame 138: loop closed, keyframe 15 -> keyframe 4
+frame 145: loop closed, keyframe 16 -> keyframe 5
+frame 168: loop closed, keyframe 17 -> keyframe 6
+frame 217: loop closed, keyframe 24 -> keyframe 1
+frame 225: loop closed, keyframe 25 -> keyframe 1
+frame 233: loop closed, keyframe 26 -> keyframe 6
+frame 243: loop closed, keyframe 27 -> keyframe 16
+frame 273: loop closed, keyframe 28 -> keyframe 7
+frame 281: loop closed, keyframe 29 -> keyframe 7
+frame 285: loop closed, keyframe 30 -> keyframe 1
+frame 290: loop closed, keyframe 31 -> keyframe 17
+frame 296: loop closed, keyframe 32 -> keyframe 18
+frame 299: loop closed, keyframe 33 -> keyframe 19
+frame 307: loop closed, keyframe 34 -> keyframe 20
+frame 322: loop closed, keyframe 35 -> keyframe 22
+frame 327: loop closed, keyframe 36 -> keyframe 23
+frame 332: loop closed, keyframe 37 -> keyframe 24
+frame 339: loop closed, keyframe 38 -> keyframe 5
+frame 347: loop closed, keyframe 39 -> keyframe 26
+frame 355: loop closed, keyframe 40 -> keyframe 27
+frame 364: loop closed, keyframe 41 -> keyframe 27
+frame 386: loop closed, keyframe 42 -> keyframe 26
+frame 393: loop closed, keyframe 43 -> keyframe 26
+frame 395: loop closed, keyframe 44 -> keyframe 29
+frame 402: loop closed, keyframe 45 -> keyframe 30
+frame 408: loop closed, keyframe 46 -> keyframe 31
+frame 414: loop closed, keyframe 47 -> keyframe 35
+frame 421: loop closed, keyframe 48 -> keyframe 21
+frame 430: loop closed, keyframe 49 -> keyframe 35
+frame 433: loop closed, keyframe 50 -> keyframe 23
+frame 443: loop closed, keyframe 52 -> keyframe 25
+frame 463: loop closed, keyframe 53 -> keyframe 16
+frame 473: loop closed, keyframe 54 -> keyframe 5
+frame 501: loop closed, keyframe 55 -> keyframe 6
+frame 510: loop closed, keyframe 56 -> keyframe 5
+frame 519: loop closed, keyframe 57 -> keyframe 1
+frame 549: loop closed, keyframe 58 -> keyframe 16
+frame 560: loop closed, keyframe 59 -> keyframe 5
+frame 570: loop closed, keyframe 60 -> keyframe 5
+frame 583: loop closed, keyframe 61 -> keyframe 54
+frame 598: loop closed, keyframe 62 -> keyframe 7
+frame 608: loop closed, keyframe 63 -> keyframe 53
+frame 618: loop closed, keyframe 64 -> keyframe 16
+frame 628: loop closed, keyframe 65 -> keyframe 52
+frame 658: loop closed, keyframe 66 -> keyframe 57
+frame 667: loop closed, keyframe 67 -> keyframe 58
+frame 675: loop closed, keyframe 68 -> keyframe 56
+frame 685: loop closed, keyframe 69 -> keyframe 60
+frame 715: loop closed, keyframe 70 -> keyframe 59
+frame 724: loop closed, keyframe 71 -> keyframe 58
+frame 754: loop closed, keyframe 72 -> keyframe 58
+frame 784: loop closed, keyframe 73 -> keyframe 58
+...
+frame 784: keyframe 73 (495 inliers, 8068 map points)
+final bundle adjustment: 15 iterations, reprojection RMS 1.15733 -> 0.8568 px
+792 frames, 74 keyframes, 8060 map points, 57 loops; results in "/tmp/claude-1000/s/065377488463/scratchpad/out_freiburg1_xyz"

@@ -50,6 +50,13 @@ class System {
   Frame candidate_frame_;
   TrackingResult candidate_tracking_;
   size_t candidate_entry_ = 0;  // its index in the trajectory
+
+  // Joint fallback state: the last tracked frame, its world-to-camera pose and the constant-velocity motion
+  // (Tcw_last Tcw_before^-1) that predicts the next pose. has_last_frame_ is false after a lost frame.
+  bool has_last_frame_ = false;
+  Frame last_frame_;
+  Pose last_Tcw_, velocity_;
+  long joint_frames_ = 0, joint_last_frame_ = 0, triangulated_total_ = 0;  // for the final log line
 };
 
 // Outputs: trajectory of every frame and of the keyframes (TUM format: timestamp tx ty tz qx qy qz qw, camera to

@@ -74,4 +74,9 @@ struct Camera {
 // d(Xc) / d(xi) for Xc = R X + t under the left perturbation: [ I | -[Xc]x ].
 Eigen::Matrix<double, 3, 6> PointJacobianLeftPerturbation(const Eigen::Vector3d &Xc);
 
+// Linear (DLT) triangulation of one point from two views (book chapter 7): Tcw1, Tcw2 are world-to-camera poses,
+// ray1, ray2 the normalised rays K^-1 [u v 1]^T of the point in each view. False if the solution is at infinity.
+bool TriangulatePoint(const Pose &Tcw1, const Eigen::Vector3d &ray1, const Pose &Tcw2, const Eigen::Vector3d &ray2,
+                      Eigen::Vector3d &X_w);
+
 }  // namespace slam

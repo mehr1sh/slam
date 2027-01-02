@@ -1,0 +1,13 @@
+# rgbd_slam fr3_long_office_household (v2b): first 3 lines, every LOST / relocalisation / loop line, last 4 lines; exit=0 runtime_s=1143
+frame 0: keyframe 0 (world origin)
+frame 30: keyframe 1 (605 inliers, 592 map points)
+frame 51: keyframe 2 (627 inliers, 799 map points)
+...
+frame 2080: loop closed, keyframe 183 -> keyframe 6
+frame 2104: loop closed, keyframe 185 -> keyframe 174
+frame 2184: loop closed, keyframe 194 -> keyframe 20
+...
+frame 2487: keyframe 215 (536 inliers, 34828 map points)
+tracking: 2487 frames tracked, mean 469 reference-keyframe inliers and 67 local-map inliers per frame
+final bundle adjustment: 5 iterations, reprojection RMS 0.917649 -> 0.856525 px
+2488 frames, 216 keyframes, 34822 map points, 3 loops; results in "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/tum_final_v2b/fr3_long_office_household"
