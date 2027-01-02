@@ -186,4 +186,22 @@ Eigen::Matrix<double, 3, 6> PointJacobianLeftPerturbation(const Eigen::Vector3d 
   return J;
 }
 
+bool TriangulatePoint(const Pose &Tcw1, const Eigen::Vector3d &ray1, const Pose &Tcw2, const Eigen::Vector3d &ray2,
+                      Eigen::Vector3d &X_w) {
+  // Each view gives x (P_3 X) - P_1 X = 0 and y (P_3 X) - P_2 X = 0 with P = [R | t]; X = smallest singular vector.
+  Eigen::Matrix4d A;
+  const Pose *T[2] = {&Tcw1, &Tcw2};
+  const Eigen::Vector3d *ray[2] = {&ray1, &ray2};
+  for (int v = 0; v < 2; ++v) {
+    Eigen::Matrix<double, 3, 4> P;
+    P << T[v]->R, T[v]->t;
+    A.row(2 * v) = ray[v]->x() * P.row(2) - P.row(0);
+    A.row(2 * v + 1) = ray[v]->y() * P.row(2) - P.row(1);
+  }
+  const Eigen::Vector4d X = Eigen::JacobiSVD<Eigen::Matrix4d>(A, Eigen::ComputeFullV).matrixV().col(3);
+  if (!(std::abs(X(3)) > 1e-12)) return false;
+  X_w = X.head<3>() / X(3);
+  return X_w.allFinite();
+}
+
 }  // namespace slam

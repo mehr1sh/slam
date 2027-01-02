@@ -1,0 +1,25 @@
+# rgbd_slam log (first 3 and last 3 lines, plus every LOST / relocalisation / loop line); exit code 0, 1019 s
+frame 0: keyframe 0 (world origin)
+frame 30: keyframe 1 (605 inliers, 592 map points)
+frame 51: keyframe 2 (627 inliers, 800 map points)
+...
+frame 475: loop closed, keyframe 46 -> keyframe 38
+frame 957: loop closed, keyframe 86 -> keyframe 79
+frame 2068: loop closed, keyframe 184 -> keyframe 175
+frame 2091: loop closed, keyframe 186 -> keyframe 5
+frame 2105: loop closed, keyframe 187 -> keyframe 172
+frame 2120: loop closed, keyframe 188 -> keyframe 14
+frame 2150: loop closed, keyframe 191 -> keyframe 9
+frame 2175: loop closed, keyframe 195 -> keyframe 12
+frame 2201: loop closed, keyframe 198 -> keyframe 15
+frame 2300: loop closed, keyframe 204 -> keyframe 17
+frame 2378: loop closed, keyframe 208 -> keyframe 196
+frame 2403: loop closed, keyframe 211 -> keyframe 188
+frame 2428: loop closed, keyframe 213 -> keyframe 193
+frame 2447: loop closed, keyframe 214 -> keyframe 175
+frame 2457: loop closed, keyframe 215 -> keyframe 3
+frame 2470: loop closed, keyframe 216 -> keyframe 190
+...
+frame 2470: keyframe 216 (466 inliers, 37695 map points)
+final bundle adjustment: 9 iterations, reprojection RMS 0.888762 -> 0.808248 px
+2488 frames, 217 keyframes, 37689 map points, 16 loops; results in "out"

@@ -1,0 +1,14 @@
+# rgbd_slam fr1_desk (v2b): first 3 lines, every LOST / relocalisation / loop line, last 4 lines; exit=0 runtime_s=335
+frame 0: keyframe 0 (world origin)
+frame 9: keyframe 1 (180 inliers, 149 map points)
+frame 15: keyframe 2 (112 inliers, 212 map points)
+...
+frame 158: LOST (too few inliers)
+frame 166: LOST (PnP failed: poorly constrained pose)
+frame 308: loop closed, keyframe 56 -> keyframe 24
+frame 523: loop closed, keyframe 95 -> keyframe 14
+...
+frame 566: keyframe 97 (264 inliers, 9185 map points)
+tracking: 570 frames tracked, mean 292 reference-keyframe inliers and 30 local-map inliers per frame
+final bundle adjustment: 6 iterations, reprojection RMS 1.17733 -> 0.927885 px
+573 frames, 98 keyframes, 9177 map points, 2 loops; results in "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/tum_final_v2b/fr1_desk"

@@ -249,6 +249,88 @@ void TestLocalMapTracking() {
   Check(PoseError(tracking.T_cur_ref, truth) < 0.1 * before, "local map: pose refined on the combined matches");
 }
 
+// Synthetic matches for EstimatePoseJoint: `near` points with depth (3D-2D) and `far` depth-less points (2D-2D).
+void JointMatches(const Pose &truth, int near, int far, std::vector<Eigen::Vector3d> &X, std::vector<Eigen::Vector2d> &uv,
+                  std::vector<Eigen::Vector3d> &rays, std::vector<Eigen::Vector2d> &uv_rays) {
+  const Camera camera = TestCamera();
+  std::mt19937 rng(21);
+  std::uniform_real_distribution<double> lateral(-0.5, 0.5), near_z(1.0, 2.0), far_z(6.0, 20.0);
+  for (int k = 0; k < near + far; ++k) {
+    const double z = k < near ? near_z(rng) : far_z(rng);
+    const Eigen::Vector3d P(lateral(rng) * z, lateral(rng) * z * 0.7, z);
+    const Eigen::Vector2d pixel = camera.Project(truth.R * P + truth.t);
+    if (k < near) X.push_back(P), uv.push_back(pixel);
+    else rays.push_back(P / z), uv_rays.push_back(pixel);
+  }
+}
+
+void TestJointPose() {
+  // 4 depth points and 60 depth-less far points under rotation + translation (PnP alone needs >= 6 points).
+  const Camera camera = TestCamera();
+  const Pose truth = MakePose(0.02, -0.06, 0.01, 0.08, -0.01, 0.15);
+  std::vector<Eigen::Vector3d> X, rays;
+  std::vector<Eigen::Vector2d> uv, uv_rays;
+  JointMatches(truth, 4, 60, X, uv, rays, uv_rays);
+  const JointResult joint = EstimatePoseJoint(X, uv, rays, uv_rays, camera, PnPParams{}, Pose{});
+  Check(joint.ok && !joint.translation_from_prior && joint.num_inliers_3d == 4 && joint.num_inliers_bearing == 60,
+        "joint pose: 4 depth + 60 depth-less matches, all inliers");
+  Check(PoseError(joint.T, truth) < 1e-6, "joint pose: exact pose from 4 depth points + bearings");
+
+  // Pure rotation, no depth at all: t = 0 must not make the bearing terms singular.
+  const Pose spin = MakePose(0.03, 0.08, -0.02, 0, 0, 0);
+  X.clear(), uv.clear(), rays.clear(), uv_rays.clear();
+  JointMatches(spin, 0, 60, X, uv, rays, uv_rays);
+  const JointResult rotation = EstimatePoseJoint(X, uv, rays, uv_rays, camera, PnPParams{}, Pose{});
+  Check(rotation.ok && rotation.translation_from_prior && IsFinite(rotation.T) &&
+            RotationAngleDeg(rotation.T.R.transpose() * spin.R) < 1e-6 && rotation.T.t.norm() == 0,
+        "joint pose: pure rotation from 60 bearings, no depth, finite");
+}
+
+void TestTriangulation() {
+  // Keyframes 0.3 m apart; the second has no sensor depth. 60 points at 2-6 m triangulate; 20 points at 30 m
+  // (parallax ~0.6 deg) and 10 points whose second-view pixel is 4 px off the epipolar line are rejected.
+  const Camera camera = TestCamera();
+  const Pose Twc[2] = {Pose{}, MakePose(0, 0.02, 0, 0.3, 0, 0)};
+  std::mt19937 rng(11);
+  std::uniform_real_distribution<double> lateral(-0.5, 0.5), depth(2.0, 6.0);
+  std::vector<Eigen::Vector3d> points;
+  for (int i = 0; i < 90; ++i) {
+    const double z = i < 60 || i >= 80 ? depth(rng) : 30.0;
+    points.emplace_back(lateral(rng) * z / 2, lateral(rng) * z / 2, z);
+  }
+  std::vector<Descriptor> descriptors(points.size());
+  for (Descriptor &d : descriptors)
+    for (int w = 0; w < 4; ++w) d.bits[w] = (uint64_t(rng()) << 32) | rng();
+  Map map;
+  for (int v = 0; v < 2; ++v) {
+    Frame frame;
+    for (size_t i = 0; i < points.size(); ++i) {
+      const Eigen::Vector3d Xc = Inverse(Twc[v]).R * points[i] + Inverse(Twc[v]).t;
+      Eigen::Vector2d pixel = camera.Project(Xc);
+      if (v == 1 && i >= 80) pixel.y() += 4.0;  // off the epipolar line (the baseline is along x)
+      frame.keypoints.push_back({float(pixel.x()), float(pixel.y()), 0, 0});
+      frame.descriptors.push_back(descriptors[i]);
+      frame.depth.push_back(v == 0 ? Xc.z() : 0.0);
+    }
+    map.AddKeyFrame(frame, Twc[v]);
+  }
+  const Eigen::Vector3d X1 = Inverse(Twc[1]).R * points[7] + Inverse(Twc[1]).t;
+  Eigen::Vector3d X;
+  Check(TriangulatePoint(Pose{}, points[7] / points[7].z(), Inverse(Twc[1]), X1 / X1.z(), X) &&
+            (X - points[7]).norm() < 1e-9,
+        "triangulation: DLT recovers the point");
+  const int created = TriangulateKeyFramePoints(map, 1, camera, Config());
+  int correct = 0, rejected_kept = 0;
+  for (size_t i = 0; i < points.size(); ++i) {
+    const int point = map.keyframes[1].map_point[i];
+    if (point < 0) continue;
+    if (i >= 60) ++rejected_kept;
+    else correct += (map.map_points[point].position - points[i]).norm() < 1e-3;
+  }
+  Check(created >= 55 && correct == created && rejected_kept == 0,
+        "triangulation: valid points created; low-parallax and off-epipolar points rejected");
+}
+
 int main() {
   TestLieGroups();
   TestPnP();
@@ -257,6 +339,8 @@ int main() {
   TestFeatures();
   TestMapPointFusion();
   TestLocalMapTracking();
+  TestJointPose();
+  TestTriangulation();
   std::printf("%d failure(s)\n", failures);
   return failures == 0 ? 0 : 1;
 }

@@ -1,0 +1,15 @@
+# rgbd_slam fr1_room (v3): first 3 lines, every LOST / relocalisation / loop line, last 4 lines; exit=0 runtime_s=632
+frame 0: keyframe 0 (world origin)
+frame 9: tracking weak (47 inliers); promoting frame 8 to a keyframe
+frame 8: keyframe 1 (93 inliers, 83 map points)
+...
+frame 999: loop closed, keyframe 158 -> keyframe 4
+frame 1062: loop closed, keyframe 170 -> keyframe 20
+frame 1131: loop closed, keyframe 181 -> keyframe 29
+frame 1201: loop closed, keyframe 195 -> keyframe 41
+frame 1212: loop closed, keyframe 198 -> keyframe 42
+...
+frame 1348: keyframe 213 (196 inliers, 17153 map points)
+tracking: 1351 frames tracked, mean 226 reference-keyframe inliers and 52 local-map inliers per frame
+final bundle adjustment: 15 iterations, reprojection RMS 1.56459 -> 0.962967 px
+1352 frames, 214 keyframes, 17138 map points, 5 loops; results in "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/tum_final_v3/fr1_room"

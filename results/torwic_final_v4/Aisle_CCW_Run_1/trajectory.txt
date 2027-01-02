@@ -1,0 +1,2 @@
+# timestamp tx ty tz qx qy qz qw (camera to world; lost frames are omitted)
+4.898806 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 0.000000000 1.000000000

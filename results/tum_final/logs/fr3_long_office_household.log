@@ -1,0 +1,42 @@
+# rgbd_slam log (first 3 and last 3 lines, plus every LOST / relocalisation / loop line); exit code 0, 988 s
+frame 0: keyframe 0 (world origin)
+frame 30: keyframe 1 (152 inliers, 152 map points)
+frame 51: keyframe 2 (230 inliers, 274 map points)
+...
+frame 950: loop closed, keyframe 84 -> keyframe 78
+frame 2067: loop closed, keyframe 182 -> keyframe 175
+frame 2080: loop closed, keyframe 183 -> keyframe 176
+frame 2089: loop closed, keyframe 184 -> keyframe 5
+frame 2103: loop closed, keyframe 185 -> keyframe 5
+frame 2117: loop closed, keyframe 186 -> keyframe 5
+frame 2126: loop closed, keyframe 187 -> keyframe 5
+frame 2134: loop closed, keyframe 188 -> keyframe 5
+frame 2146: loop closed, keyframe 189 -> keyframe 5
+frame 2154: loop closed, keyframe 190 -> keyframe 6
+frame 2159: loop closed, keyframe 191 -> keyframe 7
+frame 2166: loop closed, keyframe 192 -> keyframe 8
+frame 2175: loop closed, keyframe 193 -> keyframe 12
+frame 2185: loop closed, keyframe 194 -> keyframe 13
+frame 2193: loop closed, keyframe 195 -> keyframe 13
+frame 2201: loop closed, keyframe 196 -> keyframe 14
+frame 2208: loop closed, keyframe 197 -> keyframe 15
+frame 2216: loop closed, keyframe 198 -> keyframe 15
+frame 2257: loop closed, keyframe 200 -> keyframe 16
+frame 2287: loop closed, keyframe 201 -> keyframe 17
+frame 2301: loop closed, keyframe 202 -> keyframe 18
+frame 2331: loop closed, keyframe 203 -> keyframe 15
+frame 2351: loop closed, keyframe 204 -> keyframe 16
+frame 2364: loop closed, keyframe 205 -> keyframe 14
+frame 2377: loop closed, keyframe 206 -> keyframe 14
+frame 2386: loop closed, keyframe 207 -> keyframe 13
+frame 2393: loop closed, keyframe 208 -> keyframe 13
+frame 2402: loop closed, keyframe 209 -> keyframe 14
+frame 2415: loop closed, keyframe 210 -> keyframe 185
+frame 2427: loop closed, keyframe 211 -> keyframe 185
+frame 2445: loop closed, keyframe 212 -> keyframe 185
+frame 2456: loop closed, keyframe 213 -> keyframe 185
+frame 2469: loop closed, keyframe 214 -> keyframe 185
+...
+frame 2469: keyframe 214 (335 inliers, 26469 map points)
+final bundle adjustment: 15 iterations, reprojection RMS 0.925262 -> 0.813503 px
+2488 frames, 215 keyframes, 26466 map points, 33 loops; results in "/tmp/claude-1000/s/065377488463/scratchpad/out_freiburg3_long_office_household"

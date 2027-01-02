@@ -241,6 +241,15 @@ BundleAdjustmentReport BundleAdjustment(Map &map, const std::vector<int> &window
                                         const Config &config) {
   BundleAdjustmentReport report;
   Problem P = BuildProblem(map, window, config);
+  // A keyframe is moved only if its observations in the problem constrain its pose (the PnP uncertainty test).
+  // Others, e.g. keyframes tracked by the joint fallback with few or only distant map points, keep their tracked
+  // pose: the 2D-2D constraints that fixed it are not part of bundle adjustment.
+  std::vector<std::vector<Eigen::Vector3d>> seen(P.cameras.size());
+  for (const Residual &r : P.residuals) seen[r.camera].push_back(P.points[r.point].position);
+  P.num_free = 0;
+  for (size_t i = 0; i < P.cameras.size(); ++i)
+    if (P.cameras[i].variable >= 0)
+      P.cameras[i].variable = PoseWellConstrained(seen[i], P.cameras[i].Tcw, camera, config.pnp) ? P.num_free++ : -1;
   double cost, squared_px;
   if (P.points.empty() || !TotalCost(P, camera, config, cost, squared_px)) return report;
   report.ran = true;

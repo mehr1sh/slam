@@ -1,0 +1,10 @@
+# rgbd_slam TorWIC Aisle_CCW_Run_1 (v5): first 3 lines, every LOST / relocalisation / loop line, last 4 lines; exit=0 runtime_s=1322
+frame 0: keyframe 0 (world origin)
+frame 30: keyframe 1 (1213 inliers, 6 map points)
+frame 32: keyframe 2 (537 inliers, 6 map points)
+...
+...
+frame 1064: keyframe 466 (489 inliers, 14310 map points)
+tracking: 1065 frames tracked, mean 289 reference-keyframe inliers and 26 local-map inliers per frame; joint fallback 454 frames (10 against the last frame); 9195 points triangulated
+final bundle adjustment: 15 iterations, reprojection RMS 0.837216 -> 0.836748 px
+1066 frames, 467 keyframes, 14310 map points, 0 loops; results in "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/torwic_final_v5/Aisle_CCW_Run_1"

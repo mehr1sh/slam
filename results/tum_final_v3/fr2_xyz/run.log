@@ -1,0 +1,10 @@
+# rgbd_slam fr2_xyz (v3): first 3 lines, every LOST / relocalisation / loop line, last 4 lines; exit=0 runtime_s=1590
+frame 0: keyframe 0 (world origin)
+frame 30: keyframe 1 (229 inliers, 222 map points)
+frame 60: keyframe 2 (173 inliers, 309 map points)
+...
+...
+frame 3614: keyframe 122 (633 inliers, 11888 map points)
+tracking: 3614 frames tracked, mean 399 reference-keyframe inliers and 226 local-map inliers per frame
+final bundle adjustment: 3 iterations, reprojection RMS 0.969469 -> 0.968939 px
+3615 frames, 123 keyframes, 11888 map points, 0 loops; results in "/home/mehirizz/IIITH/RRC/slam/integration-teammate/results/tum_final_v3/fr2_xyz"

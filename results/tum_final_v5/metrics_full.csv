@@ -1,0 +1,6 @@
+sequence,coverage_pct,poses,ate_mm,rpe1s_trans_mm,rpe1s_rot_deg,loops,keyframes,pre_final_ba_rms_px,joint_frames,triangulated,exit,finite,v2_ate_mm,v2_coverage_pct,v2_loops,v2_pre_final_ba_rms_px
+fr1_xyz,100.00,792,13.35,22.65,1.032,2,73,1.055,0,0,0,True,13.35,100.00,2,1.055
+fr1_desk,100.00,573,24.88,31.00,1.728,0,97,1.019,2,0,0,True,24.84,99.65,0,1.019
+fr1_room,100.00,1352,51.63,42.21,2.017,6,213,2.088,0,0,0,True,51.63,100.00,6,2.088
+fr2_xyz,100.00,3615,10.20,4.46,0.329,0,122,0.962,0,0,0,True,10.20,100.00,0,0.962
+fr3_long_office_household,100.00,2488,21.19,11.79,0.495,1,218,0.967,0,0,0,True,21.19,100.00,1,0.967

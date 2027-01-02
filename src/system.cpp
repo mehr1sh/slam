@@ -21,8 +21,15 @@ void System::AddTrajectoryEntry(const Frame &frame, int reference, const Pose &T
 void System::ProcessFrame(int index, double timestamp, const PngImage &rgb, const PngImage &depth) {
   const Frame frame = MakeFrame(index, timestamp, rgb, depth, camera_, config_);
 
-  // The first frame becomes keyframe 0 and defines the world frame.
+  // The first frame with at least 5 keypoints with depth and 100 keypoints becomes keyframe 0 and defines the world
+  // frame; earlier frames are lost (they cannot anchor a metric map).
   if (map_.keyframes.empty()) {
+    if (std::count_if(frame.depth.begin(), frame.depth.end(), [](double z) { return z > 0; }) < 5 ||
+        frame.keypoints.size() < 100) {
+      map_.trajectory.push_back({index, timestamp, -1, Pose{}, TrackingState::kLost});
+      log_ << "frame " << index << ": LOST (too few keypoints with depth for keyframe 0)\n";
+      return;
+    }
     reference_keyframe_ = map_.AddKeyFrame(frame, Pose{});
     loop_closer_.AddKeyFrame(map_.keyframes[reference_keyframe_]);
     keyframe_inliers_.push_back(0);
@@ -49,10 +56,26 @@ void System::ProcessFrame(int index, double timestamp, const PngImage &rgb, cons
     if (retry.ok || !tracking.ok) tracking = retry;
   }
 
+  // 3D-2D tracking failed: joint 3D-2D + 2D-2D fallback against the reference keyframe, then the last tracked frame.
+  if (!tracking.ok) {
+    const KeyFrame &ref = map_.keyframes[reference_keyframe_];
+    const Pose Tcw_prior = Compose(velocity_, last_Tcw_);
+    TrackingResult joint = TrackJoint(map_, ref.frame, &ref.map_point, ref.Twc, reference_keyframe_, frame, Tcw_prior,
+                                      camera_, config_);
+    if (!joint.ok && has_last_frame_) {
+      joint = TrackJoint(map_, last_frame_, nullptr, Inverse(last_Tcw_), reference_keyframe_, frame, Tcw_prior,
+                         camera_, config_);
+      joint_last_frame_ += joint.ok;
+    }
+    if (joint.ok) tracking = joint, ++joint_frames_;
+  }
+
   // Lost: try to relocalise against all keyframes; otherwise hold the last pose.
   if (!tracking.ok) {
     lost_ = true;
     has_candidate_ = false;
+    has_last_frame_ = false;
+    velocity_ = Pose{};
     if (const std::optional<VerifiedLoop> found = loop_closer_.Relocalise(map_, frame, camera_)) {
       lost_ = false;
       reference_keyframe_ = found->candidate;
@@ -71,11 +94,16 @@ void System::ProcessFrame(int index, double timestamp, const PngImage &rgb, cons
   ++tracked_frames_;
   reference_inliers_total_ += tracking.inliers;
   local_map_inliers_total_ += long(tracking.local_map_matches.size());
+  const Pose Tcw = Compose(tracking.T_cur_ref, Inverse(map_.keyframes[tracking.reference_keyframe].Twc));
+  velocity_ = has_last_frame_ ? Compose(Tcw, Inverse(last_Tcw_)) : Pose{};
+  last_Tcw_ = Tcw;
+  last_frame_ = frame;
+  has_last_frame_ = true;
   ++frames_since_keyframe_;
   const Pose T_ref_cur = Inverse(tracking.T_cur_ref);
   if (!NeedNewKeyFrame(tracking, keyframe_inliers_[tracking.reference_keyframe], frames_since_keyframe_, config_)) {
     AddTrajectoryEntry(frame, tracking.reference_keyframe, T_ref_cur, TrackingState::kTracked);
-    if (GoodEnoughForKeyFrame(tracking, config_)) {
+    if (GoodEnoughForKeyFrame(tracking, config_) && !tracking.joint) {
       has_candidate_ = true;
       candidate_frame_ = frame;
       candidate_tracking_ = tracking;
@@ -111,6 +139,8 @@ int System::CreateKeyFrame(const Frame &frame, const TrackingResult &tracking) {
   }
   // Local-map matches extend the tracks of older map points into the new keyframe.
   for (const auto &[point, keypoint] : tracking.local_map_matches) map_.AddObservation(point, id, keypoint);
+  // Depth-starved keyframes: map points for depth-less keypoints by triangulation with earlier keyframes.
+  triangulated_total_ += TriangulateKeyFramePoints(map_, id, camera_, config_);
   loop_closer_.AddKeyFrame(map_.keyframes[id]);
   keyframe_inliers_.push_back(tracking.inliers);
 
@@ -144,7 +174,8 @@ void System::Finish() {
   const BundleAdjustmentReport report = BundleAdjustment(map_, all, camera_, config_);
   log_ << "tracking: " << tracked_frames_ << " frames tracked, mean " << reference_inliers_total_ / std::max(1L, tracked_frames_)
        << " reference-keyframe inliers and " << local_map_inliers_total_ / std::max(1L, tracked_frames_)
-       << " local-map inliers per frame\n";
+       << " local-map inliers per frame; joint fallback " << joint_frames_ << " frames (" << joint_last_frame_
+       << " against the last frame); " << triangulated_total_ << " points triangulated\n";
   log_ << "final bundle adjustment: " << report.iterations << " iterations, reprojection RMS "
        << report.initial_rms_px << " -> " << report.final_rms_px << " px\n";
 }
