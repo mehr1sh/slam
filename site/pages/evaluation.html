@@ -9,8 +9,8 @@
 <main class="wrap">
   <div class="page-head">
     <h1>Evaluation</h1>
-    <p class="lede">Our System on five indoor TUM RGB-D sequences and four TorWIC warehouse loops, compared with a local
-      ORB-SLAM3 run and an archived offline COLMAP reconstruction, plus a component ablation. Every number comes from
+    <p class="lede">Our System on five indoor TUM RGB-D sequences and four TorWIC warehouse loops, compared with local
+      ORB-SLAM3 runs (median of five) and an archived offline COLMAP reconstruction, plus a component ablation. Every number comes from
       trajectory files evaluated with the same scripts.</p>
   </div>
 
@@ -26,8 +26,9 @@
       <li><strong>RPE 1&nbsp;s</strong>: RMSE of the relative translation error over pose pairs 1&nbsp;s apart (pair accepted
         within 50&nbsp;ms of 1&nbsp;s). No alignment is needed; for COLMAP the translations are scaled by its Sim(3) factor.</li>
       <li><strong>Coverage</strong>: estimated poses divided by input frames.</li>
-      <li><strong>Runs.</strong> Every number is a single run. Our System is deterministic (fixed RANSAC seed), so a rerun
-        reproduces it. ORB-SLAM3 is multi-threaded and varies between runs (25&nbsp;mm, 1.3%, on a repeated warehouse run).</li>
+      <li><strong>Runs.</strong> Our System is deterministic (fixed RANSAC seed), so one run reproduces it. ORB-SLAM3 is
+        multi-threaded and varies between runs, so it was run five times per sequence with an identical setup; the table
+        reports the median of the five runs for each metric.</li>
       <li><strong>Ground truth</strong> is read only by the offline evaluator, never by the estimator or the associations.
         All sequences use one configuration; the only dataset-specific input is the camera calibration file.</li>
     </ul>
@@ -36,7 +37,7 @@
   <h2 id="benchmark">Benchmark: all nine sequences</h2>
   <div class="table-wrap"><table>
     <thead>
-      <tr><th></th><th colspan="3">Our System</th><th colspan="3">ORB-SLAM3 (local run)</th><th colspan="3">COLMAP (archived offline run)</th></tr>
+      <tr><th></th><th colspan="3">Our System</th><th colspan="3">ORB-SLAM3 (median of 5)</th><th colspan="3">COLMAP (archived offline run)</th></tr>
       <tr><th>Sequence</th>
         <th class="num">ATE</th><th class="num">RPE 1 s</th><th class="num">Coverage</th>
         <th class="num">ATE</th><th class="num">RPE 1 s</th><th class="num">Coverage</th>
@@ -44,28 +45,34 @@
     </thead>
     <tbody>
       <tr><td colspan="10"><strong>Indoor rooms (TUM RGB-D), mm</strong></td></tr>
-      <tr><td>fr1_xyz</td><td class="num">13.3</td><td class="num">22.7</td><td class="num">100%</td><td class="num">10.1</td><td class="num">17.1</td><td class="num">100%</td><td class="num"><strong>9.1</strong></td><td class="num">15.2</td><td class="num">100%</td></tr>
-      <tr><td>fr1_desk</td><td class="num">24.9</td><td class="num">31.0</td><td class="num">100%</td><td class="num">17.7</td><td class="num">25.0</td><td class="num">100%</td><td class="num"><strong>14.4</strong></td><td class="num">20.4</td><td class="num">100%</td></tr>
-      <tr><td>fr1_room</td><td class="num"><strong>51.6</strong></td><td class="num">42.2</td><td class="num">100%</td><td class="num">64.5</td><td class="num">49.2</td><td class="num">100%</td><td class="num"><em>17.8</em></td><td class="num"><em>28.2</em></td><td class="num"><em>35.1%</em></td></tr>
-      <tr><td>fr2_xyz</td><td class="num">10.2</td><td class="num">4.5</td><td class="num">100%</td><td class="num">4.1</td><td class="num">3.6</td><td class="num">100%</td><td class="num"><strong>2.7</strong></td><td class="num">3.0</td><td class="num">100%</td></tr>
-      <tr><td>fr3_long_office_household</td><td class="num">21.2</td><td class="num">11.8</td><td class="num">100%</td><td class="num"><strong>10.0</strong></td><td class="num">8.4</td><td class="num">100%</td><td class="num">30.4</td><td class="num">9.2</td><td class="num">100%</td></tr>
+      <tr><td>fr1_xyz</td><td class="num">13.3</td><td class="num">22.7</td><td class="num">100%</td><td class="num">10.6</td><td class="num">17.6</td><td class="num">100%</td><td class="num"><strong>9.1</strong></td><td class="num">15.2</td><td class="num">100%</td></tr>
+      <tr><td>fr1_desk</td><td class="num">24.9</td><td class="num">31.0</td><td class="num">100%</td><td class="num">18.0</td><td class="num">24.6</td><td class="num">100%</td><td class="num"><strong>14.4</strong></td><td class="num">20.4</td><td class="num">100%</td></tr>
+      <tr><td>fr1_room</td><td class="num"><strong>51.6</strong></td><td class="num">42.2</td><td class="num">100%</td><td class="num">68.5</td><td class="num">50.7</td><td class="num">100%</td><td class="num"><em>17.8</em></td><td class="num"><em>28.2</em></td><td class="num"><em>35.1%</em></td></tr>
+      <tr><td>fr2_xyz</td><td class="num">10.2</td><td class="num">4.5</td><td class="num">100%</td><td class="num">3.9</td><td class="num">3.5</td><td class="num">100%</td><td class="num"><strong>2.7</strong></td><td class="num">3.0</td><td class="num">100%</td></tr>
+      <tr><td>fr3_long_office_household</td><td class="num">21.2</td><td class="num">11.8</td><td class="num">100%</td><td class="num"><strong>9.4</strong></td><td class="num">8.2</td><td class="num">100%</td><td class="num">30.4</td><td class="num">9.2</td><td class="num">100%</td></tr>
       <tr><td colspan="10"><strong>Warehouse aisle loops (TorWIC, right camera only), ATE in m, RPE in mm</strong></td></tr>
-      <tr><td>Aisle_CCW_Run_1</td><td class="num">5.06</td><td class="num">349</td><td class="num">100%</td><td class="num">1.94</td><td class="num">47</td><td class="num">90.9%</td><td class="num"><strong>0.66</strong></td><td class="num">39</td><td class="num">100%</td></tr>
-      <tr><td>Aisle_CCW_Run_2</td><td class="num">3.54</td><td class="num">470</td><td class="num">99.8%</td><td class="num"><strong>1.22</strong></td><td class="num">45</td><td class="num">86.0%</td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
-      <tr><td>Aisle_CW_Run_1</td><td class="num"><strong>0.74</strong></td><td class="num">81</td><td class="num">99.9%</td><td class="num">0.86</td><td class="num">52</td><td class="num">86.1%</td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
-      <tr><td>Aisle_CW_Run_2</td><td class="num">2.46</td><td class="num">313</td><td class="num">100%</td><td class="num"><em>0.25</em></td><td class="num"><em>45</em></td><td class="num"><em>43.9%</em></td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
+      <tr><td>Aisle_CCW_Run_1</td><td class="num">5.06</td><td class="num">349</td><td class="num">100%</td><td class="num"><em>0.33</em></td><td class="num"><em>45</em></td><td class="num"><em>45.2%</em></td><td class="num"><strong>0.66</strong></td><td class="num">39</td><td class="num">100%</td></tr>
+      <tr><td>Aisle_CCW_Run_2</td><td class="num">3.54</td><td class="num">470</td><td class="num">99.8%</td><td class="num"><em>0.31</em></td><td class="num"><em>44</em></td><td class="num"><em>46.4%</em></td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
+      <tr><td>Aisle_CW_Run_1</td><td class="num"><strong>0.74</strong></td><td class="num">81</td><td class="num">99.9%</td><td class="num">0.85</td><td class="num">52</td><td class="num">89.9%</td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
+      <tr><td>Aisle_CW_Run_2</td><td class="num">2.46</td><td class="num">313</td><td class="num">100%</td><td class="num"><em>0.24</em></td><td class="num"><em>49</em></td><td class="num"><em>49.5%</em></td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
     </tbody>
   </table></div>
   <div class="prose small">
     <ul>
       <li><strong>Bold</strong>: lowest ATE in the row among runs covering at least 80% of the sequence. Runs below 50%
-        coverage are fragments: shown in italics and excluded. No entry is bold on Aisle_CW_Run_2, where only one run
-        qualifies.</li>
+        coverage are fragments: shown in italics and excluded. No entry is bold on Aisle_CCW_Run_2 and Aisle_CW_Run_2,
+        where only Our System covers at least 80%.</li>
       <li>Our System and ORB-SLAM3 are aligned with SE(3); COLMAP with Sim(3), so its ATE measures trajectory shape, not
         metric scale.</li>
-      <li>ORB-SLAM3 was built from source (v1.0) and run once per sequence with its stock RGB-D settings (the TorWIC file
-        changes only the camera parameters). On TorWIC it breaks each run into 3–10 maps; the table reports its largest
-        map, which leaves out the hardest segments.</li>
+      <li>ORB-SLAM3 was built from source (v1.0) and run five times per sequence with its stock RGB-D settings (the
+        TorWIC file changes only the camera parameters), one or two runs at a time. Each metric is the median of the five
+        runs. Five-run ATE ranges: fr1_xyz 10.2–10.8, fr1_desk 17.3–18.6, fr1_room 61.0–94.2, fr2_xyz 3.8–4.0,
+        fr3_long_office_household 9.1–11.3&nbsp;mm; Aisle_CCW_Run_1 0.33–1.74, Aisle_CCW_Run_2 0.28–1.40, Aisle_CW_Run_1
+        0.82–0.86, Aisle_CW_Run_2 0.23–2.54&nbsp;m.</li>
+      <li>On TorWIC ORB-SLAM3 breaks each run into 3–16 maps; the table reports its largest map, which leaves out the
+        hardest segments. On three of the four runs the largest map falls into one of two modes: about 44–52% of the run
+        at 0.23–0.56&nbsp;m ATE, or 82–92% at 1.28–2.54&nbsp;m; the median run is in the first mode on all three. One
+        of 46 launched runs crashed inside ORB-SLAM3 (Aisle_CW_Run_2, no trajectory written) and was repeated.</li>
       <li>COLMAP is an archived offline reconstruction, re-evaluated with our evaluator. It exists for one of the four
         warehouse runs; on fr1_room it covers only 35% of frames (largest of 6 models).</li>
       <li>TUM protocol: <code>rgb.txt</code>/<code>depth.txt</code> associations, one-to-one within 20&nbsp;ms; estimate to ground
@@ -76,8 +83,8 @@
   <h2 id="tum">Indoor rooms (TUM RGB-D)</h2>
   <div class="prose">
     <p>Our System tracks 100% of frames on all five sequences, with a mean SE(3) ATE of 24.2&nbsp;mm. ORB-SLAM3 is more
-      accurate on four of the five (by 3–11&nbsp;mm); on fr1_room, a full loop around an office with fast motion, Our System is
-      more accurate (51.6 vs 64.5&nbsp;mm). COLMAP, which optimises all images jointly offline, is the most accurate where
+      accurate on four of the five (by 3–12&nbsp;mm); on fr1_room, a full loop around an office with fast motion, Our System is
+      more accurate (51.6&nbsp;mm against a median of 68.5&nbsp;mm; ORB-SLAM3's five runs range from 61.0 to 94.2&nbsp;mm). COLMAP, which optimises all images jointly offline, is the most accurate where
       it reconstructs the full sequence.</p>
   </div>
   <div data-figure="tum-trajectories"></div>
@@ -130,9 +137,10 @@
     <p>With the fallback tracker (see <a href="architecture.html#warehouse">architecture</a>), Our System tracks
       99.8–100% of every run without re-initialisation. Metric scale comes from the floor depth: the fitted Sim(3) scale is
       0.995–1.036. Accuracy is uneven. On Aisle_CW_Run_1 Our System is more accurate than ORB-SLAM3's largest map
-      (0.74&nbsp;m at 99.9% coverage vs 0.86&nbsp;m at 86.1%); on the other three runs its error is 2.5–5.1&nbsp;m over an
-      80&nbsp;m loop, because no loop closure fires and frame-to-frame translation is noisy on frames with few floor-depth
-      points.</p>
+      (0.74&nbsp;m at 99.9% coverage against a median of 0.85&nbsp;m at 89.9%; 0.82–0.86&nbsp;m over five runs). On the
+      other three runs its error is 2.5–5.1&nbsp;m over an 80&nbsp;m loop, because no loop closure fires and frame-to-frame
+      translation is noisy on frames with few floor-depth points. There ORB-SLAM3's largest map is far more accurate, but
+      in its median run it covers only 45–50% of the frames.</p>
   </div>
   <div data-figure="torwic-trajectories"></div>
   <div data-figure="warehouse-gaps"></div>

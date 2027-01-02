@@ -410,9 +410,6 @@
     },
     {
      "path": "src/loop_closer.cpp"
-    },
-    {
-     "path": "results/EOD_SUMMARY.md"
     }
    ]
   },
@@ -433,7 +430,7 @@
    ],
    "sources": [
     {
-     "path": "results/EOD_SUMMARY.md"
+     "path": "results/diagnostics_torwic_2d2d/"
     },
     {
      "path": "calibration/torwic_right.txt"
@@ -477,10 +474,10 @@
    "title": "Nine-sequence benchmark against ORB-SLAM3 and COLMAP",
    "kind": "infrastructure",
    "status": "completed",
-   "summary": "ORB-SLAM3 built and run locally on all nine sequences; archived COLMAP reconstructions re-evaluated; one evaluator for every method.",
+   "summary": "ORB-SLAM3 built and run locally five times on all nine sequences (median reported); archived COLMAP reconstructions re-evaluated; one evaluator for every method.",
    "objective": "Compare Our System with established systems under one protocol.",
    "results": [
-    "Our System is more accurate than ORB-SLAM3 on fr1_room and Aisle_CW_Run_1, and less accurate on the other seven (on Aisle_CW_Run_2 ORB-SLAM3's largest map covers only 43.9% of the run)."
+    "Our System is more accurate than ORB-SLAM3 on fr1_room and Aisle_CW_Run_1 and less accurate on four TUM sequences; on the other three warehouse runs ORB-SLAM3's median largest map is more accurate but covers only 45–50% of the run."
    ],
    "figures": [
     "tum-trajectories",
@@ -488,7 +485,11 @@
    ],
    "sources": [
     {
-     "path": "results/EOD_SUMMARY.md"
+     "path": "results/baselines/orbslam3/median_of_5_summary.csv",
+     "label": "ORB-SLAM3 median of 5 runs"
+    },
+    {
+     "path": "results/baselines/colmap_archived_metrics.csv"
     }
    ]
   }

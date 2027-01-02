@@ -1,10 +1,10 @@
 {
  "_comment": "Status labels: completed | planned. 'completed' requires a cited repository path as evidence. Planned items are proposals, not results.",
  "bottlenecks": [
-  "<strong>Warehouse translation noise.</strong> On frames with fewer than 6 floor-depth points the per-frame translation is weakly constrained: 1 s RPE on TorWIC is 81–470 mm, against 45–52 mm for ORB-SLAM3.",
+  "<strong>Warehouse translation noise.</strong> On frames with fewer than 6 floor-depth points the per-frame translation is weakly constrained: 1 s RPE on TorWIC is 81–470 mm, against 44–52 mm for ORB-SLAM3 (median of 5 runs).",
   "<strong>No loop closure in the aisles.</strong> No loop is detected on any warehouse run, so the open-loop error reaches 2.5–5.1 m ATE on 3 of 4 runs of an 80 m loop.",
-  "<strong>Runtime.</strong> 20–26 minutes per warehouse run (425–489 keyframes with local BA; six runs in parallel on 24 cores), against about 2.5 minutes for ORB-SLAM3.",
-  "<strong>Indoor gap.</strong> ORB-SLAM3 is 3–11 mm more accurate on four of the five TUM sequences.",
+  "<strong>Runtime.</strong> 20–26 minutes per warehouse run (425–489 keyframes with local BA; six runs in parallel on 24 cores), against about 2.3 minutes (134–183 s) for ORB-SLAM3.",
+  "<strong>Indoor gap.</strong> ORB-SLAM3 (median of 5 runs) is 3–12 mm more accurate on four of the five TUM sequences.",
   "<strong>COLMAP coverage.</strong> The offline reference exists for only one of the four warehouse runs."
  ],
  "groups": [
@@ -12,23 +12,107 @@
    "id": "done",
    "title": "What exists today",
    "items": [
-    {"what": "OpenCV-free, g2o-free estimator on Eigen and the C++ standard library, with its own PNG decoder", "status": "completed", "evidence": [{"path": "CMakeLists.txt"}, {"path": "src/png.cpp"}]},
-    {"what": "ORB-style features, PnP + RANSAC, LM on SE(3) with an uncertainty test", "status": "completed", "evidence": [{"path": "src/features.cpp"}, {"path": "src/pnp.cpp"}]},
-    {"what": "Keyframe map, local-map tracking, local and global bundle adjustment with depth residuals", "status": "completed", "evidence": [{"path": "src/frontend.cpp"}, {"path": "src/backend.cpp"}]},
-    {"what": "Place recognition, verified loop closure, pose graph, map-point fusion, relocalisation", "status": "completed", "evidence": [{"path": "src/loop_closer.cpp"}, {"path": "src/pose_graph.cpp"}]},
-    {"what": "Joint depth / bearing fallback, demand-driven triangulation and the BA uncertainty guard", "status": "completed", "evidence": [{"path": "src/pnp.cpp"}, {"path": "src/backend.cpp"}]},
-    {"what": "Nine-sequence benchmark against ORB-SLAM3 and COLMAP", "status": "completed", "evidence": [{"path": "results/EOD_SUMMARY.md"}]}
+    {
+     "what": "OpenCV-free, g2o-free estimator on Eigen and the C++ standard library, with its own PNG decoder",
+     "status": "completed",
+     "evidence": [
+      {
+       "path": "CMakeLists.txt"
+      },
+      {
+       "path": "src/png.cpp"
+      }
+     ]
+    },
+    {
+     "what": "ORB-style features, PnP + RANSAC, LM on SE(3) with an uncertainty test",
+     "status": "completed",
+     "evidence": [
+      {
+       "path": "src/features.cpp"
+      },
+      {
+       "path": "src/pnp.cpp"
+      }
+     ]
+    },
+    {
+     "what": "Keyframe map, local-map tracking, local and global bundle adjustment with depth residuals",
+     "status": "completed",
+     "evidence": [
+      {
+       "path": "src/frontend.cpp"
+      },
+      {
+       "path": "src/backend.cpp"
+      }
+     ]
+    },
+    {
+     "what": "Place recognition, verified loop closure, pose graph, map-point fusion, relocalisation",
+     "status": "completed",
+     "evidence": [
+      {
+       "path": "src/loop_closer.cpp"
+      },
+      {
+       "path": "src/pose_graph.cpp"
+      }
+     ]
+    },
+    {
+     "what": "Joint depth / bearing fallback, demand-driven triangulation and the BA uncertainty guard",
+     "status": "completed",
+     "evidence": [
+      {
+       "path": "src/pnp.cpp"
+      },
+      {
+       "path": "src/backend.cpp"
+      }
+     ]
+    },
+    {
+     "what": "Nine-sequence benchmark against ORB-SLAM3 and COLMAP",
+     "status": "completed",
+     "evidence": [
+      {
+       "path": "results/baselines/orbslam3/median_of_5_summary.csv",
+       "label": "ORB-SLAM3 median of 5 runs"
+      }
+     ]
+    }
    ]
   },
   {
    "id": "next",
    "title": "Next steps (proposals)",
    "items": [
-    {"what": "Multi-frame bearing and pooled floor-depth scale constraints in sliding-window BA", "status": "planned", "why": "Keep depth-less landmarks as inverse-depth points across keyframes and add a metric-scale term from floor depth over several frames, so that fallback keyframes are refined by their dominant constraints instead of being held fixed, and frames with fewer than 6 depth points no longer rely on the constant-velocity prior."},
-    {"what": "Motion-guided matching in a projection window", "status": "planned", "why": "Predict each keypoint's position from the motion model and match only inside a small window. This targets both the frame-to-frame translation noise (fewer wrong matches) and the runtime (no brute-force matching)."},
-    {"what": "Loop verification suited to the warehouse", "status": "planned", "why": "Aisle revisits are not detected today; repetitive shelving calls for a verification that tolerates sparse depth and similar-looking places."},
-    {"what": "Optional gyroscope rotation prior", "status": "planned", "why": "An IMU rotation prior would stabilise rotation through sharp turns. The current results use no IMU data; this would be an optional extension, evaluated separately."},
-    {"what": "Complete the COLMAP reconstructions for the remaining three warehouse runs", "status": "planned", "why": "Every warehouse run would then have an offline reference."}
+    {
+     "what": "Multi-frame bearing and pooled floor-depth scale constraints in sliding-window BA",
+     "status": "planned",
+     "why": "Keep depth-less landmarks as inverse-depth points across keyframes and add a metric-scale term from floor depth over several frames, so that fallback keyframes are refined by their dominant constraints instead of being held fixed, and frames with fewer than 6 depth points no longer rely on the constant-velocity prior."
+    },
+    {
+     "what": "Motion-guided matching in a projection window",
+     "status": "planned",
+     "why": "Predict each keypoint's position from the motion model and match only inside a small window. This targets both the frame-to-frame translation noise (fewer wrong matches) and the runtime (no brute-force matching)."
+    },
+    {
+     "what": "Loop verification suited to the warehouse",
+     "status": "planned",
+     "why": "Aisle revisits are not detected today; repetitive shelving calls for a verification that tolerates sparse depth and similar-looking places."
+    },
+    {
+     "what": "Optional gyroscope rotation prior",
+     "status": "planned",
+     "why": "An IMU rotation prior would stabilise rotation through sharp turns. The current results use no IMU data; this would be an optional extension, evaluated separately."
+    },
+    {
+     "what": "Complete the COLMAP reconstructions for the remaining three warehouse runs",
+     "status": "planned",
+     "why": "Every warehouse run would then have an offline reference."
+    }
    ]
   }
  ]

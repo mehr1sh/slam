@@ -1728,10 +1728,11 @@
    "hypothesis": "A from-scratch pipeline with local-map tracking, local BA and loop closure can track every TUM sequence completely, within tens of millimetres of ORB-SLAM3.",
    "method": "Run each method once per sequence. Associate RGB and depth one-to-one within 20 ms; match estimates to ground truth one-to-one within 20 ms; ATE after one global Horn/Umeyama alignment (SE(3) for RGB-D, Sim(3) for COLMAP); RPE over 1 s pairs.",
    "dataset": "TUM RGB-D fr1_xyz, fr1_desk, fr1_room, fr2_xyz, fr3_long_office_household.",
-   "config": "Our System: default configuration, per-camera calibration file with lens distortion. ORB-SLAM3 v1.0 RGB-D, built from source, stock TUM settings, run locally. COLMAP: archived offline monocular runs, re-evaluated.",
+   "config": "Our System: default configuration, per-camera calibration file with lens distortion. ORB-SLAM3 v1.0 RGB-D, built from source, stock TUM settings, run locally five times per sequence (median reported). COLMAP: archived offline monocular runs, re-evaluated.",
    "sources": [
     {
-     "path": "results/EOD_SUMMARY.md"
+     "path": "results/baselines/orbslam3/median_of_5_summary.csv",
+     "label": "ORB-SLAM3 median of 5 runs"
     },
     {
      "path": "calibration/tum_freiburg1.txt"
@@ -1739,7 +1740,7 @@
    ],
    "results": {
     "table": {
-     "caption": "SE(3) ATE in mm (COLMAP: Sim(3)); coverage in parentheses where below 100%. Bold: lowest ATE among runs covering at least 80% of frames.",
+     "caption": "SE(3) ATE in mm (COLMAP: Sim(3)); coverage in parentheses where below 100%. ORB-SLAM3: median of 5 runs, with the five-run range. Bold: lowest ATE among runs covering at least 80% of frames.",
      "columns": [
       "Sequence",
       "Our System",
@@ -1755,46 +1756,46 @@
       [
        "fr1_xyz",
        "13.3",
-       "10.1",
+       "10.6 (10.2–10.8)",
        "<strong>9.1</strong>"
       ],
       [
        "fr1_desk",
        "24.9",
-       "17.7",
+       "18.0 (17.3–18.6)",
        "<strong>14.4</strong>"
       ],
       [
        "fr1_room",
        "<strong>51.6</strong>",
-       "64.5",
+       "68.5 (61.0–94.2)",
        "<em>17.8 (35.1%)</em>"
       ],
       [
        "fr2_xyz",
        "10.2",
-       "4.1",
+       "3.9 (3.8–4.0)",
        "<strong>2.7</strong>"
       ],
       [
        "fr3_long_office_household",
        "21.2",
-       "<strong>10.0</strong>",
+       "<strong>9.4</strong> (9.1–11.3)",
        "30.4"
       ]
      ]
     },
     "notes": [
-     "1 s RPE, Our System: 22.7, 31.0, 42.2, 4.5, 11.8 mm; ORB-SLAM3: 17.1, 25.0, 49.2, 3.6, 8.4 mm.",
-     "ORB-SLAM3 built one map per sequence, with one loop closure on fr1_room and one on fr3."
+     "1 s RPE, Our System: 22.7, 31.0, 42.2, 4.5, 11.8 mm; ORB-SLAM3 (median of 5): 17.6, 24.6, 50.7, 3.5, 8.2 mm.",
+     "ORB-SLAM3 kept one map in 24 of 25 runs (one fr1_desk run re-initialised once and kept 85% of the frames) and closed one loop on fr1_room and one on fr3 in every run."
     ]
    },
    "figures": [
     "tum-trajectories"
    ],
-   "interpretation": "Our System tracks every sequence completely. ORB-SLAM3 is 3–11 mm more accurate on four sequences; on fr1_room, a full loop around an office, Our System is 12.9 mm more accurate. COLMAP is the most accurate wherever it reconstructs the whole sequence, but it is offline and fragments on fr1_room.",
+   "interpretation": "Our System tracks every sequence completely. ORB-SLAM3 is 3–12 mm more accurate on four sequences; on fr1_room, a full loop around an office, Our System is 16.8 mm more accurate than ORB-SLAM3's median and better than all five of its runs. COLMAP is the most accurate wherever it reconstructs the whole sequence, but it is offline and fragments on fr1_room.",
    "limitations": [
-    "Single runs; ORB-SLAM3 varies from run to run.",
+    "Our System is a single deterministic run; ORB-SLAM3 is the median of five runs.",
     "COLMAP runs are archived, not re-run."
    ],
    "conclusion": "Complete, accurate indoor tracking; a remaining gap of a few millimetres to ORB-SLAM3 on four of five sequences.",
@@ -1819,9 +1820,6 @@
    "dataset": "The five TUM RGB-D sequences.",
    "config": "Lens distortion k1 k2 p1 p2 k3 from the calibration file; depth-edge test max(12 mm, 5σ(z)); local-map tracking of the reference's covisible keyframes (up to two hops, viewing angle ≤ 60°, window 2 × 3 px × 1.2^level); BA window = covisible keyframes ∪ newest 8; map-point merge after each loop correction.",
    "sources": [
-    {
-     "path": "results/EOD_SUMMARY.md"
-    },
     {
      "path": "src/frontend.cpp",
      "label": "TrackLocalMap, SampleDepth"
@@ -1980,7 +1978,7 @@
    "config": "Calibration fx, fy, cx, cy = 613.10, 613.90, 638.09, 378.31 with five Brown–Conrady coefficients; depth scale 1000.",
    "sources": [
     {
-     "path": "results/EOD_SUMMARY.md"
+     "path": "results/diagnostics_torwic_2d2d/"
     },
     {
      "path": "calibration/torwic_right.txt"
@@ -2054,11 +2052,7 @@
    "method": "Each change applied alone to the indoor system, all nine sequences re-run; the two-view bootstrap was tested offline on Aisle_CCW_Run_1 against ground truth.",
    "dataset": "TorWIC Aisle_CCW_Run_1; the five TUM sequences.",
    "config": "(1) 10 × 6 spatial keypoint bucketing plus no keyframe from a frame with fewer than 30 depth points. (2) The guard plus DLT two-view triangulation of depth-less keypoints at keyframe creation. (3) Wide-baseline essential matrix with LM refinement, two-view bootstrap, then PnP.",
-   "sources": [
-    {
-     "path": "results/EOD_SUMMARY.md"
-    }
-   ],
+   "sources": [],
    "results": {
     "table": {
      "columns": [
@@ -2111,9 +2105,6 @@
    "dataset": "All four TorWIC runs (right camera only) and the five TUM sequences.",
    "config": "Triangulation gates: baseline ≥ 0.10 m, epipolar ≤ 1.5 px, parallax ≥ 2.5°, depth 0.5–40 m, reprojection ≤ 2 px. Uncertainty test: 1σ ≤ 2 cm / 1°. Bearing weight 0.25.",
    "sources": [
-    {
-     "path": "results/EOD_SUMMARY.md"
-    },
     {
      "path": "src/pnp.cpp",
      "label": "EstimatePoseJoint"
@@ -2186,16 +2177,17 @@
     "baselines"
    ],
    "status": "current",
-   "one_line": "99.8–100% coverage with metric scale on all runs; more accurate than ORB-SLAM3 on Aisle_CW_Run_1, 2.5–5.1 m ATE on the other three.",
+   "one_line": "99.8–100% coverage with metric scale on all runs; more accurate than ORB-SLAM3 on Aisle_CW_Run_1, 2.5–5.1 m ATE on the other three, where ORB-SLAM3's median largest map covers under half of the run.",
    "objective": "Measure the final system in the warehouse against ORB-SLAM3 and, where available, COLMAP.",
    "motivation": "The warehouse tests robustness to sparse depth and repetitive structure.",
    "hypothesis": "Not stated.",
    "method": "Same evaluator and 20 ms association as TUM; camera ground truth from traj_gt with the camera extrinsics. ORB-SLAM3 reported on its largest map.",
    "dataset": "TorWIC Aisle_CCW_Run_1/2, Aisle_CW_Run_1/2, 10 Hz, 1037–1156 frames, 79.1–80.9 m paths.",
-   "config": "Default configuration and the TorWIC calibration file. ORB-SLAM3 stock RGB-D settings with the TorWIC camera parameters.",
+   "config": "Default configuration and the TorWIC calibration file. ORB-SLAM3 stock RGB-D settings with the TorWIC camera parameters, run five times per run (median reported).",
    "sources": [
     {
-     "path": "results/EOD_SUMMARY.md"
+     "path": "results/baselines/orbslam3/median_of_5_summary.csv",
+     "label": "ORB-SLAM3 median of 5 runs"
     },
     {
      "path": "calibration/torwic_right.txt"
@@ -2203,7 +2195,7 @@
    ],
    "results": {
     "table": {
-     "caption": "SE(3) ATE in m (COLMAP: Sim(3)), coverage in parentheses. Bold: lowest ATE among runs covering at least 80%.",
+     "caption": "SE(3) ATE in m (COLMAP: Sim(3)), coverage in parentheses. ORB-SLAM3: median of 5 runs, largest map, with the range of map counts. Bold: lowest ATE among runs covering at least 80%; italics: under 50% coverage.",
      "columns": [
       "Run",
       "Our System",
@@ -2214,42 +2206,44 @@
       [
        "Aisle_CCW_Run_1",
        "5.06 (100%)",
-       "1.94 (90.9%, 3 maps)",
+       "<em>0.33 (45.2%, 5–16 maps)</em>",
        "<strong>0.66</strong> (100%)"
       ],
       [
        "Aisle_CCW_Run_2",
        "3.54 (99.8%)",
-       "<strong>1.22</strong> (86.0%, 4 maps)",
+       "<em>0.31 (46.4%, 3–6 maps)</em>",
        "–"
       ],
       [
        "Aisle_CW_Run_1",
        "<strong>0.74</strong> (99.9%)",
-       "0.86 (86.1%, 6 maps)",
+       "0.85 (89.9%, 5 maps)",
        "–"
       ],
       [
        "Aisle_CW_Run_2",
        "2.46 (100%)",
-       "<em>0.25 (43.9%, 10 maps)</em>",
+       "<em>0.24 (49.5%, 8–11 maps)</em>",
        "–"
       ]
      ]
     },
     "notes": [
      "Fitted Sim(3) scale of Our System: 0.995–1.036.",
-     "1 s RPE: Our System 81–470 mm, ORB-SLAM3 45–52 mm.",
-     "Runtime: 20–26 min per run for Our System, 137–154 s for ORB-SLAM3."
+     "ORB-SLAM3 five-run ATE ranges: 0.33–1.74, 0.28–1.40, 0.82–0.86, 0.23–2.54 m. On three runs its largest map covers either about 44–52% of the run (0.23–0.56 m) or 82–92% (1.28–2.54 m); the median run is in the first group.",
+     "1 s RPE: Our System 81–470 mm, ORB-SLAM3 44–52 mm (medians).",
+     "Runtime: 20–26 min per run for Our System, 134–183 s for ORB-SLAM3.",
+     "One of 46 launched ORB-SLAM3 runs crashed (Aisle_CW_Run_2, no trajectory written) and was repeated."
     ]
    },
    "figures": [
     "torwic-trajectories",
     "warehouse-gaps"
    ],
-   "interpretation": "Our System keeps one continuous trajectory where ORB-SLAM3 breaks into 3–10 maps, and its scale is correct, but its frame-to-frame translation is noisy and no loop closes, so the error grows along the loop.",
+   "interpretation": "Our System keeps one continuous trajectory where ORB-SLAM3 breaks into 3–16 maps, and its scale is correct, but its frame-to-frame translation is noisy and no loop closes, so the error grows along the loop.",
    "limitations": [
-    "ORB-SLAM3 is evaluated on a different, smaller frame set (its largest map).",
+    "ORB-SLAM3 is evaluated on a different, smaller frame set (its largest map), which changes from run to run.",
     "COLMAP exists for one run only."
    ],
    "conclusion": "Robust but not yet accurate in the warehouse; the next steps target translation noise and loop closure."
@@ -2272,7 +2266,7 @@
    "config": "COLMAP sparse reconstruction; 12 minutes to 7 hours per sequence.",
    "sources": [
     {
-     "path": "results/EOD_SUMMARY.md"
+     "path": "results/baselines/colmap_archived_metrics.csv"
     }
    ],
    "results": {
