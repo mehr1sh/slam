@@ -19,10 +19,10 @@
 
   <div class="note">
     <p><strong>Results at a glance.</strong> On all five TUM RGB-D sequences Our System tracks 100% of frames with a mean
-      SE(3) ATE of 24.2&nbsp;mm, and on fr1_room it is more accurate than a local ORB-SLAM3 run (51.6 vs 64.5&nbsp;mm). On all
+      SE(3) ATE of 24.2&nbsp;mm, and on fr1_room it is more accurate than local ORB-SLAM3 (51.6&nbsp;mm against a median of 68.5&nbsp;mm over five runs). On all
       four TorWIC right-camera warehouse loops it tracks 99.8–100% of frames with metric scale (fitted scale
-      0.995–1.036); on Aisle_CW_Run_1 it is more accurate than ORB-SLAM3 (0.74&nbsp;m at 99.9% coverage vs 0.86&nbsp;m at
-      86.1%). See <a href="evaluation.html">Evaluation</a>.</p>
+      0.995–1.036); on Aisle_CW_Run_1 it is more accurate than ORB-SLAM3 (0.74&nbsp;m at 99.9% coverage against a median of
+      0.85&nbsp;m at 89.9%). See <a href="evaluation.html">Evaluation</a>.</p>
   </div>
 
   <div class="two-col">
@@ -40,10 +40,10 @@
     <div>
       <h3 id="missing">Known limitations</h3>
       <ul>
-        <li>Warehouse 1&nbsp;s translation error is 81–470&nbsp;mm (ORB-SLAM3: 45–52&nbsp;mm)</li>
+        <li>Warehouse 1&nbsp;s translation error is 81–470&nbsp;mm (ORB-SLAM3: 44–52&nbsp;mm)</li>
         <li>No loop closes in the warehouse aisles, so 3 of 4 runs drift to 2.5–5.1&nbsp;m ATE</li>
-        <li>Slow on TorWIC: 20–26 minutes per run, against about 2.5 minutes for ORB-SLAM3</li>
-        <li>ORB-SLAM3 is more accurate on four of the five TUM sequences</li>
+        <li>Slow on TorWIC: 20–26 minutes per run, against about 2.3 minutes for ORB-SLAM3</li>
+        <li>ORB-SLAM3 (median of 5 runs) is more accurate on four of the five TUM sequences</li>
       </ul>
     </div>
   </div>

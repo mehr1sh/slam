@@ -1,0 +1,75 @@
+%YAML:1.0
+# TorWIC right camera (Azure Kinect, Camera2 of calibrations.txt; same values as calibration/torwic_right.txt).
+# Derived from the stock ORB-SLAM3 v1.0 Examples/RGB-D/TUM1.yaml; only camera intrinsics, distortion, size,
+# fps, colour order and depth factor changed. ORB and ThDepth settings are the stock defaults
+# (nFeatures 1000, scale 1.2, 8 levels, FAST 20/7, ThDepth 40 x Stereo.b 0.07732 m = 3.09 m close/far split).
+
+#--------------------------------------------------------------------------------------------
+# Camera Parameters. Adjust them!
+#--------------------------------------------------------------------------------------------
+File.version: "1.0"
+
+Camera.type: "PinHole"
+
+# Camera calibration and distortion parameters (OpenCV) 
+Camera1.fx: 613.100554293744
+Camera1.fy: 613.903691840614
+Camera1.cx: 638.086832160361
+Camera1.cy: 378.314715743037
+
+Camera1.k1: 0.0873365707229730
+Camera1.k2: -0.0669194159864173
+Camera1.p1: 0.00495094616995581
+Camera1.p2: 0.000778746904798700
+Camera1.k3: 0.0221870772417529
+
+Camera.width: 1280
+Camera.height: 720
+
+# Camera frames per second 
+Camera.fps: 10
+
+# Color order of the images (0: BGR, 1: RGB. It is ignored if images are grayscale)
+Camera.RGB: 0  # rgbd_tum loads with cv::imread -> BGR for these 3-channel PNGs (verified in rgbd_tum.cc:78 and Tracking.cc)
+
+# Close/Far threshold. Baseline times.
+Stereo.ThDepth: 40.0
+Stereo.b: 0.07732
+
+# Depth map values factor
+RGBD.DepthMapFactor: 1000.0  # TorWIC depth_right PNGs are uint16 millimetres
+
+#--------------------------------------------------------------------------------------------
+# ORB Parameters
+#--------------------------------------------------------------------------------------------
+
+# ORB Extractor: Number of features per image
+ORBextractor.nFeatures: 1000
+
+# ORB Extractor: Scale factor between levels in the scale pyramid 	
+ORBextractor.scaleFactor: 1.2
+
+# ORB Extractor: Number of levels in the scale pyramid	
+ORBextractor.nLevels: 8
+
+# ORB Extractor: Fast threshold
+# Image is divided in a grid. At each cell FAST are extracted imposing a minimum response.
+# Firstly we impose iniThFAST. If no corners are detected we impose a lower value minThFAST
+# You can lower these values if your images have low contrast			
+ORBextractor.iniThFAST: 20
+ORBextractor.minThFAST: 7
+
+#--------------------------------------------------------------------------------------------
+# Viewer Parameters
+#--------------------------------------------------------------------------------------------
+Viewer.KeyFrameSize: 0.05
+Viewer.KeyFrameLineWidth: 1.0
+Viewer.GraphLineWidth: 0.9
+Viewer.PointSize: 2.0
+Viewer.CameraSize: 0.08
+Viewer.CameraLineWidth: 3.0
+Viewer.ViewpointX: 0.0
+Viewer.ViewpointY: -0.7
+Viewer.ViewpointZ: -1.8
+Viewer.ViewpointF: 500.0
+

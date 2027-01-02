@@ -61,7 +61,7 @@
    "experiment": "tum-benchmark",
    "path": "site/assets/img/tum_trajectories.png",
    "title": "TUM trajectories: fr1_room, fr1_desk, fr3_long_office_household",
-   "caption": "Aligned trajectories against ground truth. Our System and ORB-SLAM3 are aligned with SE(3) (metric), COLMAP with Sim(3) (free scale). On fr1_room Our System (51.6 mm, 100% of frames) is more accurate than ORB-SLAM3 (64.5 mm); COLMAP reconstructs only 35% of that sequence.",
+   "caption": "Aligned trajectories against ground truth. Our System and ORB-SLAM3 are aligned with SE(3) (metric), COLMAP with Sim(3) (free scale); ORB-SLAM3 numbers are the median of 5 runs and its median-ATE run is drawn. On fr1_room Our System (51.6 mm, 100% of frames) is more accurate than ORB-SLAM3 (68.5 mm median, 61.0–94.2 mm over five runs); COLMAP reconstructs only 35% of that sequence.",
    "alt": "Three top-down trajectory plots comparing Our System, ORB-SLAM3, COLMAP and ground truth"
   },
   {
@@ -133,7 +133,7 @@
    "experiment": "torwic-benchmark",
    "path": "site/assets/img/torwic_trajectories.png",
    "title": "TorWIC trajectories (right camera only)",
-   "caption": "Top-down aligned trajectories for the four aisle loops. Our System and ORB-SLAM3 (its largest map) are aligned with SE(3); COLMAP, available for counter-clockwise run 1 only, with Sim(3). Each panel lists ATE and coverage.",
+   "caption": "Top-down aligned trajectories for the four aisle loops. Our System and ORB-SLAM3 (its largest map) are aligned with SE(3); COLMAP, available for counter-clockwise run 1 only, with Sim(3). Each panel lists ATE and coverage; for ORB-SLAM3 the median of 5 runs and the range of map counts, with its median-ATE run drawn.",
    "alt": "Two-by-two grid of warehouse trajectories"
   },
   {
@@ -142,7 +142,7 @@
    "experiment": "torwic-benchmark",
    "path": "site/assets/img/warehouse_gaps.png",
    "title": "Where the warehouse error comes from (Aisle_CCW_Run_1)",
-   "caption": "Top: 1 s translation error per frame pair for Our System and ORB-SLAM3; red ticks mark fallback frames with fewer than 6 floor-depth points. Bottom: position error after whole-run SE(3) alignment along the 80.9 m loop; without loop closure the error is never pulled back.",
+   "caption": "Top: 1 s translation error per frame pair for Our System and ORB-SLAM3 (its median-ATE run, whose largest map covers 45% of the frames); red ticks mark fallback frames with fewer than 6 floor-depth points. Bottom: position error after whole-run SE(3) alignment along the 80.9 m loop; without loop closure the error is never pulled back.",
    "alt": "Two line plots of translation error over time and over distance"
   },
   {
